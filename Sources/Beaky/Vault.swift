@@ -46,6 +46,11 @@ final class Vault {
         }
     }
 
+    // Habits hold app names and counts, never what was copied. They are encrypted all the same.
+    private var habitsFile: URL { folder.appendingPathComponent("habits.beaky") }
+    func loadHabits() -> Habits { open(habitsFile).flatMap { try? JSONDecoder().decode(Habits.self, from: $0) } ?? Habits() }
+    func save(_ habits: Habits) { if let data = try? JSONEncoder().encode(habits) { seal(data, to: habitsFile) } }
+
     /// The name comes from the picture itself, so copying it twice keeps one file.
     func savePicture(_ png: Data) -> String? {
         guard let key else { return nil }

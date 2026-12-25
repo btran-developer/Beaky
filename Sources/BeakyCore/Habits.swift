@@ -9,6 +9,7 @@ public struct Route: Codable, Hashable, Sendable {
 public struct Habit: Codable, Equatable, Identifiable, Sendable {
     public var id: Route { route }
     public let route: Route
+    public init(route: Route) { self.route = route }
     public var words: String { "Clean copies from \(route.from) when pasting into \(route.to)" }
 }
 

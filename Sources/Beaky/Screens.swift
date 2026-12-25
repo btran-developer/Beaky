@@ -138,7 +138,7 @@ struct CleanScreen: View {
             Bullets(items: result.changes)
             HStack {
                 Button("\(s.pasteWord) it clean") { s.paste(plain: result.text, from: clip) }.big(.main)
-                Button(s.canPaste ? "Paste as copied" : "Copy the original") { s.paste(clip) }.big()
+                Button(s.canPaste ? "Paste as copied" : "Copy the original") { s.paste(clip, asCopied: true) }.big()
             }
         }
     }
@@ -405,6 +405,13 @@ struct SettingsScreen: View {
                 default:
                     Text("Off, no Keychain access").foregroundStyle(Color.warn)
                     Button("Allow…") { s.openHistory() }
+                }
+            }
+            ForEach(s.habits.kept.prefix(4)) { h in
+                HStack {
+                    Text(h.words).lineLimit(1)
+                    Spacer()
+                    Button("Stop") { s.forgetHabit(h) }
                 }
             }
             HStack { Text("Internet"); Spacer(); Text("Blocked by macOS").foregroundStyle(Color.teal) }

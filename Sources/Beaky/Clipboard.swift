@@ -185,6 +185,11 @@ enum OnDevice {
         return names + NameHints.names(in: text)
     }
 
+    /// Words of similar meaning, so "receipt" can find "invoice".
+    static func near(_ word: String) -> [String] {
+        NLEmbedding.wordEmbedding(for: .english)?.neighbors(for: word, maximumCount: 25).map(\.0) ?? []
+    }
+
     static func words(inPicture png: Data) async -> String {
         await Task.detached(priority: .utility) {
             let request = VNRecognizeTextRequest()

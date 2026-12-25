@@ -34,6 +34,8 @@ struct RootView: View {
         switch s.screen {
         case .list: ListScreen()
         case .setup: SetupScreen()
+        case .tray: TrayScreen()
+        case .reshape(let clip, let how, let result): ReshapeScreen(clip: clip, how: how, result: result)
         case .clean(let clip, let result): CleanScreen(clip: clip, result: result)
         case .gather: GatherScreen()
         case .careful(let text, let risk, let source): CarefulScreen(text: text, risk: risk, source: source)
@@ -54,7 +56,7 @@ struct ListScreen: View {
         let shown = s.shown, current = s.current
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                TextField("Search words, apps or kinds", text: $s.query)
+                TextField("Search, or describe a copy", text: $s.query)
                     .textFieldStyle(.plain).font(.system(size: 15)).focused($searching)
                     .padding(.horizontal, 12).frame(height: 38)
                     .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(hex: 0x8FA2AA)))
@@ -62,6 +64,7 @@ struct ListScreen: View {
                     Button("Compare the last two copies") { s.compareLastTwo() }
                     Button("Copy several, paste in order") { s.startGathering() }
                     Button("Tidy today") { s.openTidy() }
+                    Button("Share with a coding agent") { s.screen = .tray }
                     Divider()
                     Button(s.paused ? "Resume" : "Pause remembering") { s.paused.toggle() }
                     Button("Settings") { s.screen = .settings }
@@ -84,6 +87,21 @@ struct ListScreen: View {
             .padding(.horizontal, 16).padding(.vertical, 10)
             .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
 
+            if let h = s.habitOffer {
+                HStack(spacing: 8) {
+                    Text("You always clean copies from \(h.route.from) for \(h.route.to). Do it for me?").font(.small).lineLimit(2)
+                    Spacer(minLength: 0)
+                    Button("Yes") { s.answerHabit(true) }.buttonStyle(.plain).font(.label).foregroundStyle(Color.teal)
+                    Button("No") { s.answerHabit(false) }.buttonStyle(.plain).font(.label)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 8).background(Color.gold.opacity(0.18))
+            }
+
+            if s.guessing {
+                Text("Nothing has those exact words. These are the closest.").font(.small).foregroundStyle(Color.soft)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 7).background(Color.pale)
+            }
+
             if let tip = s.tip {
                 HStack(spacing: 8) {
                     Text(tip == .compare ? "Your last two copies look alike." : "Filling something in? Paste these 3 in order.").font(.small)
@@ -101,7 +119,7 @@ struct ListScreen: View {
                      : "Copy anything. \(s.shortcut.rawValue) brings it back."
                      : s.filter == .images && s.query.isEmpty
                      ? "No pictures yet. Press ⇧⌘5, click Options, and choose Clipboard. After that, ⇧⌘4 sends screenshots here."
-                     : "Nothing like that in here. Try an app name, or part of a word.")
+                     : "Nothing like that in here. Try an app, a day, or what it looked like.")
                     .font(.main).foregroundStyle(Color.soft).multilineTextAlignment(.center).padding(30).frame(height: 330)
             } else {
                 ScrollViewReader { reader in
@@ -251,6 +269,13 @@ struct ClipRow: View {
         .contextMenu {
             Button(s.pasteWord) { s.paste(clip) }
             Button("Forget") { s.forget(clip) }
+            if clip.kind != .secret {
+                Divider()
+                Button("Put on the agent tray") { s.putOnTray(clip) }
+                if !clip.text.isEmpty, Reshape.ready {
+                    ForEach(Reshape.allCases, id: \.self) { how in Button(how.rawValue) { s.reshape(clip, how) } }
+                }
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)

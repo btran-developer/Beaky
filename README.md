@@ -12,6 +12,12 @@ Return pastes, ⇧Return cleans first, ⌘P pins, ⌘1 to ⌘9 paste by position
 To paste without looking, keep ⌃⌘ held after opening, tap V to step down the list, and let go to paste.
 
 `BeakyCore` holds the rules and has no Mac code. `Beaky` is the app.
+Describe a copy in the search box, such as "the address from Mail last week", when you don't remember its words.
+Drag a picture onto the window or the menu bar icon to add it. Right-click a copy to rework it with the AI built into macOS.
+
+To share copies with a coding agent, right-click them and choose "Put on the agent tray". The agent talks to `Beaky.app/Contents/Helpers/beaky-tray` over MCP.
+The helper is sandboxed with no network, and sees only the tray, which lives in memory and closes by itself.
+
 The first launch asks for what Beaky needs: the Keychain, for the key to your encrypted history, and Accessibility, for pasting.
 macOS repeats its first answer about Accessibility until an app restarts, so Beaky reopens itself once.
 

@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var openKey: HotKey?, nextKey: HotKey?
     private var watching: Set<AnyCancellable> = []
     private var toast: NSPanel?
+    private let drop = PictureDrop()
     private var pill: NSPanel?
     private var toastCount = 0
     /// Opened with the shortcut and its keys are still down. Tapping its letter again steps down the list,
@@ -70,12 +71,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return self.key(e) ? nil : e
         }
 
+        drop.onPicture = { [weak self] in self?.state.dropped($0) }
+        drop.onNothing = { [weak self] in self?.showToast("I could not read that picture.") }
+        drop.attach(to: panel)
+        if let icon = status.button?.window { drop.attach(to: icon); icon.delegate = drop }
+
         state.start()
         // macOS places the menu bar icon a moment after launch.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.show(quietly: false) }
     }
 
-    func applicationWillTerminate(_ note: Notification) { state.saveNow() }
+    func applicationWillTerminate(_ note: Notification) {
+        state.closeTray()
+        state.saveNow()
+    }
+
+    // The window passes on what is dragged over it.
+    @objc func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation { drop.draggingEntered(info) }
+    @objc func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation { drop.draggingUpdated(info) }
+    @objc func prepareForDragOperation(_ info: NSDraggingInfo) -> Bool { true }
+    @objc func performDragOperation(_ info: NSDraggingInfo) -> Bool { drop.performDragOperation(info) }
 
     /// Registers the chosen shortcut in place of the last one.
     private func listen() {
@@ -296,6 +311,7 @@ final class FirstClickHost<Content: View>: NSHostingView<Content> {
 enum Main {
     @MainActor static func main() {
         if CommandLine.arguments.contains("--selftest") { SelfTest.run() }
+        if CommandLine.arguments.contains("--traytest") { SelfTest.tray() }
         if let i = CommandLine.arguments.firstIndex(of: "--picture") { Pictures.run(CommandLine.arguments.dropFirst(i + 1).first ?? "") }
         let app = NSApplication.shared
         let delegate = AppDelegate()

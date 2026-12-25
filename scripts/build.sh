@@ -10,10 +10,12 @@ if [[ "$(xcode-select -p)" == */CommandLineTools ]]; then
   if [[ -z "${SDKROOT:-}" && -d "$sdk" ]]; then export SDKROOT="$sdk"; fi
 fi
 swift build "${flags[@]}" --product Beaky
+swift build "${flags[@]}" --product BeakyTray
 app=dist/Beaky.app
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources"
 cp "$(swift build "${flags[@]}" --show-bin-path)/Beaky" "$app/Contents/MacOS/"
+cp "$(swift build "${flags[@]}" --show-bin-path)/BeakyTray" "$app/Contents/Helpers/beaky-tray"
 cp scripts/Info.plist "$app/Contents/Info.plist"
 cp assets/Beaky.icns "$app/Contents/Resources/"
 # A signing identity keeps your permissions between builds. Without one, macOS asks again each time.
@@ -23,9 +25,13 @@ identity="${identity:--}"
 if [[ "$identity" == "-" ]]; then
   echo "Note: there is no signing identity, so macOS may forget that Beaky can paste. Beaky will show how to allow it again." >&2
 fi
+helper="$app/Contents/Helpers/beaky-tray"
+codesign --force --options runtime --identifier app.beaky.tray --entitlements scripts/Beaky.entitlements --sign "$identity" "$helper"
 codesign --force --options runtime --entitlements scripts/Beaky.entitlements --sign "$identity" "$app"
-codesign --display --entitlements - "$app" 2>/dev/null | grep -q app-sandbox
-if codesign --display --entitlements - "$app" 2>/dev/null | grep -q network; then
-  echo "Beaky must not have network permission" >&2; exit 1
-fi
+for part in "$app" "$helper"; do
+  codesign --display --entitlements - "$part" 2>/dev/null | grep -q app-sandbox
+  if codesign --display --entitlements - "$part" 2>/dev/null | grep -q network; then
+    echo "$part must not have network permission" >&2; exit 1
+  fi
+done
 echo "Built $PWD/$app"

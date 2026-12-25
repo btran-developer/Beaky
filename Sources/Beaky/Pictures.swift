@@ -54,6 +54,19 @@ enum Pictures {
         case "tidy": s.openTidy()
         case "settings": s.screen = .settings
         case "allow": s.canPaste = false
+        case "tray", "trayback":
+            s.trayClips = [items[2].id, items[3].id, items[6].id]
+            s.trayCloses = now + 3_600
+            s.trayLog = [TrayEvent(at: now - 60, agent: "claude-code", what: .read(title: items[2].title))]
+            if name == "trayback" { s.handedBack = [TrayEvent(at: now, agent: "claude-code", what: .gave(title: "Suggested fix", text: "let plan = user.plan ?? .free"))] }
+            s.screen = .tray; s.say(.carry, "I only share what is on the tray.")
+        case "trayclosed": s.screen = .tray
+        case "ask": s.query = "the address from notes"
+        case "habit": s.habitOffer = Habit(route: Route(from: "Numbers", to: "Mail", kind: .text)); s.say(.curious, "I noticed something.")
+        case "habits":
+            s.habits.accept(Habit(route: Route(from: "Numbers", to: "Mail", kind: .text)))
+            s.screen = .settings
+        case "reshape": s.screen = .reshape(ask, .dates, "Tuesday 5 January, 2:30 PM: call with Dana\nFriday: refund arrives"); s.say(.carry, "Here. Check it before you use it.")
         case "setup1": s.setup = .history; s.safe = .locked; s.home()
         case "setup1wait": s.setup = .history; s.safe = .opening; s.home()
         case "setup1no": s.setup = .history; s.safe = .refused; s.home()

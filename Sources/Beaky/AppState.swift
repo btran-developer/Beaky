@@ -22,7 +22,8 @@ enum SetupStep: Int { case history = 1, paste, tryIt }
 enum Safe { case locked, opening, open, refused }
 
 enum Screen {
-    case list, setup
+    case list, setup, tray
+    case reshape(Clip, Reshape, String?)
     case clean(Clip, Cleaned)
     case gather
     case careful(String, Risk, source: String?)
@@ -70,6 +71,18 @@ final class AppState: ObservableObject {
     @AppStorage("pasteAsked") var pasteAsked = false
     @Published var now = Date()
 
+    // The agent tray. In memory only.
+    @Published var trayClips: [UUID] = []
+    /// When the tray closes by itself. Nil while it is closed.
+    @Published var trayCloses: Date?
+    @Published var trayLog: [TrayEvent] = []
+    @Published var handedBack: [TrayEvent] = []
+    var backSeen = -1
+
+    @Published var habits = Habits()
+    @Published var habitOffer: Habit?
+    var reshapeCount = 0
+
     // Stand-ins for the clip on screen.
     @Published var aiText = ""
     @Published var aiTable = StandInTable()
@@ -103,7 +116,7 @@ final class AppState: ObservableObject {
     var showUndo: ((String, @escaping () -> Void) -> Void)?
     private var watcher = SwapWatcher()
     private var secretOnBoard: (id: UUID, change: Int)?
-    private var trusted: Set<String> = []
+    var trusted: Set<String> = []
     private var saveTask: Task<Void, Never>?
     private var tick: Timer?
 
@@ -118,6 +131,7 @@ final class AppState: ObservableObject {
 
     func start() {
         beginSetup()
+        publishTray() // clears a tray left behind by a crash
         clipboard.start()
         tick = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.everySecond() }
@@ -171,20 +185,41 @@ final class AppState: ObservableObject {
         Task { [weak self] in
             let key = await Task.detached { Keychain.key() }.value
             guard let self else { return }
-            guard let key else { safe = .refused; return }
+            guard let key else { safe = .refused; waitingPictures = []; return }
             vault.unlock(with: key)
             var opened = History(clips: vault.load())
             opened.keepFor = history.keepFor
             for c in history.clips.reversed() { opened.add(c) }
             opened.purge()
             history = opened
+            habits = vault.loadHabits()
             safe = .open
+            // Pictures need the key before they can be put away.
+            let waiting = waitingPictures
+            waitingPictures = []
+            for p in waiting { keepPicture(p.png, source: p.source, at: p.at) }
             changed()
             if setup == .history { afterHistory() } else if case .list = screen { greet() }
         }
     }
 
-    var shown: [Clip] { history.find(query, in: filter) }
+    /// Copies that hold the words typed. When none does, the closest to a description.
+    var shown: [Clip] {
+        let exact = history.find(query, in: filter)
+        return exact.isEmpty && !query.isEmpty ? guesses : exact
+    }
+
+    var guessing: Bool { !query.isEmpty && history.find(query, in: filter).isEmpty && !guesses.isEmpty }
+
+    private var guesses: [Clip] {
+        if let g = lastGuess, g.query == query, g.filter == filter, g.clips == history.clips.count, g.newest == history.clips.first?.id { return g.found }
+        let clips = history.find("", in: filter)
+        let found = Ask(query, apps: Array(Set(history.clips.compactMap(\.source)))).best(in: clips, near: OnDevice.near)
+        lastGuess = (query, filter, history.clips.count, history.clips.first?.id, found)
+        return found
+    }
+    /// The window asks for the list many times, so the last answer is kept.
+    private var lastGuess: (query: String, filter: ClipFilter, clips: Int, newest: UUID?, found: [Clip])?
     var current: Clip? { shown.first { $0.id == selected } ?? shown.first }
 
     // MARK: Beaky's voice
@@ -255,15 +290,36 @@ final class AppState: ObservableObject {
         "com.microsoft.VSCode", "com.apple.dt.Xcode", "dev.zed.Zed", "com.todesktop.230313mzl4w4u92",
     ]
 
-    private func addPicture(_ png: Data, from copy: Copy) {
+    private var waitingPictures: [(png: Data, source: String?, at: Date)] = []
+
+    private func addPicture(_ png: Data, from copy: Copy) { addPicture(png, source: copy.source) }
+
+    private func addPicture(_ png: Data, source: String?) {
+        // Before the Keychain answers, hold a few in memory.
+        if safe == .locked || safe == .opening {
+            waitingPictures = Array((waitingPictures + [(png, source, Date())]).suffix(10))
+            return
+        }
+        keepPicture(png, source: source, at: Date())
+    }
+
+    private func keepPicture(_ png: Data, source: String?, at: Date) {
         guard let file = vault.savePicture(png) else { return }
-        let clip = history.add(Clip(kind: .image, text: "", imageFile: file, source: copy.source))
+        let clip = history.add(Clip(kind: .image, text: "", imageFile: file, source: source, copiedAt: at))
         changed()
         Task {
             let words = await OnDevice.words(inPicture: png)
             history.setWords(clip.id, words)
             changed()
         }
+    }
+
+    /// A picture dragged onto Beaky. You put it there on purpose, so it counts even while paused.
+    func dropped(_ png: Data) {
+        guard safe != .refused else { showToast?("I can’t keep pictures without the Keychain."); return }
+        addPicture(png, source: nil)
+        say(.carry, "Got it. I will read the words in it.")
+        showToast?("Beaky has your picture.")
     }
 
     // MARK: Pasting
@@ -316,7 +372,30 @@ final class AppState: ObservableObject {
         say(.perched, "Stand-ins kept.")
     }
 
-    func paste(_ clip: Clip? = nil) {
+    /// Where a copy is about to go. Nil when either end is unknown.
+    private func route(_ c: Clip) -> Route? {
+        guard let from = c.source, let app = NSWorkspace.shared.frontmostApplication, app != .current, let to = app.localizedName else { return nil }
+        return Route(from: from, to: to, kind: c.kind)
+    }
+
+    private func learn(_ c: Clip, cleaned: Bool) {
+        guard let route = route(c) else { return }
+        if let offer = habits.saw(route, cleaned: cleaned) { habitOffer = offer }
+        vault.save(habits)
+    }
+
+    func answerHabit(_ yes: Bool) {
+        guard let h = habitOffer else { return }
+        yes ? habits.accept(h) : habits.decline(h)
+        habitOffer = nil
+        vault.save(habits)
+        say(yes ? .pebble : .perched, yes ? "I will do it from now on." : "Fine. I won’t ask again.")
+    }
+
+    func forgetHabit(_ h: Habit) { habits.forget(h); vault.save(habits) }
+
+    /// `asCopied` skips a learned habit for this one paste.
+    func paste(_ clip: Clip? = nil, asCopied: Bool = false) {
         guard let c = clip ?? current else { return say(.curious, "Pick something first and I will fetch it.") }
         if c.kind == .secret { return pasteSecret(c) }
         if c.kind == .image {
@@ -328,6 +407,17 @@ final class AppState: ObservableObject {
                 screen = .careful(text, risk, source: c.source)
                 return say(.alarm, "Wait. Read it again.")
             }
+            if real == nil {
+                let cleaned = CleanPaste.clean(text)
+                if !asCopied, let r = route(c), habits.does(r) {
+                    clipboard.write(text: cleaned.text)
+                    history.pasted(c.id)
+                    changed()
+                    return deliver("Cleaned first, as you like it.")
+                }
+                // Leaving a copy alone only says something when there was something to clean.
+                if c.rtf != nil || !cleaned.changes.isEmpty { learn(c, cleaned: false) }
+            }
             clipboard.write(text: text, rtf: real == nil ? c.rtf : nil)
         }
         history.pasted(c.id)
@@ -337,7 +427,8 @@ final class AppState: ObservableObject {
 
     func paste(plain text: String, from clip: Clip? = nil, saying words: String = "Delivered.") {
         clipboard.write(text: text)
-        if let clip { history.pasted(clip.id); changed() }
+        // Only a clean paste comes with its clip.
+        if let clip { history.pasted(clip.id); changed(); learn(clip, cleaned: true) }
         deliver(words)
     }
 
@@ -631,6 +722,7 @@ final class AppState: ObservableObject {
     private func everySecond() {
         now = Date()
         checkPaste()
+        watchTray()
         let secretsBefore = history.clips.filter { $0.kind == .secret }.count
         if secretsBefore > 0 {
             history.purge(now: now)
