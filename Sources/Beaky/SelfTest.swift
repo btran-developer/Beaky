@@ -45,7 +45,7 @@ enum SelfTest {
                     if case .reshape(_, _, let r?) = s.screen { result = r }
                 }
                 print("--- \(how.rawValue), \(Int(Date().timeIntervalSince(start))) s\n\(result.map { $0.isEmpty ? "(declined)" : $0 } ?? "(no answer)")")
-                if let result { print("not in the copy: \(Grounding.strayNumbers(in: result, from: text))") }
+                if let result, !result.isEmpty { print("not in the copy: \(Grounding.strayNumbers(in: result, from: text)), left out: \(Grounding.leftOut(of: result, from: text, timesOnly: how == .dates))") }
             }
         }
         exit(0)

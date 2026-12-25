@@ -84,6 +84,7 @@ struct ReshapeScreen: View {
     @EnvironmentObject var s: AppState
     let clip: Clip, how: Reshape, result: String?
     private var stray: [String] { Grounding.strayNumbers(in: result ?? "", from: clip.text) }
+    private var leftOut: [String] { Grounding.leftOut(of: result ?? "", from: clip.text, timesOnly: how == .dates) }
     var body: some View {
         Head(title: how.rawValue, note: clip.source ?? "", back: s.home)
         VStack(alignment: .leading, spacing: 11) {
@@ -94,10 +95,8 @@ struct ReshapeScreen: View {
                 } else {
                     ScrollView { Text(result).font(.main).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(12) }
                         .frame(height: 220).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.rule))
-                    if !stray.isEmpty {
-                        Text("Not in your copy: \(stray.prefix(5).joined(separator: ", ")). Check before you use it.").font(.label).foregroundStyle(Color.warn)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    if !stray.isEmpty { warn("Not in your copy", stray) }
+                    if !leftOut.isEmpty { warn("Left out", leftOut) }
                     Button("\(s.pasteWord) this") { s.paste(plain: result) }.big(.main)
                 }
             } else {
@@ -106,5 +105,10 @@ struct ReshapeScreen: View {
         }
         .padding(16)
         Foot("Made by the AI built into macOS, without the internet. It can make mistakes, so check names and numbers.")
+    }
+
+    private func warn(_ title: String, _ facts: [String]) -> some View {
+        Text("\(title): \(facts.prefix(6).joined(separator: ", "))\(facts.count > 6 ? " and \(facts.count - 6) more" : "")").font(.label).foregroundStyle(Color.warn)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

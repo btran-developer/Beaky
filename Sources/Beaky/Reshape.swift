@@ -6,11 +6,10 @@ import FoundationModels
 
 /// Ways to rework a copy with the AI that is built into macOS. It runs on this Mac and never in Apple's cloud.
 enum Reshape: String, CaseIterable {
-    case table = "Make a table", shorten = "Shorten", dates = "List the dates"
+    case shorten = "Shorten", dates = "List the dates"
 
     var ask: String {
         switch self {
-        case .table: "Turn the text into a table. Write it as a Markdown table with a heading for every column. Give each fact its own column, and copy every name, number and date exactly as written."
         case .shorten: "Shorten the text to its main points, in about a third of its length. Keep every name, number and date exact."
         case .dates: "List every date and time in the text, one per line, each followed by a few words on what it is for."
         }
@@ -46,13 +45,7 @@ extension AppState {
         screen = .reshape(clip, how, nil)
         say(.curious, "Give me a moment.")
         let work = Task { [weak self] in
-            var result = try? await how.run(on: clip.text)
-            if how == .table {
-                // A table with a wrong or missing fact is worse than none, so it gets one more try and then Beaky gives up.
-                var table = result.flatMap { Grounding.table($0, from: clip.text) }
-                if table == nil, result != nil, !Task.isCancelled { table = (try? await how.run(on: clip.text)).flatMap { Grounding.table($0, from: clip.text) } }
-                result = table
-            }
+            let result = try? await how.run(on: clip.text)
             guard let self, run == reshapeCount, case .reshape = screen else { return }
             screen = .reshape(clip, how, .some(result?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""))
             say(result == nil ? .curious : .carry, result == nil ? "I could not do that one." : "Here. Check it before you use it.")

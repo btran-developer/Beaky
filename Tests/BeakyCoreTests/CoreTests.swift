@@ -398,19 +398,13 @@ final class TrayTests: XCTestCase {
 
 final class GroundingTests: XCTestCase {
     let source = "Order 1041 for Priya in Leeds has 3 boxes, due 4 May. Order 1042 for Sam in York has 12 boxes, due 9 May."
-    func testGoodTables() {
-        let bars = "| Order | Name | City | Boxes | Due |\n|---|---|---|---|---|\n| 1041 | Priya | Leeds | 3 | 4 May |\n| 1042 | Sam | York | 12 | 9 May |"
-        let tabs = "Order\tName\tCity\tBoxes\tDue\n1041\tPriya\tLeeds\t3\t4 May\n1042\tSam\tYork\t12\t9 May"
-        XCTAssertEqual(Grounding.table(bars, from: source), tabs)
-        XCTAssertEqual(Grounding.table(tabs, from: source), tabs)
-    }
-    func testBadTables() {
-        // Box counts dropped, a city dropped, a made-up number, uneven rows.
-        XCTAssertNil(Grounding.table("Order\tName\tBoxes\tDue\n1041\tPriya\tLeeds\t4 May\n1042\tSam\tYork\t9 May", from: source))
-        XCTAssertNil(Grounding.table("Order\tName\tBoxes\tDue\n1041\tPriya\t3\t4 May\n1042\tSam\t12\t9 May", from: source))
-        XCTAssertNil(Grounding.table("Order\tName\tCity\tBoxes\tDue\n1041\tPriya\tLeeds\t3\t4 May\n1042\tSam\tYork\t13\t9 May", from: source))
-        XCTAssertNil(Grounding.table("Order\tName\n1041\tPriya\tLeeds", from: source))
-        XCTAssertNil(Grounding.table("Sorry, I can't do that.", from: source))
+    func testLeftOut() {
+        // Both are real answers from the AI in macOS that read well and dropped facts.
+        XCTAssertEqual(Grounding.leftOut(of: "Priya's order is due on 4th May and is for 3 boxes. Sam's is due on 9th May, for 12 boxes.", from: source, timesOnly: false), ["1041", "1042", "Leeds", "York"])
+        let review = "The design review moved to Tuesday 5 January at 2:30 PM. Slides are due Monday 4 January by noon."
+        XCTAssertEqual(Grounding.leftOut(of: "5 January - Design review\n4 January - Slides due", from: review, timesOnly: true), ["Tuesday", "2:30 PM", "Monday", "noon"])
+        XCTAssertEqual(Grounding.leftOut(of: "Tuesday 5 January, 2:30 PM, review\nMonday 4 January, noon, slides", from: review, timesOnly: true), [])
+        XCTAssertEqual(Grounding.leftOut(of: source, from: source, timesOnly: false), [])
     }
     func testStrayNumbers() {
         XCTAssertEqual(Grounding.strayNumbers(in: "Two orders, 15 boxes, due 4 May", from: source), ["15"])

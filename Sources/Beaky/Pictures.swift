@@ -67,6 +67,9 @@ enum Pictures {
             s.habits.accept(Habit(route: Route(from: "Numbers", to: "Mail", kind: .text)))
             s.screen = .settings
         case "reshape": s.screen = .reshape(ask, .dates, "Tuesday 5 January, 2:30 PM: call with Dana\nFriday: refund arrives"); s.say(.carry, "Here. Check it before you use it.")
+        case "reshapeleft":
+            let review = Clip(kind: .text, text: "The design review moved to Tuesday 5 January at 2:30 PM. Slides are due Monday 4 January by noon.", source: "Mail")
+            s.screen = .reshape(review, .dates, "5 January - Design review\n4 January - Slides due"); s.say(.carry, "Here. Check it before you use it.")
         case "setup1": s.setup = .history; s.safe = .locked; s.home()
         case "setup1wait": s.setup = .history; s.safe = .opening; s.home()
         case "setup1no": s.setup = .history; s.safe = .refused; s.home()

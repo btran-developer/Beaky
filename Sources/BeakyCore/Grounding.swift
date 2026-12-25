@@ -1,35 +1,25 @@
 import Foundation
 
-/// Checks what an AI wrote against the copy it came from, because a wrong number in a neat table is easy to miss.
+/// Compares what an AI wrote with the copy it came from, because a wrong or missing fact in tidy text is easy to miss.
 public enum Grounding {
     static let number = Pattern(#"\d+(?:[.,:/]\d+)*"#)
-    static let name = Pattern(#"(?<![.!?\n]\s)(?<=\s)\p{Lu}[\p{L}'’-]+"#)
+    static let name = Pattern(#"(?<![.!?:]\s)(?<=[^\S\n])\p{Lu}[\p{L}'’-]+"#)
+    static let time = Pattern(#"(?i)\b(?:\d{1,2}(?::\d{2})?\s?[ap]m|\d{1,2}:\d{2}|noon|midnight|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b"#)
 
-    static func numbers(_ t: String) -> Set<String> { Set(number.ranges(in: t).map { t[$0].replacingOccurrences(of: ",", with: "") }) }
+    static func numbers(_ t: String) -> [String] { number.ranges(in: t).map { t[$0].replacingOccurrences(of: ",", with: "") } }
+    static func unique(_ all: [String]) -> [String] { var seen = Set<String>(); return all.filter { seen.insert($0.lowercased()).inserted } }
 
     /// Numbers in the result that the copy does not have.
     public static func strayNumbers(in result: String, from source: String) -> [String] {
-        numbers(result).subtracting(numbers(source)).sorted()
+        let have = Set(numbers(source))
+        return unique(numbers(result).filter { !have.contains($0) })
     }
 
-    /// Reads a table written with bars or tabs and returns it with tabs, ready for a spreadsheet.
-    /// Nil unless every row has the same cells, each cell is in the copy, and no number or name was dropped.
-    public static func table(_ result: String, from source: String) -> String? {
-        let lines = result.split(whereSeparator: \.isNewline).map { String($0).trimmingCharacters(in: CharacterSet(charactersIn: " ")) }.filter { !$0.isEmpty && !$0.hasPrefix("```") }
-        let bars = lines.filter { $0.contains("|") }.count >= 2
-        var rows: [[String]] = []
-        for line in lines where line.contains(bars ? "|" : "\t") {
-            var cells = line.components(separatedBy: bars ? "|" : "\t").map(\.trimmed)
-            if bars, line.hasPrefix("|") { cells.removeFirst() }
-            if bars, line.hasSuffix("|") { cells.removeLast() }
-            if cells.allSatisfy({ !$0.isEmpty && $0.allSatisfy { "-:".contains($0) } }) { continue } // the line under the headings
-            rows.append(cells.map { $0.replacingOccurrences(of: "**", with: "") })
-        }
-        guard rows.count >= 2, let wide = rows.first?.count, wide >= 2, rows.allSatisfy({ $0.count == wide }) else { return nil }
-        let have = source.singleSpaced.lowercased(), body = rows.dropFirst().flatMap { $0 }
-        guard body.allSatisfy({ $0.isEmpty || have.contains($0.singleSpaced.lowercased()) }) else { return nil }
-        let all = rows.flatMap { $0 }.joined(separator: " "), low = all.lowercased()
-        guard numbers(source).isSubset(of: numbers(all)), name.ranges(in: source).allSatisfy({ low.contains(source[$0].lowercased()) }) else { return nil }
-        return rows.map { $0.joined(separator: "\t") }.joined(separator: "\n")
+    /// Facts of the copy that the result dropped: names and numbers, or only days and times.
+    public static func leftOut(of result: String, from source: String, timesOnly: Bool) -> [String] {
+        let low = result.singleSpaced.lowercased()
+        if timesOnly { return unique(time.ranges(in: source).map { String(source[$0]) }).filter { !low.contains($0.singleSpaced.lowercased()) } }
+        let have = Set(numbers(result))
+        return unique(numbers(source).filter { !have.contains($0) } + name.ranges(in: source).map { String(source[$0]) }.filter { !low.contains($0.lowercased()) })
     }
 }
