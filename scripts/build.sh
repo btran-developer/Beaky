@@ -12,9 +12,10 @@ fi
 swift build "${flags[@]}" --product Beaky
 app=dist/Beaky.app
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$(swift build "${flags[@]}" --show-bin-path)/Beaky" "$app/Contents/MacOS/"
 cp scripts/Info.plist "$app/Contents/Info.plist"
+cp assets/Beaky.icns "$app/Contents/Resources/"
 # A signing identity keeps your permissions between builds. Without one, macOS asks again each time.
 identity="${BEAKY_SIGN:--}"
 codesign --force --options runtime --entitlements scripts/Beaky.entitlements --sign "$identity" "$app"
