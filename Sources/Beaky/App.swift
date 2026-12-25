@@ -1,0 +1,184 @@
+import AppKit
+import Carbon.HIToolbox
+import Combine
+import SwiftUI
+
+/// Floats over other apps without taking you out of the one you are in.
+final class FloatingPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    private let state = AppState()
+    private var panel: FloatingPanel!
+    private var status: NSStatusItem!
+    private var openKey: HotKey?, nextKey: HotKey?
+    private var watching: Set<AnyCancellable> = []
+    /// A warning stays up until it is answered.
+    private var warning: Bool {
+        switch state.screen { case .swap, .careful: true; default: false }
+    }
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        let view = NSHostingController(rootView: RootView().environmentObject(state))
+        view.sizingOptions = .preferredContentSize
+        panel = FloatingPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
+        panel.contentViewController = view
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.appearance = NSAppearance(named: .aqua)
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = true
+        panel.hidesOnDeactivate = false
+        panel.isMovableByWindowBackground = true
+        panel.delegate = self
+        view.view.wantsLayer = true
+        view.view.layer?.cornerRadius = 20
+        view.view.layer?.masksToBounds = true
+
+        status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        status.button?.target = self
+        status.button?.action = #selector(clicked)
+        status.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        status.button?.setAccessibilityLabel("Beaky")
+        state.$mood.removeDuplicates().sink { [weak self] in self?.status.button?.image = Art.menuBar($0) }.store(in: &watching)
+
+        state.showPanel = { [weak self] in self?.show(quietly: $0) }
+        state.hidePanel = { [weak self] in self?.panel.orderOut(nil) }
+        state.onShortcut = { [weak self] in self?.listen() }
+        listen()
+        state.$gathering.map { $0 != nil }.removeDuplicates().sink { [weak self] on in
+            self?.nextKey?.remove()
+            self?.nextKey = on ? HotKey(key: kVK_ANSI_N, modifiers: controlKey | cmdKey) { self?.state.pasteNextGathered() } : nil
+        }.store(in: &watching)
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in self?.key(e) == true ? nil : e }
+
+        state.start()
+        // macOS places the menu bar icon a moment after launch.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.show(quietly: false) }
+    }
+
+    func applicationWillTerminate(_ note: Notification) { state.saveNow() }
+
+    /// Registers the chosen shortcut in place of the last one.
+    private func listen() {
+        openKey?.remove()
+        state.shortcutTaken = !state.shortcut.isFree
+        openKey = HotKey(key: state.shortcut.key, modifiers: state.shortcut.modifiers) { [weak self] in
+            guard let self else { return }
+            state.shortcutHeard = true
+            // In Settings, pressing it is a test, so the window stays.
+            if case .settings = state.screen, panel.isVisible { return }
+            toggle()
+        }
+    }
+
+    // MARK: Window
+
+    private func toggle() { panel.isVisible && panel.isKeyWindow ? panel.orderOut(nil) : show(quietly: false) }
+
+    /// Quietly means without taking the keyboard from what you are typing.
+    private func show(quietly: Bool) {
+        if !quietly {
+            state.canPaste = Paster.allowed
+            state.query = ""; state.filter = .all; state.selected = nil
+            if state.gathering != nil, !warning { state.screen = .gather }
+            if case .list = state.screen { state.greet() }
+        }
+        place()
+        quietly ? panel.orderFrontRegardless() : panel.makeKeyAndOrderFront(nil)
+    }
+
+    private func place() {
+        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        guard let area = screen?.visibleFrame else { return }
+        // Under the icon when it is on this screen, and otherwise at the right, where menu bar icons live.
+        let icon = status.button?.window?.frame ?? .zero
+        let placed = icon.minX > area.minX && icon.maxX <= area.maxX && icon.minY >= area.maxY - 60
+        let width: CGFloat = 400
+        let x = min(max(placed ? icon.midX - width / 2 : area.maxX, area.minX + 8), area.maxX - width - 8)
+        top = area.maxY - 6
+        panel.setFrameTopLeftPoint(NSPoint(x: x, y: area.maxY - 6))
+    }
+
+    /// Keep the top edge still when a screen is taller or shorter than the last.
+    private var top: CGFloat?
+    func windowDidMove(_ n: Notification) { top = panel.frame.maxY }
+    func windowDidResize(_ n: Notification) {
+        if let top, abs(panel.frame.maxY - top) > 0.5 { panel.setFrameTopLeftPoint(NSPoint(x: panel.frame.minX, y: top)) }
+        panel.invalidateShadow()
+    }
+
+    func windowDidResignKey(_ n: Notification) {
+        guard !warning, state.gathering == nil else { return }
+        panel.orderOut(nil)
+        if case .list = state.screen { return }
+        state.home()
+    }
+
+    // MARK: Input
+
+    @objc private func clicked() {
+        guard NSApp.currentEvent?.type == .rightMouseUp else { return toggle() }
+        let menu = NSMenu()
+        menu.addItem(withTitle: state.paused ? "Resume" : "Pause remembering", action: #selector(pause), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Settings", action: #selector(settings), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Beaky", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        status.menu = menu
+        status.button?.performClick(nil)
+        status.menu = nil
+    }
+    @objc private func pause() { state.paused.toggle() }
+    @objc private func settings() { state.screen = .settings; show(quietly: false) }
+
+    private func key(_ e: NSEvent) -> Bool {
+        guard e.window === panel else { return false }
+        if e.keyCode == UInt16(kVK_Escape) {
+            if case .list = state.screen { panel.orderOut(nil) } else if !warning { state.home() } else { panel.orderOut(nil) }
+            return true
+        }
+        guard case .list = state.screen else { return false }
+        let command = e.modifierFlags.contains(.command)
+        switch Int(e.keyCode) {
+        case kVK_UpArrow: move(-1)
+        case kVK_DownArrow: move(1)
+        case kVK_Return: e.modifierFlags.contains(.shift) ? state.clean() : state.paste()
+        case kVK_ANSI_P where command: state.togglePin()
+        case kVK_Delete where command: if let c = state.current { state.forget(c) }
+        default:
+            guard command, let n = Int(e.charactersIgnoringModifiers ?? ""), (1...9).contains(n), n <= state.shown.count else { return false }
+            state.paste(state.shown[n - 1])
+        }
+        return true
+    }
+
+    private func move(_ by: Int) {
+        let list = state.shown
+        guard !list.isEmpty else { return }
+        let i = list.firstIndex { $0.id == state.current?.id } ?? 0
+        state.selected = list[min(max(i + by, 0), list.count - 1)].id
+    }
+}
+
+@main
+enum Main {
+    @MainActor static func main() {
+        if CommandLine.arguments.contains("--selftest") { SelfTest.run() }
+        if let i = CommandLine.arguments.firstIndex(of: "--picture") { Pictures.run(CommandLine.arguments.dropFirst(i + 1).first ?? "") }
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        // An app without a menu bar still needs these for ⌘C, ⌘V and ⌘A in its own text fields.
+        let bar = NSMenu(), item = NSMenuItem(), edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a")
+        item.submenu = edit; bar.addItem(item); app.mainMenu = bar
+        withExtendedLifetime(delegate) { app.run() }
+    }
+}

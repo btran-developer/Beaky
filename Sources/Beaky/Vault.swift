@@ -1,0 +1,92 @@
+import CryptoKit
+import Foundation
+import Security
+import BeakyCore
+
+/// Keeps the history encrypted on disk, with its key in the Keychain.
+/// If the key cannot be read, nothing is written: Beaky then remembers only until it quits.
+final class Vault {
+    let folder: URL
+    private let key: SymmetricKey?
+    var canSave: Bool { key != nil }
+
+    init(folder: URL, key: SymmetricKey?) {
+        self.folder = folder
+        self.key = key
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+                                                 attributes: [.posixPermissions: 0o700])
+    }
+
+    static func standard() -> Vault {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return Vault(folder: base.appendingPathComponent("Beaky", isDirectory: true), key: Keychain.key())
+    }
+
+    private var historyFile: URL { folder.appendingPathComponent("history.beaky") }
+
+    func load() -> [Clip] {
+        guard FileManager.default.fileExists(atPath: historyFile.path), key != nil else { return [] }
+        if let data = open(historyFile), let clips = try? JSONDecoder().decode([Clip].self, from: data) { return clips }
+        // Never write over something that might still be recoverable.
+        let aside = folder.appendingPathComponent("unreadable-\(Int(Date().timeIntervalSince1970)).beaky")
+        try? FileManager.default.moveItem(at: historyFile, to: aside)
+        return []
+    }
+
+    func save(_ history: History) {
+        guard let data = try? JSONEncoder().encode(history.saved) else { return }
+        seal(data, to: historyFile)
+        let wanted = Set(history.saved.compactMap(\.imageFile))
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        where name.hasSuffix(".picture") && !wanted.contains(name) {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        }
+    }
+
+    /// The name comes from the picture itself, so copying it twice keeps one file.
+    func savePicture(_ png: Data) -> String? {
+        guard let key else { return nil }
+        let mark = HMAC<SHA256>.authenticationCode(for: png, using: key).prefix(16)
+        let name = mark.map { String(format: "%02x", $0) }.joined() + ".picture"
+        return seal(png, to: folder.appendingPathComponent(name)) ? name : nil
+    }
+
+    func picture(_ name: String) -> Data? { open(folder.appendingPathComponent(name)) }
+
+    @discardableResult
+    private func seal(_ data: Data, to url: URL) -> Bool {
+        guard let key, let box = try? AES.GCM.seal(data, using: key).combined else { return false }
+        return (try? box.write(to: url, options: .atomic)) != nil
+    }
+
+    private func open(_ url: URL) -> Data? {
+        guard let key, let data = try? Data(contentsOf: url), let box = try? AES.GCM.SealedBox(combined: data) else { return nil }
+        return try? AES.GCM.open(box, using: key)
+    }
+}
+
+enum Keychain {
+    private static let query: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: "app.beaky.history",
+        kSecAttrAccount as String: "history key",
+    ]
+
+    /// Reads the key, or makes one if there has never been one. Nil if the Keychain says no.
+    static func key() -> SymmetricKey? {
+        var ask = query, found: CFTypeRef?
+        ask[kSecReturnData as String] = true
+        switch SecItemCopyMatching(ask as CFDictionary, &found) {
+        case errSecSuccess:
+            return (found as? Data).map { SymmetricKey(data: $0) }
+        case errSecItemNotFound:
+            let key = SymmetricKey(size: .bits256)
+            var add = query
+            add[kSecValueData as String] = key.withUnsafeBytes { Data($0) }
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            return SecItemAdd(add as CFDictionary, nil) == errSecSuccess ? key : nil
+        default:
+            return nil
+        }
+    }
+}

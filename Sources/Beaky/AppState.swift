@@ -1,0 +1,377 @@
+import AppKit
+import Combine
+import ServiceManagement
+import SwiftUI
+import BeakyCore
+
+enum Mood: String { case perched, curious, carry, guarding = "guard", alarm, sleep, pebble }
+
+enum Screen {
+    case list
+    case clean(Clip, Cleaned)
+    case gather
+    case careful(String, Risk, source: String?)
+    case standIns(Clip)
+    case swap(SwapAlarm)
+    case compare(Comparison, Clip, Clip)
+    case tidy
+    case settings
+}
+
+@MainActor
+final class AppState: ObservableObject {
+    @Published var history: History
+    @Published var screen: Screen = .list
+    @Published var query = ""
+    @Published var filter: ClipFilter = .all
+    @Published var selected: UUID?
+    @Published var mood: Mood = .perched
+    @Published var line = ""
+    @Published var gathering: Gathering?
+    @Published var tidyRows: [History.TidyRow] = []
+    @Published var paused = false { didSet { if paused { say(.sleep, "Paused. Still cozy.") } else { greet() } } }
+    @Published var canPaste = Paster.allowed
+    @Published var now = Date()
+
+    // Stand-ins for the clip on screen.
+    @Published var aiText = ""
+    @Published var aiTable = StandInTable()
+    @Published var alsoHide: [String] = []
+    @Published var leaveAlone: Set<String> = []
+    /// Who is who, for answers that come back. In memory only.
+    private var tables: [(table: StandInTable, sent: String)] = []
+
+    @AppStorage("shortcut") var shortcut = Shortcut.controlCommandV { willSet { objectWillChange.send() } didSet { shortcutHeard = false; onShortcut?() } }
+    /// Set when the shortcut reaches Beaky, so Settings can show that it works.
+    @Published var shortcutHeard = false
+    @Published var shortcutTaken = false
+    var onShortcut: (() -> Void)?
+
+    @AppStorage("quiet") var quiet = false { willSet { objectWillChange.send() } }
+    @AppStorage("eveningTidy") var eveningTidy = false { willSet { objectWillChange.send() } }
+    @AppStorage("lastTidy") var lastTidy = 0.0
+    @AppStorage("keepDays") var keepDays = 30 { didSet { objectWillChange.send(); history.keepFor = Double(keepDays) * 86_400; changed() } }
+
+    let clipboard = Clipboard()
+    let vault: Vault
+    var showPanel: ((_ quietly: Bool) -> Void)?
+    var hidePanel: (() -> Void)?
+    private var watcher = SwapWatcher()
+    private var secretOnBoard: (id: UUID, change: Int)?
+    private var trusted: Set<String> = []
+    private var saveTask: Task<Void, Never>?
+    private var tick: Timer?
+
+    init(vault: Vault = .standard()) {
+        self.vault = vault
+        history = History(clips: vault.load())
+        history.keepFor = Double(UserDefaults.standard.object(forKey: "keepDays") as? Int ?? 30) * 86_400
+        history.purge()
+        clipboard.onCopy = { [weak self] in self?.copied($0) }
+        greet()
+    }
+
+    func start() {
+        clipboard.start()
+        tick = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.everySecond() }
+        }
+    }
+
+    var shown: [Clip] { history.find(query, in: filter) }
+    var current: Clip? { shown.first { $0.id == selected } ?? shown.first }
+
+    // MARK: Beaky's voice
+
+    func say(_ m: Mood, _ words: String) { mood = m; line = words }
+
+    func greet() {
+        guard !paused else { return }
+        let today = history.clips.filter { Calendar.current.isDateInToday($0.copiedAt) }.count
+        let secrets = history.clips.filter { $0.kind == .secret }.count
+        let number = NumberFormatter.localizedString(from: today as NSNumber, number: today < 100 ? .spellOut : .decimal)
+        let count = number.prefix(1).uppercased() + number.dropFirst()
+        say(secrets > 0 ? .guarding : .perched,
+            history.clips.isEmpty ? "Nothing yet. Copy something."
+                : today == 0 ? "New day. Your copies are here."
+                : "\(count) \(today == 1 ? "thing" : "things") today."
+                    + (secrets == 1 ? " One is a secret." : secrets > 1 ? " Some are secrets." : ""))
+    }
+
+    // MARK: Copying
+
+    func copied(_ copy: Copy) {
+        guard !paused else { return }
+        if let png = copy.png { return addPicture(png, from: copy) }
+        guard let text = copy.text, text.utf8.count < 2_000_000 else { return }
+
+        if let alarm = watcher.observe(text, inputCount: copy.inputCount, fromOtherDevice: copy.fromOtherDevice) {
+            screen = .swap(alarm)
+            say(.alarm, "That is not what you copied.")
+            showPanel?(true)
+            return // the swapped one is not remembered
+        }
+
+        if let label = SecretDetector.label(for: text) {
+            let c = history.add(Clip(kind: .secret, text: text, source: copy.source, secretLabel: label))
+            secretOnBoard = (c.id, clipboard.changeCount)
+            if case .list = screen { say(.guarding, "Nobody gets past me.") }
+            return
+        }
+
+        let clip = history.add(Clip(kind: Classifier.kind(of: text), text: text, rtf: copy.rtf, source: copy.source))
+        if gathering?.add(clip) == true { say(.carry, "Got it. \(gathering!.items.count) so far.") }
+        changed()
+
+        if !Self.writesCommands.contains(copy.sourceID ?? ""), !trusted.contains(text), let risk = PasteGuard.check(text) {
+            screen = .careful(text, risk, source: copy.source)
+            say(.alarm, "Wait. Read it again.")
+            showPanel?(true)
+        }
+    }
+
+    /// Where people write their own commands, so a warning would only nag.
+    static let writesCommands: Set<String> = [
+        "com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty", "net.kovidgoyal.kitty",
+        "com.microsoft.VSCode", "com.apple.dt.Xcode", "dev.zed.Zed", "com.todesktop.230313mzl4w4u92",
+    ]
+
+    private func addPicture(_ png: Data, from copy: Copy) {
+        guard let file = vault.savePicture(png) else { return }
+        let clip = history.add(Clip(kind: .image, text: "", imageFile: file, source: copy.source))
+        changed()
+        Task {
+            let words = await OnDevice.words(inPicture: png)
+            history.setWords(clip.id, words)
+            changed()
+        }
+    }
+
+    // MARK: Pasting
+
+    /// Answers from an AI get the real details back.
+    func restored(_ text: String) -> String? {
+        guard let t = tables.last(where: { $0.sent != text && $0.table.appears(in: text) }) else { return nil }
+        return t.table.restore(text)
+    }
+
+    func paste(_ clip: Clip? = nil) {
+        guard let c = clip ?? current else { return say(.curious, "Pick something first and I will fetch it.") }
+        if c.kind == .secret { return pasteSecret(c) }
+        if c.kind == .image {
+            guard let png = c.imageFile.flatMap(vault.picture) else { return say(.curious, "I can't open that picture any more.") }
+            clipboard.write(png: png)
+        } else if let real = restored(c.text) {
+            clipboard.write(text: real)
+        } else {
+            if let risk = PasteGuard.check(c.text), !trusted.contains(c.text) {
+                screen = .careful(c.text, risk, source: c.source)
+                return say(.alarm, "Wait. Read it again.")
+            }
+            clipboard.write(text: c.text, rtf: c.rtf)
+        }
+        history.pasted(c.id)
+        changed()
+        deliver("Delivered.")
+    }
+
+    func paste(plain text: String, from clip: Clip? = nil, saying words: String = "Delivered.") {
+        clipboard.write(text: text)
+        if let clip { history.pasted(clip.id); changed() }
+        deliver(words)
+    }
+
+    private func pasteSecret(_ c: Clip) {
+        let change = clipboard.write(text: c.text, secret: true)
+        if canPasteNow() {
+            history.pasted(c.id)
+            secretOnBoard = nil
+            deliver("Pasted once. Now I have forgotten it.")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [clipboard] in clipboard.clear(ifStill: change) }
+        } else {
+            // It can't be seen being pasted, so the countdown clears it instead.
+            secretOnBoard = (c.id, change)
+            deliver("")
+        }
+    }
+
+    private func canPasteNow() -> Bool { canPaste = Paster.allowed; return canPaste }
+
+    private func deliver(_ words: String) {
+        if let t = clipboard.board.string(forType: .string) { watcher.accept(t, inputCount: Clipboard.inputCount()) }
+        screen = .list
+        guard canPasteNow() else {
+            return say(.perched, "It is on your clipboard. Press ⌘V to paste.")
+        }
+        say(.perched, words)
+        hidePanel?()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { Paster.pressPaste() }
+    }
+
+    func clean(_ clip: Clip? = nil) {
+        guard let c = clip ?? current else { return say(.curious, "Pick something first and I will fetch it.") }
+        guard c.kind != .secret, c.kind != .image else { return paste(c) }
+        if PasteGuard.check(c.text) != nil, !trusted.contains(c.text) { return paste(c) }
+        let text = restored(c.text) ?? c.text
+        let result = CleanPaste.clean(text)
+        if result.changes.isEmpty { return paste(plain: result.text, from: c, saying: "Delivered. Left the odd fonts behind.") }
+        screen = .clean(c, result)
+        say(.curious, "This had bits stuck to it.")
+    }
+
+    func togglePin(_ clip: Clip? = nil) {
+        guard let c = clip ?? current else { return }
+        guard history.setPinned(c.id, !c.pinned) else { return say(.guarding, "Not that one. Secrets never go in the nest.") }
+        say(c.pinned ? .perched : .pebble, c.pinned ? "Out of the nest." : "In the nest. It stays until you say so.")
+        changed()
+    }
+
+    func forget(_ clip: Clip) {
+        if clip.kind == .secret, let s = secretOnBoard, s.id == clip.id { clipboard.clear(ifStill: s.change); secretOnBoard = nil }
+        history.forget([clip.id])
+        say(.perched, "Forgotten.")
+        changed()
+    }
+
+    func notSecret(_ clip: Clip) {
+        history.notSecret(clip.id)
+        if secretOnBoard?.id == clip.id { secretOnBoard = nil }
+        say(.perched, "Fair enough. I will remember it.")
+        changed()
+    }
+
+    func home() { screen = .list; greet() }
+
+    // MARK: Warnings
+
+    func clearRisky(_ text: String) {
+        if clipboard.board.string(forType: .string) == text { clipboard.clear(ifStill: clipboard.changeCount) }
+        history.forget(Set(history.clips.filter { $0.text == text }.map(\.id)))
+        changed()
+        home()
+        say(.perched, "Gone. Good call.")
+    }
+
+    func trust(_ text: String) { trusted.insert(text); home() }
+
+    func putMineBack(_ alarm: SwapAlarm) {
+        clipboard.write(text: alarm.original)
+        watcher.accept(alarm.original, inputCount: Clipboard.inputCount())
+        home()
+        say(.guarding, "Yours is back. Check it once more when you paste.")
+    }
+
+    func keepNew(_ alarm: SwapAlarm) {
+        watcher.accept(alarm.replacement, inputCount: Clipboard.inputCount())
+        history.add(Clip(kind: .text, text: alarm.replacement))
+        changed()
+        home()
+    }
+
+    // MARK: Compare, gather, tidy
+
+    func compareLastTwo() {
+        let texts = history.clips.filter { $0.kind != .secret && $0.kind != .image }.prefix(2)
+        guard texts.count == 2 else { screen = .list; return say(.curious, "I need two copies to compare.") }
+        let (new, old) = (texts[0], texts[1])
+        let c = Comparison(old.text, new.text)
+        screen = .compare(c, old, new)
+        say(.curious, c.changeCount == 0 ? "No difference at all." : c.changeCount == 1 ? "One change." : "\(c.changeCount) changes.")
+    }
+
+    func startGathering() {
+        gathering = Gathering()
+        screen = .gather
+        say(.carry, "Copy away. I will carry them.")
+    }
+
+    func pasteNextGathered() {
+        guard var g = gathering, let c = g.advance() else { return say(.carry, "That was the last one.") }
+        gathering = g
+        clipboard.write(text: c.text)
+        history.pasted(c.id)
+        let left = g.items.count - g.next
+        deliver(left == 0 ? "That was the last one." : "\(left) to go.")
+        screen = .gather
+    }
+
+    func openTidy() {
+        tidyRows = history.tidyRows(since: Calendar.current.startOfDay(for: Date()))
+        screen = .tidy
+        say(.pebble, tidyRows.isEmpty ? "Nothing to tidy." : "Worth a pebble?")
+    }
+
+    func finishTidy(keepAll: Bool = false) {
+        if !keepAll { history.tidy(tidyRows); changed() }
+        lastTidy = Date().timeIntervalSince1970
+        home()
+        say(.sleep, "All tidy.")
+    }
+
+    // MARK: Stand-ins
+
+    func openStandIns(_ clip: Clip? = nil) {
+        guard let c = clip ?? current, c.kind != .secret, c.kind != .image else { return say(.guarding, "Not that one.") }
+        alsoHide = []; leaveAlone = []
+        screen = .standIns(c)
+        redoStandIns(c)
+        say(.perched, "The AI gets the story, not the names.")
+    }
+
+    func redoStandIns(_ c: Clip) {
+        (aiText, aiTable) = StandInTable.hide(in: c.text, names: OnDevice.names(in: c.text), others: alsoHide, except: leaveAlone)
+    }
+
+    func copyForAI() {
+        clipboard.write(text: aiText)
+        tables = (tables + [(aiTable, aiText)]).suffix(5)
+        home()
+        say(.perched, "Ready. Copy the answer and I will swap them back.")
+    }
+
+    // MARK: Housekeeping
+
+    private func everySecond() {
+        now = Date()
+        let secretsBefore = history.clips.filter { $0.kind == .secret }.count
+        if secretsBefore > 0 {
+            history.purge(now: now)
+            if let s = secretOnBoard, !history.clips.contains(where: { $0.id == s.id }) {
+                clipboard.clear(ifStill: s.change)
+                secretOnBoard = nil
+            }
+            if history.clips.filter({ $0.kind == .secret }).count < secretsBefore, case .list = screen { greet() }
+        }
+        guard Int(now.timeIntervalSince1970) % 60 == 0 else { return }
+        history.purge(now: now)
+        let c = Calendar.current
+        if eveningTidy, !paused, c.component(.hour, from: now) >= 18,
+           !c.isDate(Date(timeIntervalSince1970: lastTidy), inSameDayAs: now),
+           history.tidyRows(since: c.startOfDay(for: now)).count >= 5 {
+            lastTidy = now.timeIntervalSince1970
+            openTidy()
+            showPanel?(true)
+        }
+    }
+
+    func forgetEverything() {
+        history.forget(Set(history.clips.filter { !$0.pinned }.map(\.id)))
+        changed()
+        home()
+    }
+
+    func changed() {
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { self?.saveNow() }
+        }
+    }
+
+    func saveNow() { vault.save(history) }
+
+    var opensAtLogin: Bool {
+        get { SMAppService.mainApp.status == .enabled }
+        set { try? newValue ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister(); objectWillChange.send() }
+    }
+}

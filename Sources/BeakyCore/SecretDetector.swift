@@ -1,0 +1,61 @@
+import Foundation
+
+/// Spots copies that should never be kept. Returns a plain label, or nil.
+public enum SecretDetector {
+    static let known: [(String, Pattern)] = [
+        ("private key", Pattern(#"-----BEGIN [A-Z ]*PRIVATE KEY-----"#)),
+        ("access key", Pattern(#"\b(sk-[A-Za-z0-9_-]{20,}|sk_live_\w{16,}|rk_live_\w{16,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|glpat-[\w-]{18,}|npm_\w{30,}|xox[abeoprs]-[\w-]{10,}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|AIza[\w-]{35})"#)),
+        ("sign-in token", Pattern(#"\beyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}"#)),
+        ("sign-in link", Pattern(#"\b[a-z][a-z0-9+.-]*://[^\s/:@]+:[^\s/@]+@\S+"#, [.caseInsensitive])),
+        ("password", Pattern(#"(?m)^\s*(export\s+)?[\w.-]*(password|passwd|secret|api_?key|access_?token)[\w.-]*\s*[:=]\s*['"]?[^\s'"<>{}$]{8,}['"]?\s*$"#, [.caseInsensitive])),
+    ]
+    static let card = Pattern(#"(?<![\w.])\d(?:[ -]?\d){12,18}(?!\w|\.\d)"#)
+    static let hexOrID = Pattern(#"^[0-9a-fA-F-]+$"#)
+    static let token = Pattern(#"^[A-Za-z0-9_\-+/=.!@#$%^&*~]{16,200}$"#)
+
+    public static func label(for text: String) -> String? {
+        let t = text.trimmed
+        guard t.count >= 8, t.count < 20_000 else { return nil }
+        for (label, pattern) in known where pattern.matches(t) { return label }
+        if t.count < 60, card.ranges(in: t).contains(where: { luhn(String(t[$0])) }) { return "card number" }
+        return looksRandom(t) ? "access key" : nil
+    }
+
+    /// One unbroken run of mixed characters with no pattern to it.
+    static func looksRandom(_ t: String) -> Bool {
+        guard token.matches(t), !hexOrID.matches(t), !Classifier.link.matches(t),
+              !t.hasPrefix("/"), !t.hasPrefix("~"), !t.hasPrefix("./"),
+              t.filter({ $0 == "/" }).count < 3, t.filter({ $0 == "." }).count < 2,
+              t.filter({ $0 == "-" || $0 == "_" }).count < 4,
+              AccountDetector.find(in: t) == nil else { return false }
+        let digits = t.filter(\.isNumber).count
+        guard digits >= 2, t.contains(where: \.isUppercase), t.contains(where: \.isLowercase) else { return false }
+        // A capital followed by a small letter is how ordinary words start, so it does not count.
+        let switches = zip(t, t.dropFirst()).filter {
+            charClass($0) != charClass($1) && !($0.isUppercase && $1.isLowercase)
+        }.count
+        return Double(switches) / Double(t.count) > 0.3 && entropy(t) > 3.3
+    }
+
+    private static func charClass(_ c: Character) -> Int {
+        c.isNumber ? 0 : c.isUppercase ? 1 : c.isLowercase ? 2 : 3
+    }
+
+    static func entropy(_ t: String) -> Double {
+        var counts: [Character: Double] = [:]
+        for c in t { counts[c, default: 0] += 1 }
+        let n = Double(t.count)
+        return counts.values.reduce(0) { $0 - ($1 / n) * log2($1 / n) }
+    }
+
+    static func luhn(_ s: String) -> Bool {
+        let d = s.compactMap(\.wholeNumberValue)
+        guard (13...19).contains(d.count), Set(d).count > 1, (2...6).contains(d[0]) else { return false }
+        let sum = d.reversed().enumerated().reduce(0) { acc, e in
+            guard e.offset % 2 == 1 else { return acc + e.element }
+            let x = e.element * 2
+            return acc + (x > 9 ? x - 9 : x)
+        }
+        return sum % 10 == 0
+    }
+}
