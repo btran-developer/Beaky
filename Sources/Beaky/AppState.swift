@@ -52,6 +52,8 @@ final class AppState: ObservableObject {
     @Published var leaveAlone: Set<String> = []
     /// Who is who, for answers that come back. In memory only.
     private var tables: [(table: StandInTable, sent: String)] = []
+    /// Answers you chose to keep with their stand-ins.
+    private var keptStandIns: Set<String> = []
 
     @AppStorage("shortcut") var shortcut = Shortcut.controlCommandV { willSet { objectWillChange.send() } didSet { shortcutHeard = false; onShortcut?() } }
     /// Set when the shortcut reaches Beaky, so Settings can show that it works.
@@ -71,6 +73,8 @@ final class AppState: ObservableObject {
     var hidePanel: (() -> Void)?
     /// A short note beside the pointer. It shows even in Quiet mode.
     var showToast: ((String) -> Void)?
+    /// The same note with an Undo button.
+    var showUndo: ((String, @escaping () -> Void) -> Void)?
     private var watcher = SwapWatcher()
     private var secretOnBoard: (id: UUID, change: Int)?
     private var trusted: Set<String> = []
@@ -128,6 +132,8 @@ final class AppState: ObservableObject {
             return // the swapped one is not remembered
         }
 
+        if putBack(text, from: copy) { return }
+
         if let label = SecretDetector.label(for: text) {
             let c = history.add(Clip(kind: .secret, text: text, source: copy.source, secretLabel: label))
             secretOnBoard = (c.id, clipboard.changeCount)
@@ -166,9 +172,45 @@ final class AppState: ObservableObject {
     // MARK: Pasting
 
     /// Answers from an AI get the real details back.
-    func restored(_ text: String) -> String? {
-        guard let t = tables.last(where: { $0.sent != text && $0.table.appears(in: text) }) else { return nil }
-        return t.table.restore(text)
+    func restored(_ text: String) -> String? { restoring(text)?.text }
+
+    private func restoring(_ text: String) -> (text: String, put: [StandIn])? {
+        guard !keptStandIns.contains(text),
+              let t = tables.last(where: { $0.sent != text && $0.table.appears(in: text) }) else { return nil }
+        return (t.table.restore(text), t.table.found(in: text))
+    }
+
+    /// When you copy an answer that uses stand-ins, the real details go straight onto the clipboard,
+    /// so ⌘V in any app pastes them. Undo keeps the stand-ins instead.
+    private func putBack(_ answer: String, from copy: Copy) -> Bool {
+        guard let found = restoring(answer) else { return false }
+        let (real, put) = (found.text, found.put)
+        let change = clipboard.write(text: real)
+        watcher.accept(real, inputCount: Clipboard.inputCount())
+        let clip: Clip
+        if let label = SecretDetector.label(for: real) {
+            // A key put back into an answer is still a key: it stays in memory and forgets itself.
+            clip = history.add(Clip(kind: .secret, text: real, source: copy.source, secretLabel: label))
+            secretOnBoard = (clip.id, change)
+        } else {
+            clip = history.add(Clip(kind: Classifier.kind(of: real), text: real, source: copy.source))
+        }
+        changed()
+        let names = put.prefix(2).map(\.original).joined(separator: put.count == 2 ? " and " : ", ")
+        let words = "Put back " + (put.count > 2 ? "\(names) and \(put.count - 2) more" : names) + "."
+        say(.perched, words)
+        showUndo?(words) { [weak self] in self?.keepStandIns(answer, instead: clip.id, change: change) }
+        return true
+    }
+
+    private func keepStandIns(_ answer: String, instead id: UUID, change: Int) {
+        keptStandIns.insert(answer)
+        history.forget([id])
+        history.add(Clip(kind: Classifier.kind(of: answer), text: answer))
+        if clipboard.changeCount == change { clipboard.write(text: answer); watcher.accept(answer, inputCount: Clipboard.inputCount()) }
+        if secretOnBoard?.id == id { secretOnBoard = nil }
+        changed()
+        say(.perched, "Stand-ins kept.")
     }
 
     func paste(_ clip: Clip? = nil) {
@@ -372,7 +414,7 @@ final class AppState: ObservableObject {
         clipboard.write(text: aiText)
         tables = (tables + [(aiTable, aiText)]).suffix(5)
         home()
-        say(.perched, "Ready. Copy the answer and I will swap them back.")
+        say(.perched, "Ready. Copy the answer and the real details come back.")
     }
 
     // MARK: Housekeeping

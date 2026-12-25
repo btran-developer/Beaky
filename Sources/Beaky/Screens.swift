@@ -195,8 +195,8 @@ struct StandInScreen: View {
         let n = s.aiTable.swaps.count
         Head(title: "Copy for AI", note: n == 1 ? "1 detail swapped" : "\(n) details swapped", back: s.home)
         Padded {
-            Label2("What the AI sees")
-            Preview(text: Text(s.aiText.prefix(6_000)).font(.main), tall: 150)
+            Label2("What the AI sees. Yellow words are stand-ins, so anything private in plain text was missed.")
+            Preview(text: Text(marked).font(.main), tall: 150)
             if n > 0 {
                 ScrollView {
                     VStack(spacing: 6) {
@@ -215,12 +215,24 @@ struct StandInScreen: View {
             }
             Label2("Did I miss something private, such as a company or project name?")
             HStack {
-                TextField("Type a word to swap too", text: $extra).textFieldStyle(.roundedBorder).onSubmit(add)
-                Button("Swap it", action: add).disabled(extra.trimmingCharacters(in: .whitespaces).isEmpty)
+                TextField("Type a word to hide too", text: $extra).textFieldStyle(.roundedBorder).onSubmit(add)
+                Button("Hide this too", action: add).disabled(extra.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             Button("Copy for AI") { s.copyForAI() }.big(.main)
         }
-        Foot("The list of who is who never leaves this Mac. Give it a quick look first: names can slip through.")
+        Foot("The list of who is who never leaves this Mac. When you copy the AI's answer, the real details go back in by themselves.")
+    }
+    /// The stand-ins stand out, so a name left in plain text is easy to spot.
+    private var marked: AttributedString {
+        var a = AttributedString(String(s.aiText.prefix(6_000)))
+        for w in s.aiTable.swaps {
+            var from = a.startIndex
+            while from < a.endIndex, let r = a[from...].range(of: w.placeholder) {
+                a[r].backgroundColor = .gold
+                from = r.upperBound
+            }
+        }
+        return a
     }
     private func add() {
         let w = extra.trimmingCharacters(in: .whitespaces)

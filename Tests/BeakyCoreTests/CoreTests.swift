@@ -130,6 +130,7 @@ final class StandInTests: XCTestCase {
         XCTAssertEqual(table.restore("Dear [Person 1], sent to email 1."), "Dear Dana Okafor, sent to dana@harbour.example.")
         XCTAssertTrue(table.appears(in: "Hi Person 1"))
         XCTAssertFalse(table.appears(in: "Hi Person 10"))
+        XCTAssertEqual(table.found(in: "Dear Person 1, I wrote to Email 1.").map(\.original), ["Dana Okafor", "dana@harbour.example"])
     }
     func testRepeatsAndManyPeople() {
         let names = (1...12).map { "Name\(UnicodeScalar(64 + $0)!)" }

@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         state.showPanel = { [weak self] in self?.show(quietly: $0) }
         state.hidePanel = { [weak self] in self?.panel.orderOut(nil) }
         state.showToast = { [weak self] in self?.showToast($0) }
+        state.showUndo = { [weak self] in self?.showToast($0, undo: $1) }
         state.onShortcut = { [weak self] in self?.listen() }
         listen()
         state.$gathering.map { $0 != nil }.removeDuplicates().sink { [weak self] on in
@@ -152,22 +153,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: Notes beside the pointer
 
-    private func showToast(_ text: String) {
-        let view = NSHostingView(rootView: Text(text).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-            .padding(.horizontal, 12).padding(.vertical, 7).background(Color.ink, in: Capsule())
-            .padding(6).fixedSize())
+    /// With `undo`, the note has a button and stays a little longer.
+    private func showToast(_ text: String, undo: (() -> Void)? = nil) {
+        let view = FirstClickHost(rootView: HStack(spacing: 10) {
+            Text(text).font(.system(size: 13, weight: .semibold)).lineLimit(2).frame(maxWidth: 320, alignment: .leading)
+            if let undo {
+                Button("Undo") { [weak self] in undo(); self?.toast?.orderOut(nil) }
+                    .buttonStyle(.plain).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.gold)
+            }
+        }
+        .foregroundStyle(.white).padding(.horizontal, 12).padding(.vertical, 7).background(Color.ink, in: Capsule())
+        .padding(6).fixedSize())
         let note = toast ?? {
             let p = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
             p.level = .statusBar
             p.backgroundColor = .clear
             p.isOpaque = false
             p.hasShadow = false
-            p.ignoresMouseEvents = true
+            p.becomesKeyOnlyIfNeeded = true
             p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             toast = p
             return p
         }()
         note.contentView = view
+        note.ignoresMouseEvents = undo == nil
         let size = view.fittingSize, mouse = NSEvent.mouseLocation
         var frame = NSRect(x: mouse.x + 12, y: mouse.y - size.height - 12, width: size.width, height: size.height)
         if let area = (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main)?.visibleFrame {
@@ -180,7 +189,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         toastCount += 1
         let shown = toastCount
         // A newer note keeps its own full time on screen.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + (undo == nil ? 2.4 : 6)) { [weak self] in
             guard let self, toastCount == shown else { return }
             toast?.orderOut(nil)
         }
@@ -240,6 +249,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let i = list.firstIndex { $0.id == state.current?.id } ?? 0
         state.selected = list[min(max(i + by, 0), list.count - 1)].id
     }
+}
+
+/// Buttons on a note work on the first click, without first bringing the note forward.
+final class FirstClickHost<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 @main

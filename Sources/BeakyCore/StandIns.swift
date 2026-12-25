@@ -78,6 +78,9 @@ public struct StandInTable: Equatable, Sendable {
 
     public func appears(in text: String) -> Bool { swaps.contains { pattern($0.placeholder).matches(text) } }
 
+    /// The stand-ins that an answer uses, in the order they were made.
+    public func found(in text: String) -> [StandIn] { swaps.filter { pattern($0.placeholder).matches(text) } }
+
     public func restore(_ text: String) -> String {
         // One pass over the answer, so a restored detail is never swapped again.
         var hits: [(Range<String.Index>, String)] = []
