@@ -277,7 +277,7 @@ struct SettingsScreen: View {
     var body: some View {
         Head(title: "Settings", back: s.home)
         Padded {
-            row("Open Beaky from any app") {
+            row("Open Beaky with") {
                 Picker($0, selection: $s.shortcut) { ForEach(Shortcut.allCases, id: \.self) { Text("\($0.words)  \($0.rawValue)") } }.fixedSize()
             }
             Text(s.shortcutHeard ? "Heard it. The shortcut works." : s.shortcutTaken ? "Another app is using this one. Pick a different shortcut."
