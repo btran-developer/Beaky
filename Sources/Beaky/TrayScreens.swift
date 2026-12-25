@@ -8,6 +8,16 @@ struct TrayScreen: View {
 
     var body: some View {
         Head(title: "Agent tray", note: s.trayCloses.map { "Closes at \($0.formatted(date: .omitted, time: .shortened))" } ?? "Closed", back: s.home)
+        // A full tray scrolls, so the window never grows past the screen.
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(maxHeight: 540)
+        Foot("An agent can’t see your clipboard or history, and can’t paste for you. A cloud agent does send what it reads to its own provider.")
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 11) {
             if s.trayCloses == nil {
                 Text("Share a few copies with a coding agent such as Claude Code. It sees only what you put here, until the tray closes.")
@@ -42,7 +52,6 @@ struct TrayScreen: View {
             }
         }
         .padding(16)
-        Foot("An agent can’t see your clipboard or history, and can’t paste for you. A cloud agent does send what it reads to its own provider.")
     }
 
     @ViewBuilder private func back(_ e: TrayEvent) -> some View {
@@ -74,16 +83,21 @@ struct TrayScreen: View {
 struct ReshapeScreen: View {
     @EnvironmentObject var s: AppState
     let clip: Clip, how: Reshape, result: String?
+    private var stray: [String] { Grounding.strayNumbers(in: result ?? "", from: clip.text) }
     var body: some View {
         Head(title: how.rawValue, note: clip.source ?? "", back: s.home)
         VStack(alignment: .leading, spacing: 11) {
             if let result {
                 if result.isEmpty {
-                    Text("That did not work. The text may be too long, or macOS may have declined it.").font(.main).fixedSize(horizontal: false, vertical: true)
+                    Text("That did not come out right, so I would rather not show it. Short, regular text works best.").font(.main).fixedSize(horizontal: false, vertical: true)
                     Button("Try again") { s.reshape(clip, how) }.big(.main)
                 } else {
                     ScrollView { Text(result).font(.main).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(12) }
                         .frame(height: 220).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.rule))
+                    if !stray.isEmpty {
+                        Text("Not in your copy: \(stray.prefix(5).joined(separator: ", ")). Check before you use it.").font(.label).foregroundStyle(Color.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Button("\(s.pasteWord) this") { s.paste(plain: result) }.big(.main)
                 }
             } else {

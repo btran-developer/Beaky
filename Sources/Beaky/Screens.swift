@@ -409,7 +409,7 @@ struct SettingsScreen: View {
             }
             ForEach(s.habits.kept.prefix(4)) { h in
                 HStack {
-                    Text(h.words).lineLimit(1)
+                    Text(h.words).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     Button("Stop") { s.forgetHabit(h) }
                 }

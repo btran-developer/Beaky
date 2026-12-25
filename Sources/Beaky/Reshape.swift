@@ -10,7 +10,7 @@ enum Reshape: String, CaseIterable {
 
     var ask: String {
         switch self {
-        case .table: "Turn the text into a table. Put each row on its own line and a tab between cells. Start with a row of headings."
+        case .table: "Turn the text into a table. Write it as a Markdown table with a heading for every column. Give each fact its own column, and copy every name, number and date exactly as written."
         case .shorten: "Shorten the text to its main points, in about a third of its length. Keep every name, number and date exact."
         case .dates: "List every date and time in the text, one per line, each followed by a few words on what it is for."
         }
@@ -45,11 +45,26 @@ extension AppState {
         let run = reshapeCount
         screen = .reshape(clip, how, nil)
         say(.curious, "Give me a moment.")
-        Task { [weak self] in
-            let result = try? await how.run(on: clip.text)
+        let work = Task { [weak self] in
+            var result = try? await how.run(on: clip.text)
+            if how == .table {
+                // A table with a wrong or missing fact is worse than none, so it gets one more try and then Beaky gives up.
+                var table = result.flatMap { Grounding.table($0, from: clip.text) }
+                if table == nil, result != nil, !Task.isCancelled { table = (try? await how.run(on: clip.text)).flatMap { Grounding.table($0, from: clip.text) } }
+                result = table
+            }
             guard let self, run == reshapeCount, case .reshape = screen else { return }
             screen = .reshape(clip, how, .some(result?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""))
             say(result == nil ? .curious : .carry, result == nil ? "I could not do that one." : "Here. Check it before you use it.")
+        }
+        // The model sometimes never answers.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(40))
+            guard let self, run == reshapeCount, case .reshape(_, _, nil) = screen else { return }
+            work.cancel()
+            reshapeCount += 1
+            screen = .reshape(clip, how, "")
+            say(.curious, "I could not do that one.")
         }
     }
 }

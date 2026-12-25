@@ -311,6 +311,7 @@ final class FirstClickHost<Content: View>: NSHostingView<Content> {
 enum Main {
     @MainActor static func main() {
         if CommandLine.arguments.contains("--selftest") { SelfTest.run() }
+        if CommandLine.arguments.contains("--reshapetest") { SelfTest.reshape() }
         if CommandLine.arguments.contains("--traytest") { SelfTest.tray() }
         if let i = CommandLine.arguments.firstIndex(of: "--picture") { Pictures.run(CommandLine.arguments.dropFirst(i + 1).first ?? "") }
         let app = NSApplication.shared

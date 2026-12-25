@@ -29,6 +29,28 @@ enum SelfTest {
         exit(0)
     }
 
+    /// Runs each way of reworking a copy on made-up text. Use: Beaky --reshapetest
+    static func reshape() -> Never {
+        let s = AppState(vault: Vault(folder: FileManager.default.temporaryDirectory.appendingPathComponent("beaky-reshape-test"), key: nil))
+        let samples = ["Order 1041 for Priya in Leeds has 3 boxes, due 4 May. Order 1042 for Sam in York has 12 boxes, due 9 May. Order 1043 for Dana in Hull has 7 boxes, due 11 May.",
+                       "The design review moved to Tuesday 5 January at 2:30 PM. Slides are due Monday 4 January by noon. The refund of $84.50 should arrive by Friday."]
+        print("AI on this Mac is \(Reshape.ready ? "ready" : "not available")")
+        for text in samples where Reshape.ready {
+            for how in Reshape.allCases {
+                let start = Date()
+                s.reshape(Clip(kind: .text, text: text), how)
+                var result: String?
+                while result == nil, Date().timeIntervalSince(start) < 60 {
+                    RunLoop.main.run(until: Date() + 0.1)
+                    if case .reshape(_, _, let r?) = s.screen { result = r }
+                }
+                print("--- \(how.rawValue), \(Int(Date().timeIntervalSince(start))) s\n\(result.map { $0.isEmpty ? "(declined)" : $0 } ?? "(no answer)")")
+                if let result { print("not in the copy: \(Grounding.strayNumbers(in: result, from: text))") }
+            }
+        }
+        exit(0)
+    }
+
     static func run() -> Never {
         let sandboxed = ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
         check("Runs inside the macOS sandbox", sandboxed)
