@@ -407,7 +407,7 @@ final class AppState: ObservableObject {
         tryLanded = nil
         // A moment for the box to take the keyboard first.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self, clipboard] in
-            Paster.pressPasteWhenKeysUp {
+            Paster.pressPasteWhenKeysUp { [weak self] in
                 clipboard.restore(saved)
                 guard let self else { return }
                 tryLanded = tryText.contains("Beaky pasted this.")

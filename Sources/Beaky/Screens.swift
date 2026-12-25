@@ -114,7 +114,7 @@ struct SetupScreen: View {
                 Button("Paste a test") { trying = true; s.tryPaste() }.big(.main)
                 if s.tryLanded == false { Button("Reopen Beaky") { s.reopen() }.big() }
             }
-            if s.tryLanded == false { Button("Finish anyway") { s.finishSetup() }.buttonStyle(.link).font(.small) }
+            if s.tryLanded == false { Button("Finish anyway") { s.finishSetup() }.buttonStyle(.link).font(.small).foregroundStyle(Color.teal) }
         }
     }
 
