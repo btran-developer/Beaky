@@ -53,8 +53,8 @@ struct CleanScreen: View {
             Preview(text: Text(result.text.prefix(3_000)).font(.main), edge: .teal)
             Bullets(items: result.changes)
             HStack {
-                Button("Paste it clean") { s.paste(plain: result.text, from: clip) }.big(.main)
-                Button("Paste as copied") { s.paste(clip) }.big()
+                Button("\(s.pasteWord) it clean") { s.paste(plain: result.text, from: clip) }.big(.main)
+                Button(s.canPaste ? "Paste as copied" : "Copy the original") { s.paste(clip) }.big()
             }
         }
     }
@@ -179,7 +179,7 @@ struct CompareScreen: View {
             Label2("Second copy" + (b.source.map { ", from \($0)" } ?? ""))
             Preview(text: Marked.text(c.second, .new).font(.main), tall: 170)
             HStack {
-                Button("Paste the changes") { s.paste(plain: c.summary.joined(separator: "\n")) }.big(.main).disabled(c.changeCount == 0)
+                Button("\(s.pasteWord) the changes") { s.paste(plain: c.summary.joined(separator: "\n")) }.big(.main).disabled(c.changeCount == 0)
                 Button("Swap sides") { s.screen = .compare(Comparison(b.text, a.text), b, a) }.big()
             }
         }

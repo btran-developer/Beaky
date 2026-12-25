@@ -116,7 +116,7 @@ struct ListScreen: View {
             }
 
             if !s.canPaste || s.justAllowed {
-                PasteSetup().padding(.horizontal, 16).padding(.top, 12)
+                PasteSetup().padding(.horizontal, 16).padding(.vertical, 12)
             }
 
             VStack(spacing: 8) {
@@ -240,7 +240,7 @@ struct ClipRow: View {
             else { s.picks = []; s.selected = clip.id }
         })
         .contextMenu {
-            Button("Paste") { s.paste(clip) }
+            Button(s.pasteWord) { s.paste(clip) }
             Button("Forget") { s.forget(clip) }
         }
         .accessibilityElement(children: .combine)

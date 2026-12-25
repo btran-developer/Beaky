@@ -54,8 +54,9 @@ struct BigButton: ButtonStyle {
         }
         configuration.label
             .font(.system(size: 13.5, weight: .semibold))
-            .lineLimit(1).minimumScaleFactor(0.85)
-            .padding(.horizontal, 12).frame(maxWidth: fill ? .infinity : nil, minHeight: 36)
+            // Buttons in a row share the space by what their words need, so none is cut off.
+            .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, fill ? 8 : 12).frame(maxWidth: fill ? .infinity : nil, minHeight: 36)
             .foregroundStyle(front)
             .background(back.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 9))
             .overlay(RoundedRectangle(cornerRadius: 9).stroke(edge))
