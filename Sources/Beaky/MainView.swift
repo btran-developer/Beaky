@@ -98,19 +98,20 @@ struct ListScreen: View {
                 }
             }
 
+            if !s.canPaste || s.justAllowed {
+                PasteSetup().padding(.horizontal, 16).padding(.top, 12)
+            }
+
             VStack(spacing: 8) {
-                if !s.canPaste {
-                    Button("Let Beaky paste for you…") { Paster.ask() }.buttonStyle(.link).font(.small).foregroundStyle(Color.teal)
-                }
                 if let c = current, c.kind == .secret {
                     HStack(spacing: 8) {
-                        Button("Paste once") { s.paste() }.big(.main)
+                        Button(s.canPaste ? "Paste and forget" : "Copy for 10 s") { s.paste() }.big(.main)
                         Button("Forget it") { s.forget(c) }.big(.danger)
                         Button("Not a secret") { s.notSecret(c) }.big()
                     }
                 } else {
                     HStack(spacing: 8) {
-                        Button("Paste") { s.paste() }.big(.main)
+                        Button(s.pasteWord) { s.paste() }.big(.main)
                         Button("Clean") { s.clean() }.big()
                         Button("For AI") { s.openStandIns() }.big().disabled(current?.kind == .image)
                         Button(current?.pinned == true ? "Unpin" : "Pin") { s.togglePin() }.big()
@@ -121,6 +122,43 @@ struct ListScreen: View {
             .padding(.horizontal, 16).padding(.vertical, 12).background(Color.pale)
         }
         .onAppear { searching = true }
+    }
+}
+
+/// Shows that pasting works, or gets it working, right where you would notice it doesn't.
+struct PasteSetup: View {
+    @EnvironmentObject var s: AppState
+    @State private var waiting = false
+    @FocusState private var trying: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if s.canPaste {
+                Label("Pasting works", systemImage: "checkmark.circle.fill").font(.label).foregroundStyle(Color.teal)
+                HStack(spacing: 8) {
+                    TextField("Beaky will paste here", text: $s.tryText).textFieldStyle(.roundedBorder).focused($trying)
+                    Button("Try it") { trying = true; s.tryPaste() }.big(fill: false)
+                    Button("Done") { s.justAllowed = false }.big(.main, fill: false)
+                }
+            } else {
+                Text(s.pasteWasAllowed ? "macOS forgot that Beaky may paste" : "Let Beaky paste for you").font(.label)
+                Text(s.pasteWasAllowed
+                     ? "This can happen after an update. In the list, select Beaky, click the minus button, then add it and switch it on again."
+                     : "Beaky presses ⌘V in the app you were using. Until you allow it, Beaky copies and you press ⌘V yourself.")
+                    .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    Button(s.pasteAsked ? "Open Accessibility settings" : "Allow pasting") { waiting = true; s.allowPasting() }
+                        .big(.main, fill: false)
+                    if waiting {
+                        ProgressView().controlSize(.small)
+                        Text("Waiting for macOS").font(.small).foregroundStyle(Color.soft)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+        .background(.white, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(s.canPaste ? Color.teal : .gold, lineWidth: 1.5))
     }
 }
 

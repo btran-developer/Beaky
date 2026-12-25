@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import CoreGraphics
 import NaturalLanguage
 import Vision
@@ -77,6 +78,23 @@ final class Clipboard {
         return seen
     }
 
+    /// Everything on the clipboard, so it can be put back exactly after a test paste.
+    func snapshot() -> [[NSPasteboard.PasteboardType: Data]] {
+        (board.pasteboardItems ?? []).map { item in
+            Dictionary(item.types.compactMap { t in item.data(forType: t).map { (t, $0) } }, uniquingKeysWith: { a, _ in a })
+        }
+    }
+
+    func restore(_ items: [[NSPasteboard.PasteboardType: Data]]) {
+        board.clearContents()
+        board.writeObjects(items.map { d in
+            let item = NSPasteboardItem()
+            for (t, v) in d { item.setData(v, forType: t) }
+            return item
+        })
+        seen = board.changeCount
+    }
+
     func clear(ifStill change: Int) {
         guard board.changeCount == change else { return }
         board.clearContents()
@@ -96,12 +114,56 @@ enum Paster {
     static var allowed: Bool { CGPreflightPostEventAccess() }
     static func ask() { CGRequestPostEventAccess() }
 
+    /// Opens the Accessibility list in System Settings, where Beaky is switched on.
+    static func openSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    private static let held: CGEventFlags = [.maskCommand, .maskControl, .maskAlternate, .maskShift]
+
+    /// Waits until your fingers are off Control, Option, Shift and Command, so the app gets a clean ⌘V
+    /// and not ⌃⌘V. Gives up waiting after about a second and pastes anyway.
+    /// `then` runs once the app has had time to take the paste.
+    static func pressPasteWhenKeysUp(waited: Double = 0, then done: (() -> Void)? = nil) {
+        let down = !CGEventSource.flagsState(.combinedSessionState).intersection(held).isEmpty
+        if down, waited < 1 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { pressPasteWhenKeysUp(waited: waited + 0.02, then: done) }
+            return
+        }
+        pressPaste()
+        if let done { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: done) }
+    }
+
     static func pressPaste() {
         let source = CGEventSource(stateID: .combinedSessionState)
+        // Keys you press in the few milliseconds it takes are held back, so they cannot change the shortcut.
+        source?.setLocalEventsFilterDuringSuppressionState([.permitLocalMouseEvents, .permitSystemDefinedEvents],
+                                                            state: .eventSuppressionStateSuppressionInterval)
+        let v = vKey()
         for down in [true, false] {
-            let e = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: down)
+            let e = CGEvent(keyboardEventSource: source, virtualKey: v, keyDown: down)
             e?.flags = .maskCommand
             e?.post(tap: .cghidEventTap)
+        }
+    }
+
+    /// The key that types V on this keyboard. Key 9 is V only on QWERTY layouts.
+    static func vKey() -> CGKeyCode {
+        guard let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
+              let pointer = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else { return 9 }
+        let data = Unmanaged<CFData>.fromOpaque(pointer).takeUnretainedValue() as Data
+        return data.withUnsafeBytes { raw -> CGKeyCode in
+            guard let layout = raw.baseAddress?.assumingMemoryBound(to: UCKeyboardLayout.self) else { return 9 }
+            for code in 0..<128 {
+                var dead: UInt32 = 0, length = 0
+                var chars = [UniChar](repeating: 0, count: 4)
+                let status = UCKeyTranslate(layout, UInt16(code), UInt16(kUCKeyActionDisplay), 0, UInt32(LMGetKbdType()),
+                                            OptionBits(kUCKeyTranslateNoDeadKeysBit), &dead, chars.count, &length, &chars)
+                if status == noErr, length == 1, String(utf16CodeUnits: chars, count: 1).lowercased() == "v" { return CGKeyCode(code) }
+            }
+            return 9
         }
     }
 }

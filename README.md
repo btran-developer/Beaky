@@ -7,8 +7,10 @@ No accounts, no cloud, and no network permission.
 - Check it on this Mac: `scripts/selftest.sh`
 - Test the logic: `swift test` (needs Xcode, or Swift on Linux)
 
-Open Beaky with Control Command V (⌃⌘V), or pick another shortcut in Settings. Return pastes, ⇧Return cleans first, ⌘P pins, ⌘1 to ⌘9 paste by position,
-and ⌘⌫ forgets.
+Open Beaky with Control Command V (⌃⌘V), or pick another shortcut in Settings. It opens at the pointer, or under its menu bar icon if you choose that in Settings.
+Return pastes, ⇧Return cleans first, ⌘P pins, ⌘1 to ⌘9 paste by position, and ⌘⌫ forgets.
+To paste without looking, keep ⌃⌘ held after opening, tap V to step down the list, and let go to paste.
 
 `BeakyCore` holds the rules and has no Mac code. `Beaky` is the app.
-To keep macOS permissions between builds, set `BEAKY_SIGN` to a signing identity.
+To keep macOS permissions between builds, set `BEAKY_SIGN` to a signing identity. Without it, macOS can forget that Beaky may paste,
+and Beaky then copies instead and shows how to allow it again.

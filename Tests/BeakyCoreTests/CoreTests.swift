@@ -154,6 +154,8 @@ final class StandInTests: XCTestCase {
         XCTAssertEqual(NameHints.names(in: "Hi Priya, can you ask John Smith to call?"), ["Priya"])
         XCTAssertEqual(NameHints.names(in: "Dear Dana Okafor,\nYour refund is on its way.\n\nKind regards,\nSam Rivera"), ["Dana Okafor", "Sam Rivera"])
         XCTAssertEqual(NameHints.names(in: "Thanks, Sam Rivera"), ["Sam Rivera"])
+        // Text copied from a web page often has non-breaking spaces.
+        XCTAssertEqual(NameHints.names(in: "Hi\u{00A0}Priya,\n\nThe refund is on its way.\n\nKind\u{00A0}regards,\nSam\u{00A0}Rivera"), ["Priya", "Sam Rivera"])
         for s in ["Hi Team, quick note", "Hello there", "Dear Sir or Madam,", "Best Practices for Swift", "Thanks for the help",
                   "Hey Everyone!", "Best regards", "Hi Dana can you look"] {
             XCTAssertEqual(NameHints.names(in: s), [], s)

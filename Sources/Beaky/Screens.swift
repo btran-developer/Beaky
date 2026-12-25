@@ -90,10 +90,10 @@ struct GatherScreen: View {
             .frame(height: min(CGFloat(g.items.count) * 45, 260))
             Padded {
                 HStack {
-                    Button("Paste next") { s.pasteNextGathered() }.big(.main).help("Control Command N").disabled(g.current == nil)
-                    Button("Paste as a list") { s.paste(plain: g.asList) }.big()
+                    Button("\(s.pasteWord) next") { s.pasteNextGathered() }.big(.main).help("Control Command N").disabled(g.current == nil)
+                    Button("\(s.pasteWord) as a list") { s.paste(plain: g.asList) }.big()
                 }
-                Button("Paste as a table row") { s.paste(plain: g.asRow) }.big()
+                Button("\(s.pasteWord) as a table row") { s.paste(plain: g.asRow) }.big()
             }
         }
         Foot("Copy everything in one trip, then press Control Command N in each field. Secrets are left out.")
@@ -111,7 +111,7 @@ struct CarefulScreen: View {
             Bullets(items: risk.reasons)
             Button("Do not paste, clear it") { s.clearRisky(text) }.big(.ink)
             HStack {
-                Button("Paste, don’t run") { s.paste(plain: PasteGuard.withoutRunning(text)) }.big()
+                Button("\(s.pasteWord), don’t run") { s.paste(plain: PasteGuard.withoutRunning(text)) }.big()
                 Button("I trust this") { s.trust(text) }.big(.danger)
             }
         }
@@ -283,6 +283,9 @@ struct SettingsScreen: View {
             Text(s.shortcutHeard ? "Heard it. The shortcut works." : s.shortcutTaken ? "Another app is using this one. Pick a different shortcut."
                  : "Press it now to test it.")
                 .font(.small).foregroundStyle(s.shortcutHeard ? Color.teal : s.shortcutTaken ? .warn : .soft)
+            row("Open Beaky") {
+                Picker($0, selection: $s.openAt) { ForEach(OpenAt.allCases, id: \.self) { Text($0.words) } }.fixedSize()
+            }
             row("Quiet: hide Beaky and its lines") { Toggle($0, isOn: $s.quiet) }
             row("Offer an evening tidy after 6 PM") { Toggle($0, isOn: $s.eveningTidy) }
             row("Open Beaky when you log in") { Toggle($0, isOn: Binding(get: { s.opensAtLogin }, set: { s.opensAtLogin = $0 })) }
@@ -295,7 +298,7 @@ struct SettingsScreen: View {
             Divider()
             HStack {
                 Text("Pasting for you"); Spacer()
-                if s.canPaste { Text("Allowed").foregroundStyle(Color.teal) } else { Button("Allow…") { Paster.ask() } }
+                if s.canPaste { Text("Allowed").foregroundStyle(Color.teal) } else { Button("Allow…") { s.allowPasting() } }
             }
             HStack {
                 Text("Saved history"); Spacer()

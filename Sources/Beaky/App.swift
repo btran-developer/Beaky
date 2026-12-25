@@ -15,6 +15,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var status: NSStatusItem!
     private var openKey: HotKey?, nextKey: HotKey?
     private var watching: Set<AnyCancellable> = []
+    private var toast: NSPanel?
+    private var toastCount = 0
+    /// Opened with the shortcut and its keys are still down. Tapping its letter again steps down the list,
+    /// and letting go pastes, the way ⌘Tab switches apps.
+    private var holding = false, stepped = false
     /// A warning stays up until it is answered.
     private var warning: Bool {
         switch state.screen { case .swap, .careful: true; default: false }
@@ -47,13 +52,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         state.showPanel = { [weak self] in self?.show(quietly: $0) }
         state.hidePanel = { [weak self] in self?.panel.orderOut(nil) }
+        state.showToast = { [weak self] in self?.showToast($0) }
         state.onShortcut = { [weak self] in self?.listen() }
         listen()
         state.$gathering.map { $0 != nil }.removeDuplicates().sink { [weak self] on in
             self?.nextKey?.remove()
             self?.nextKey = on ? HotKey(key: kVK_ANSI_N, modifiers: controlKey | cmdKey) { self?.state.pasteNextGathered() } : nil
         }.store(in: &watching)
-        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in self?.key(e) == true ? nil : e }
+        NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] e in
+            guard let self else { return e }
+            if e.type == .flagsChanged { self.letGo(e); return e }
+            return self.key(e) ? nil : e
+        }
 
         state.start()
         // macOS places the menu bar icon a moment after launch.
@@ -71,7 +81,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             state.shortcutHeard = true
             // In Settings, pressing it is a test, so the window stays.
             if case .settings = state.screen, panel.isVisible { return }
+            if holding, panel.isVisible, panel.isKeyWindow, case .list = state.screen {
+                stepped = true
+                return move(1)
+            }
             toggle()
+            holding = panel.isVisible && NSEvent.modifierFlags.isSuperset(of: state.shortcut.flags)
+            stepped = false
         }
     }
 
@@ -82,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Quietly means without taking the keyboard from what you are typing.
     private func show(quietly: Bool) {
         if !quietly {
-            state.canPaste = Paster.allowed
+            state.checkPaste()
             state.query = ""; state.filter = .all; state.selected = nil
             if state.gathering != nil, !warning { state.screen = .gather }
             if case .list = state.screen { state.greet() }
@@ -92,30 +108,82 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func place() {
-        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         guard let area = screen?.visibleFrame else { return }
-        // Under the icon when it is on this screen, and otherwise at the right, where menu bar icons live.
-        let icon = status.button?.window?.frame ?? .zero
-        let placed = icon.minX > area.minX && icon.maxX <= area.maxX && icon.minY >= area.maxY - 60
         let width: CGFloat = 400
-        let x = min(max(placed ? icon.midX - width / 2 : area.maxX, area.minX + 8), area.maxX - width - 8)
-        top = area.maxY - 6
-        panel.setFrameTopLeftPoint(NSPoint(x: x, y: area.maxY - 6))
+        var x: CGFloat, y: CGFloat
+        if state.openAt == .pointer {
+            // The search box lands just under the pointer. Beaky and its line sit above it.
+            x = mouse.x - 40
+            y = mouse.y + (state.quiet ? 22 : 96)
+        } else {
+            // Under the icon when it is on this screen, and otherwise at the right, where menu bar icons live.
+            let icon = status.button?.window?.frame ?? .zero
+            let placed = icon.minX > area.minX && icon.maxX <= area.maxX && icon.minY >= area.maxY - 60
+            x = placed ? icon.midX - width / 2 : area.maxX
+            y = area.maxY - 6
+        }
+        x = min(max(x, area.minX + 8), area.maxX - width - 8)
+        y = min(max(y, area.minY + max(panel.frame.height, 300) + 8), area.maxY - 6)
+        top = y
+        panel.setFrameTopLeftPoint(NSPoint(x: x, y: y))
     }
 
     /// Keep the top edge still when a screen is taller or shorter than the last.
     private var top: CGFloat?
     func windowDidMove(_ n: Notification) { top = panel.frame.maxY }
     func windowDidResize(_ n: Notification) {
+        // A taller screen must not hang off the bottom of the display, so the top moves up if it has to.
+        if let area = panel.screen?.visibleFrame, let t = top, t - panel.frame.height < area.minY + 8 {
+            top = min(area.minY + 8 + panel.frame.height, area.maxY - 6)
+        }
         if let top, abs(panel.frame.maxY - top) > 0.5 { panel.setFrameTopLeftPoint(NSPoint(x: panel.frame.minX, y: top)) }
         panel.invalidateShadow()
     }
 
     func windowDidResignKey(_ n: Notification) {
+        holding = false
         guard !warning, state.gathering == nil else { return }
         panel.orderOut(nil)
         if case .list = state.screen { return }
         state.home()
+    }
+
+    // MARK: Notes beside the pointer
+
+    private func showToast(_ text: String) {
+        let view = NSHostingView(rootView: Text(text).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+            .padding(.horizontal, 12).padding(.vertical, 7).background(Color.ink, in: Capsule())
+            .padding(6).fixedSize())
+        let note = toast ?? {
+            let p = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
+            p.level = .statusBar
+            p.backgroundColor = .clear
+            p.isOpaque = false
+            p.hasShadow = false
+            p.ignoresMouseEvents = true
+            p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            toast = p
+            return p
+        }()
+        note.contentView = view
+        let size = view.fittingSize, mouse = NSEvent.mouseLocation
+        var frame = NSRect(x: mouse.x + 12, y: mouse.y - size.height - 12, width: size.width, height: size.height)
+        if let area = (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main)?.visibleFrame {
+            frame.origin.x = min(max(frame.minX, area.minX + 4), area.maxX - frame.width - 4)
+            frame.origin.y = min(max(frame.minY, area.minY + 4), area.maxY - frame.height - 4)
+        }
+        note.setFrame(frame, display: true)
+        note.alphaValue = 1
+        note.orderFrontRegardless()
+        toastCount += 1
+        let shown = toastCount
+        // A newer note keeps its own full time on screen.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { [weak self] in
+            guard let self, toastCount == shown else { return }
+            toast?.orderOut(nil)
+        }
     }
 
     // MARK: Input
@@ -134,9 +202,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func pause() { state.paused.toggle() }
     @objc private func settings() { state.screen = .settings; show(quietly: false) }
 
+    /// Letting go of the shortcut's keys after stepping pastes the highlighted copy.
+    private func letGo(_ e: NSEvent) {
+        guard holding, !e.modifierFlags.isSuperset(of: state.shortcut.flags) else { return }
+        holding = false
+        guard stepped, panel.isVisible, case .list = state.screen else { return }
+        stepped = false
+        state.paste()
+    }
+
     private func key(_ e: NSEvent) -> Bool {
         guard e.window === panel else { return false }
+        holding = false
         if e.keyCode == UInt16(kVK_Escape) {
+            stepped = false
             if case .list = state.screen { panel.orderOut(nil) } else if !warning { state.home() } else { panel.orderOut(nil) }
             return true
         }

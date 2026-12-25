@@ -18,6 +18,9 @@ cp scripts/Info.plist "$app/Contents/Info.plist"
 cp assets/Beaky.icns "$app/Contents/Resources/"
 # A signing identity keeps your permissions between builds. Without one, macOS asks again each time.
 identity="${BEAKY_SIGN:--}"
+if [[ "$identity" == "-" ]]; then
+  echo "Note: BEAKY_SIGN is not set, so macOS may forget that Beaky can paste. Beaky will show how to allow it again." >&2
+fi
 codesign --force --options runtime --entitlements scripts/Beaky.entitlements --sign "$identity" "$app"
 codesign --display --entitlements - "$app" 2>/dev/null | grep -q app-sandbox
 if codesign --display --entitlements - "$app" 2>/dev/null | grep -q network; then

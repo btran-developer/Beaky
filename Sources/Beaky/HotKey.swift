@@ -17,6 +17,15 @@ enum Shortcut: String, CaseIterable {
     }
 
     var key: Int { self == .controlCommandB ? kVK_ANSI_B : kVK_ANSI_V }
+    /// The same modifier keys as AppKit sees them, to tell when they are let go.
+    var flags: NSEvent.ModifierFlags {
+        switch self {
+        case .controlCommandV, .controlCommandB: [.control, .command]
+        case .shiftCommandV: [.shift, .command]
+        case .optionCommandV: [.option, .command]
+        case .controlOptionV: [.control, .option]
+        }
+    }
     var modifiers: Int {
         switch self {
         case .controlCommandV, .controlCommandB: controlKey | cmdKey

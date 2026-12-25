@@ -6,6 +6,12 @@ import BeakyCore
 
 enum Mood: String { case perched, curious, carry, guarding = "guard", alarm, sleep, pebble }
 
+/// Where the window opens.
+enum OpenAt: String, CaseIterable {
+    case pointer, menuBar
+    var words: String { self == .pointer ? "At the pointer" : "Under the menu bar icon" }
+}
+
 enum Screen {
     case list
     case clean(Clip, Cleaned)
@@ -31,6 +37,12 @@ final class AppState: ObservableObject {
     @Published var tidyRows: [History.TidyRow] = []
     @Published var paused = false { didSet { if paused { say(.sleep, "Paused. Still cozy.") } else { greet() } } }
     @Published var canPaste = Paster.allowed
+    /// Set when pasting starts working while Beaky is open, so the setup card can show it working.
+    @Published var justAllowed = false
+    @Published var tryText = ""
+    /// Pasting worked on this Mac before. If it stops, macOS most likely forgot after a rebuild.
+    @AppStorage("pasteWasAllowed") var pasteWasAllowed = false
+    @AppStorage("pasteAsked") var pasteAsked = false
     @Published var now = Date()
 
     // Stand-ins for the clip on screen.
@@ -48,6 +60,7 @@ final class AppState: ObservableObject {
     var onShortcut: (() -> Void)?
 
     @AppStorage("quiet") var quiet = false { willSet { objectWillChange.send() } }
+    @AppStorage("openAt") var openAt = OpenAt.pointer { willSet { objectWillChange.send() } }
     @AppStorage("eveningTidy") var eveningTidy = false { willSet { objectWillChange.send() } }
     @AppStorage("lastTidy") var lastTidy = 0.0
     @AppStorage("keepDays") var keepDays = 30 { didSet { objectWillChange.send(); history.keepFor = Double(keepDays) * 86_400; changed() } }
@@ -56,6 +69,8 @@ final class AppState: ObservableObject {
     let vault: Vault
     var showPanel: ((_ quietly: Bool) -> Void)?
     var hidePanel: (() -> Void)?
+    /// A short note beside the pointer. It shows even in Quiet mode.
+    var showToast: ((String) -> Void)?
     private var watcher = SwapWatcher()
     private var secretOnBoard: (id: UUID, change: Int)?
     private var trusted: Set<String> = []
@@ -68,6 +83,7 @@ final class AppState: ObservableObject {
         history.keepFor = Double(UserDefaults.standard.object(forKey: "keepDays") as? Int ?? 30) * 86_400
         history.purge()
         clipboard.onCopy = { [weak self] in self?.copied($0) }
+        if canPaste { pasteWasAllowed = true }
         greet()
     }
 
@@ -181,31 +197,61 @@ final class AppState: ObservableObject {
         deliver(words)
     }
 
+    /// The button's word. Without permission to press ⌘V, Beaky can only copy.
+    var pasteWord: String { canPaste ? "Paste" : "Copy" }
+
     private func pasteSecret(_ c: Clip) {
         let change = clipboard.write(text: c.text, secret: true)
+        history.pasted(c.id) // a secret is forgotten as soon as it leaves
+        secretOnBoard = nil
         if canPasteNow() {
-            history.pasted(c.id)
-            secretOnBoard = nil
-            deliver("Pasted once. Now I have forgotten it.")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [clipboard] in clipboard.clear(ifStill: change) }
+            deliver("Pasted, then forgotten.") { [weak self, clipboard] in
+                clipboard.clear(ifStill: change)
+                self?.showToast?("Pasted, then wiped from the clipboard.")
+            }
         } else {
-            // It can't be seen being pasted, so the countdown clears it instead.
-            secretOnBoard = (c.id, change)
-            deliver("")
+            deliver("", toast: "Copied. Press ⌘V within 10 seconds.")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [clipboard] in clipboard.clear(ifStill: change) }
         }
     }
 
-    private func canPasteNow() -> Bool { canPaste = Paster.allowed; return canPaste }
+    func checkPaste() {
+        let now = Paster.allowed
+        if now, !canPaste { justAllowed = true }
+        if now, !pasteWasAllowed { pasteWasAllowed = true }
+        if now != canPaste { canPaste = now }
+    }
 
-    private func deliver(_ words: String) {
+    private func canPasteNow() -> Bool { checkPaste(); return canPaste }
+
+    /// Asks macOS the first time, which adds Beaky to the Accessibility list. After that, opens the list.
+    func allowPasting() {
+        if pasteAsked { Paster.openSettings() } else { pasteAsked = true; Paster.ask() }
+    }
+
+    /// Proves pasting works by pasting a line into the setup card, then puts your clipboard back as it was.
+    func tryPaste() {
+        let saved = clipboard.snapshot()
+        clipboard.write(text: "Beaky pasted this.")
+        tryText = ""
+        // A moment for the box to take the keyboard first.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [clipboard] in
+            Paster.pressPasteWhenKeysUp { clipboard.restore(saved) }
+        }
+    }
+
+    /// Hands the clipboard over: presses ⌘V once your fingers are off the keys, or says plainly that it only copied.
+    private func deliver(_ words: String, toast: String = "Copied. Press ⌘V to paste.", then done: (() -> Void)? = nil) {
         if let t = clipboard.board.string(forType: .string) { watcher.accept(t, inputCount: Clipboard.inputCount()) }
         screen = .list
+        hidePanel?()
         guard canPasteNow() else {
-            return say(.perched, "It is on your clipboard. Press ⌘V to paste.")
+            say(.perched, "It is on your clipboard. Press ⌘V to paste.")
+            showToast?(toast)
+            return
         }
         say(.perched, words)
-        hidePanel?()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { Paster.pressPaste() }
+        Paster.pressPasteWhenKeysUp(then: done)
     }
 
     func clean(_ clip: Clip? = nil) {
@@ -333,6 +379,7 @@ final class AppState: ObservableObject {
 
     private func everySecond() {
         now = Date()
+        checkPaste()
         let secretsBefore = history.clips.filter { $0.kind == .secret }.count
         if secretsBefore > 0 {
             history.purge(now: now)
