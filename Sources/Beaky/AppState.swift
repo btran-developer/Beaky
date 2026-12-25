@@ -81,6 +81,8 @@ final class AppState: ObservableObject {
 
     @Published var habits = Habits()
     @Published var habitOffer: Habit?
+    /// A picture is being dragged, so the window shows where to drop it.
+    @Published var dropReady = false
     var reshapeCount = 0
 
     // Stand-ins for the clip on screen.
@@ -114,6 +116,8 @@ final class AppState: ObservableObject {
     var showToast: ((String) -> Void)?
     /// The same note with an Undo button.
     var showUndo: ((String, @escaping () -> Void) -> Void)?
+    /// The same note with a Yes button.
+    var showOffer: ((String, @escaping () -> Void) -> Void)?
     private var watcher = SwapWatcher()
     private var secretOnBoard: (id: UUID, change: Int)?
     var trusted: Set<String> = []
@@ -380,7 +384,13 @@ final class AppState: ObservableObject {
 
     private func learn(_ c: Clip, cleaned: Bool) {
         guard let route = route(c) else { return }
-        if let offer = habits.saw(route, cleaned: cleaned) { habitOffer = offer }
+        if let offer = habits.saw(route, cleaned: cleaned) {
+            habitOffer = offer
+            // The window closes to paste, so ask beside the pointer. The question also waits in the list.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                self?.showOffer?("Cleaned \(Habits.enough) in a row from \(route.from) into \(route.to). Always do that?") { self?.answerHabit(true) }
+            }
+        }
         vault.save(habits)
     }
 

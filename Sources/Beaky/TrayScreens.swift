@@ -20,7 +20,7 @@ struct TrayScreen: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 11) {
             if s.trayCloses == nil {
-                Text("Share a few copies with a coding agent such as Claude Code. It sees only what you put here, until the tray closes.")
+                Text("Share a few copies with a coding agent such as Claude Code. It reads them itself, and sees only what you put here until the tray closes. For a chatbot you paste into, use For AI instead.")
                     .font(.main).fixedSize(horizontal: false, vertical: true)
                 Button("Open the tray for an hour") { s.openTray(forMinutes: 60) }.big(.main)
             } else {

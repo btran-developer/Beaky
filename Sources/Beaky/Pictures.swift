@@ -70,6 +70,7 @@ enum Pictures {
         case "reshapeleft":
             let review = Clip(kind: .text, text: "The design review moved to Tuesday 5 January at 2:30 PM. Slides are due Monday 4 January by noon.", source: "Mail")
             s.screen = .reshape(review, .dates, "5 January - Design review\n4 January - Slides due"); s.say(.carry, "Here. Check it before you use it.")
+        case "drop": s.dropReady = true
         case "setup1": s.setup = .history; s.safe = .locked; s.home()
         case "setup1wait": s.setup = .history; s.safe = .opening; s.home()
         case "setup1no": s.setup = .history; s.safe = .refused; s.home()

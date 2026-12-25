@@ -330,7 +330,10 @@ final class HabitTests: XCTestCase {
     func testMixedAndDeclined() {
         var h = Habits()
         for _ in 0..<3 { XCTAssertNil(h.saw(r, cleaned: false)) }
-        for _ in 0..<5 { XCTAssertNil(h.saw(r, cleaned: true)) }
+        for _ in 0..<2 { XCTAssertNil(h.saw(r, cleaned: true)) }
+        XCTAssertNil(h.saw(r, cleaned: false))
+        for _ in 0..<2 { XCTAssertNil(h.saw(r, cleaned: true)) }
+        XCTAssertNotNil(h.saw(r, cleaned: true))
         var d = Habits()
         d.decline(Habit(route: r))
         for _ in 0..<5 { XCTAssertNil(d.saw(r, cleaned: true)) }

@@ -10,8 +10,11 @@ final class FloatingPanel: NSPanel {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    private let state = AppState()
-    private var panel: FloatingPanel!
+    private let state: AppState
+    /// Set by `--droptest`: only the window and its dropping, without your history or shortcut.
+    private let testing: Bool
+    var onDropTested: (() -> Void)?
+    private(set) var panel: FloatingPanel!
     private var status: NSStatusItem!
     private var openKey: HotKey?, nextKey: HotKey?
     private var watching: Set<AnyCancellable> = []
@@ -25,6 +28,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// A warning stays up until it is answered.
     private var warning: Bool {
         switch state.screen { case .swap, .careful: true; default: false }
+    }
+
+    init(state: AppState? = nil) {
+        self.state = state ?? AppState()
+        testing = state != nil
     }
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -58,7 +66,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         state.showUndo = { [weak self] in self?.showToast($0, undo: $1) }
         state.stopListening = { [weak self] in self?.openKey?.remove(); self?.nextKey?.remove() }
         state.onShortcut = { [weak self] in self?.listen() }
-        listen()
+        state.showOffer = { [weak self] in self?.showToast($0, button: "Yes", undo: $1) }
+        if !testing { listen() }
         state.$gathering.map { $0 != nil }.removeDuplicates().sink { [weak self] on in
             self?.nextKey?.remove()
             self?.nextKey = on ? HotKey(key: kVK_ANSI_N, modifiers: controlKey | cmdKey) { self?.state.pasteNextGathered() } : nil
@@ -71,11 +80,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return self.key(e) ? nil : e
         }
 
-        drop.onPicture = { [weak self] in self?.state.dropped($0) }
+        drop.onPicture = { [weak self] in self?.state.dropped($0); self?.onDropTested?() }
         drop.onNothing = { [weak self] in self?.showToast("I could not read that picture.") }
         drop.attach(to: panel)
         if let icon = status.button?.window { drop.attach(to: icon); icon.delegate = drop }
 
+        if testing { return }
         state.start()
         // macOS places the menu bar icon a moment after launch.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.show(quietly: false) }
@@ -90,7 +100,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation { drop.draggingEntered(info) }
     @objc func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation { drop.draggingUpdated(info) }
     @objc func prepareForDragOperation(_ info: NSDraggingInfo) -> Bool { true }
-    @objc func performDragOperation(_ info: NSDraggingInfo) -> Bool { drop.performDragOperation(info) }
+    @objc func performDragOperation(_ info: NSDraggingInfo) -> Bool {
+        guard drop.performDragOperation(info) else { return false }
+        // Stay open to show it, and close like any other time.
+        stopWatchingDrag()
+        panel.makeKeyAndOrderFront(nil)
+        return true
+    }
 
     /// Registers the chosen shortcut in place of the last one.
     private func listen() {
@@ -117,11 +133,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: Window
 
-    private func toggle() { panel.isVisible && panel.isKeyWindow ? panel.orderOut(nil) : show(quietly: false) }
+    func toggle() { panel.isVisible && panel.isKeyWindow ? panel.orderOut(nil) : show(quietly: false) }
 
     /// Quietly means without taking the keyboard from what you are typing.
     private func show(quietly: Bool) {
         if !quietly {
+            stopWatchingDrag()
             state.checkPaste()
             state.query = ""; state.filter = .all; state.selected = nil; state.picks = []
             if state.gathering != nil, !warning { state.screen = .gather }
@@ -174,11 +191,76 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Setup stays while you answer macOS or switch Beaky on in System Settings.
         if case .setup = state.screen { return }
         guard !warning else { return }
+        watchDrag()
+        // The button is still down, so this may be the start of a drag to Beaky. Close once it is let go.
+        if !mouseDown { close() }
+    }
+
+    private func close() {
         panel.orderOut(nil)
         // While gathering, a small pill stands in for the window, so it is not in your way while you copy.
         updatePill()
         if case .list = state.screen { return }
         if state.gathering == nil { state.home() }
+    }
+
+    // MARK: Dragging a picture here
+
+    private var dragTimer: Timer?
+    private var dragging = false, dragCount = 0
+    private var mouseDown: Bool { NSEvent.pressedMouseButtons & 1 != 0 }
+
+    /// Clicking a picture in another app closes the window. For a minute after that, starting to drag one brings it back.
+    private func watchDrag() {
+        stopWatchingDrag()
+        let until = Date() + 60
+        dragCount = NSPasteboard(name: .drag).changeCount
+        dragTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if self.mouseDown {
+                    let board = NSPasteboard(name: .drag)
+                    guard !self.dragging, board.changeCount != self.dragCount else { return }
+                    self.dragCount = board.changeCount
+                    if PictureDrop.mayHold(board) { self.offerDrop() }
+                    return
+                }
+                if self.dragging {
+                    self.dragging = false
+                    self.state.dropReady = false
+                    // A drop lands a moment after the button is let go.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                        guard let self, !panel.isKeyWindow, !dragging, !warning else { return }
+                        close()
+                    }
+                } else if self.panel.isVisible, !self.panel.isKeyWindow, !self.warning, Date() < until {
+                    self.close()
+                }
+                if Date() > until { self.stopWatchingDrag() }
+            }
+        }
+    }
+
+    private func stopWatchingDrag() {
+        dragTimer?.invalidate()
+        dragTimer = nil
+        dragging = false
+        state.dropReady = false
+    }
+
+    private func offerDrop() {
+        dragging = true
+        state.dropReady = true
+        let mouse = NSEvent.mouseLocation
+        // Step aside when the window would cover what you are dragging.
+        if !panel.isVisible, panel.frame.insetBy(dx: -20, dy: -20).contains(mouse),
+           let area = (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main)?.visibleFrame {
+            let right = mouse.x + 90, width = panel.frame.width
+            let x = right + width < area.maxX ? right : max(mouse.x - 90 - width, area.minX + 8)
+            panel.setFrameOrigin(NSPoint(x: x, y: panel.frame.minY))
+        }
+        panel.orderFrontRegardless()
+        updatePill()
     }
 
     // MARK: Gathering pill
@@ -209,9 +291,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: Notes beside the pointer
 
     /// With `undo`, the note has a button and stays a little longer.
-    private func showToast(_ text: String, undo: (() -> Void)? = nil) {
+    private func showToast(_ text: String, button: String = "Undo", undo: (() -> Void)? = nil) {
         let act = undo.map { undo in { [weak self] in undo(); self?.toast?.orderOut(nil); return } }
-        let view = FirstClickHost(rootView: PointerNote(text: text, undo: act))
+        let view = FirstClickHost(rootView: PointerNote(text: text, button: button, undo: act))
         let note = toast ?? {
             let p = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
             p.level = .statusBar
@@ -237,7 +319,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         toastCount += 1
         let shown = toastCount
         // A newer note keeps its own full time on screen.
-        DispatchQueue.main.asyncAfter(deadline: .now() + (undo == nil ? 2.4 : 6)) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + (undo == nil ? 2.4 : 8)) { [weak self] in
             guard let self, toastCount == shown else { return }
             toast?.orderOut(nil)
         }
@@ -313,6 +395,8 @@ enum Main {
         if CommandLine.arguments.contains("--selftest") { SelfTest.run() }
         if CommandLine.arguments.contains("--reshapetest") { SelfTest.reshape() }
         if CommandLine.arguments.contains("--traytest") { SelfTest.tray() }
+        if CommandLine.arguments.contains("--dropsource") { DropTest.source() }
+        if CommandLine.arguments.contains("--droptest") { DropTest.run() }
         if let i = CommandLine.arguments.firstIndex(of: "--picture") { Pictures.run(CommandLine.arguments.dropFirst(i + 1).first ?? "") }
         let app = NSApplication.shared
         let delegate = AppDelegate()

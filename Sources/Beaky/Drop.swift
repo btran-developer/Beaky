@@ -6,7 +6,8 @@ import UniformTypeIdentifiers
 final class PictureDrop: NSObject, NSWindowDelegate {
     var onPicture: ((Data) -> Void)?
     var onNothing: (() -> Void)?
-    static let types: [NSPasteboard.PasteboardType] = [.fileURL, .png, .tiff] + NSFilePromiseReceiver.readableDraggedTypes.map { .init($0) }
+    static let types: [NSPasteboard.PasteboardType] = [.fileURL] + data + NSFilePromiseReceiver.readableDraggedTypes.map { .init($0) }
+    private static let data: [NSPasteboard.PasteboardType] = [.png, .tiff, .init("public.jpeg"), .init("public.heic")]
     private static let most = 10
     private let queue = OperationQueue()
 
@@ -21,8 +22,11 @@ final class PictureDrop: NSObject, NSWindowDelegate {
         board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true, .urlReadingContentsConformToTypes: [UTType.image.identifier]]) as? [URL] ?? []
     }
 
+    /// Whether what is being dragged might be a picture. Looks only at its kind, not at what it holds.
+    static func mayHold(_ board: NSPasteboard) -> Bool { board.availableType(from: types) != nil }
+
     private func takes(_ board: NSPasteboard) -> Bool {
-        !files(board).isEmpty || board.availableType(from: [.png, .tiff]) != nil || board.canReadObject(forClasses: [NSFilePromiseReceiver.self], options: nil)
+        !files(board).isEmpty || board.availableType(from: Self.data) != nil || board.canReadObject(forClasses: [NSFilePromiseReceiver.self], options: nil)
     }
 
     private func take(_ board: NSPasteboard) -> Bool {
@@ -31,7 +35,7 @@ final class PictureDrop: NSObject, NSWindowDelegate {
             for u in urls.prefix(Self.most) { read(u, thenDelete: false) }
             return true
         }
-        if let data = board.data(forType: .png) ?? board.data(forType: .tiff) { convert(data); return true }
+        if let data = Self.data.lazy.compactMap({ board.data(forType: $0) }).first { convert(data); return true }
         // Some apps, such as Photos, only write the file once it is dropped.
         let promises = board.readObjects(forClasses: [NSFilePromiseReceiver.self]) as? [NSFilePromiseReceiver] ?? []
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("drop-\(UUID())", isDirectory: true)

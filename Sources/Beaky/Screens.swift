@@ -279,7 +279,7 @@ struct StandInScreen: View {
         let n = s.aiTable.swaps.count
         Head(title: "Copy for AI", note: n == 1 ? "1 detail swapped" : "\(n) details swapped", back: s.home)
         Padded {
-            Label2("What the AI sees. Yellow words are stand-ins, so anything private in plain text was missed.")
+            Label2("For pasting into a chatbot. Yellow words are stand-ins, so anything private in plain text was missed.")
             Preview(text: Text(marked).font(.main), tall: 150)
             if n > 0 {
                 ScrollView {
@@ -405,6 +405,13 @@ struct SettingsScreen: View {
                 default:
                     Text("Off, no Keychain access").foregroundStyle(Color.warn)
                     Button("Allow…") { s.openHistory() }
+                }
+            }
+            if s.habits.kept.isEmpty {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack { Text("Habits"); Spacer(); Text("None yet").foregroundStyle(Color.soft) }
+                    Text("Use Clean three times in a row from one app into another, and Beaky offers to always do it.")
+                        .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
                 }
             }
             ForEach(s.habits.kept.prefix(4)) { h in

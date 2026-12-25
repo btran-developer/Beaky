@@ -13,9 +13,12 @@ public struct Habit: Codable, Equatable, Identifiable, Sendable {
     public var words: String { "Clean copies from \(route.from) when pasting into \(route.to)" }
 }
 
-/// Notices when you always clean the same kind of copy, and offers to do it for you.
+/// Notices when you clean the same kind of copy several times in a row, and offers to do it for you.
 public struct Habits: Codable, Equatable, Sendable {
-    struct Seen: Codable, Equatable, Sendable { var cleaned = 0, asCopied = 0, last = Date.distantPast }
+    struct Seen: Codable, Equatable, Sendable { var cleaned = 0, last = Date.distantPast }
+
+    /// Clean pastes in a row before Beaky offers.
+    public static let enough = 3
 
     var seen: [Route: Seen] = [:]
     /// Habits you said yes to.
@@ -24,15 +27,15 @@ public struct Habits: Codable, Equatable, Sendable {
 
     public init() {}
 
-    /// Counts one paste. Returns a habit worth offering, once it has been cleaned often enough and almost never left alone.
+    /// Counts one paste. Returns a habit worth offering, once it was cleaned enough times in a row. Leaving one as copied starts the count again.
     public mutating func saw(_ route: Route, cleaned: Bool, now: Date = Date()) -> Habit? {
         guard !does(route), !declined.contains(route) else { return nil }
         var s = seen[route] ?? Seen()
-        if cleaned { s.cleaned += 1 } else { s.asCopied += 1 }
+        s.cleaned = cleaned ? s.cleaned + 1 : 0
         s.last = now
         seen[route] = s
         if seen.count > 200, let oldest = seen.min(by: { $0.value.last < $1.value.last })?.key { seen[oldest] = nil }
-        return cleaned && s.cleaned >= 3 && s.asCopied * 4 <= s.cleaned ? Habit(route: route) : nil
+        return s.cleaned >= Self.enough ? Habit(route: route) : nil
     }
 
     public func does(_ route: Route) -> Bool { kept.contains { $0.route == route } }

@@ -22,6 +22,13 @@ struct RootView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0xA9BDC3)))
         }
+        .overlay {
+            if s.dropReady {
+                Label("Drop a picture here", systemImage: "photo.badge.plus").font(.title).foregroundStyle(Color.ink)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.sky.opacity(0.94), in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.teal, style: StrokeStyle(lineWidth: 2.5, dash: [8, 6])))
+            }
+        }
         .padding(14)
         .frame(width: 400)
         .background(Color.sky)
@@ -89,7 +96,7 @@ struct ListScreen: View {
 
             if let h = s.habitOffer {
                 HStack(spacing: 8) {
-                    Text("You always clean copies from \(h.route.from) for \(h.route.to). Do it for me?").font(.small).lineLimit(2)
+                    Text("Always clean copies from \(h.route.from) when pasting into \(h.route.to)?").font(.small).lineLimit(2)
                     Spacer(minLength: 0)
                     Button("Yes") { s.answerHabit(true) }.buttonStyle(.plain).font(.label).foregroundStyle(Color.teal)
                     Button("No") { s.answerHabit(false) }.buttonStyle(.plain).font(.label)
@@ -325,13 +332,13 @@ struct GatherPill: View {
 /// A short note beside the pointer, with an Undo button when there is something to undo.
 struct PointerNote: View {
     let text: String
-    var undo: (() -> Void)?
+    var button = "Undo", undo: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 10) {
             Text(text).font(.system(size: 13, weight: .semibold)).lineLimit(2).frame(maxWidth: 320, alignment: .leading)
             if let undo {
-                Button("Undo", action: undo).buttonStyle(.plain).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.gold)
+                Button(button, action: undo).buttonStyle(.plain).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.gold)
             }
         }
         .foregroundStyle(.white).padding(.horizontal, 12).padding(.vertical, 7).background(Color.ink, in: Capsule())
