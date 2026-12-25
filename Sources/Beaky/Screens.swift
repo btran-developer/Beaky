@@ -412,13 +412,7 @@ struct SettingsScreen: View {
             if s.habits.kept.isEmpty {
                 HStack { Text("Habits, none yet"); Spacer(); Button("How to start one") { s.openManual(.habits) } }
             }
-            ForEach(s.habits.kept.prefix(4)) { h in
-                HStack {
-                    Text(h.words).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    Spacer()
-                    Button("Stop") { s.forgetHabit(h) }
-                }
-            }
+            if s.habits.kept.count > 3 { ScrollView { kept }.frame(height: 120) } else { kept }
             HStack { Text("Internet"); Spacer(); Text("Blocked by macOS").foregroundStyle(Color.teal) }
             Divider()
             if sure {
@@ -432,6 +426,15 @@ struct SettingsScreen: View {
         }
         .font(.main).toggleStyle(.switch).controlSize(.small)
         Foot("The weekly update check is not in this test build, so it makes no connections at all.")
+    }
+    private var kept: some View {
+        ForEach(s.habits.kept) { h in
+            HStack {
+                Text(h.words).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("Stop") { s.forgetHabit(h) }
+            }
+        }
     }
     /// The label on the left and its control at the right edge, like the rows below.
     private func row(_ t: String, @ViewBuilder _ control: (String) -> some View) -> some View {

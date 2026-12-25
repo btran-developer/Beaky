@@ -266,15 +266,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: Manual
 
-    private var manual: NSWindow?
+    /// Never takes the keyboard. So Beaky stays open while you click in it, and pastes still land in the app you were using.
+    private final class ManualPanel: NSPanel { override var canBecomeKey: Bool { false } }
+    private var manual: NSPanel?
 
     /// Opens beside Beaky's window when that is open, so you can read and try at the same time.
     private func openManual() {
         let window = manual ?? {
-            let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: true)
-            let view = NSHostingController(rootView: ManualView().environmentObject(state))
-            view.sizingOptions = .preferredContentSize
-            w.contentViewController = view
+            let w = ManualPanel(contentRect: .zero, styleMask: [.titled, .closable, .nonactivatingPanel], backing: .buffered, defer: true)
+            w.contentView = FirstClickHost(rootView: ManualView().environmentObject(state))
+            w.hidesOnDeactivate = false
             w.title = "Beaky’s manual"
             w.appearance = NSAppearance(named: .aqua)
             w.isReleasedWhenClosed = false
@@ -284,8 +285,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return w
         }()
         guard panel.isVisible, let area = panel.screen?.visibleFrame else {
-            NSApp.activate(ignoringOtherApps: true)
-            return window.makeKeyAndOrderFront(nil)
+            return window.orderFrontRegardless()
         }
         let size = window.frame.size, room = panel.frame.minX - area.minX > size.width + 16
         let x = room ? panel.frame.minX - size.width - 12 : min(panel.frame.maxX + 12, area.maxX - size.width)

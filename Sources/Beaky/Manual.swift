@@ -46,14 +46,14 @@ enum ManualPage: String, CaseIterable, Identifiable {
         case .clean: "Pastes without the bits that stick to a copy: odd fonts, tracking codes in links and lines broken in the wrong places."
         case .habits: "When you keep cleaning copies between the same two apps, Beaky offers to do it for you every time."
         case .forAI: "For chatbots that you paste into, such as ChatGPT. Beaky swaps private details for stand-ins, and puts the real ones back when you copy the answer."
-        case .tray: "For coding agents that run on your Mac, such as Claude Code. The agent reads the copies you put on the tray by itself, and sees nothing else."
+        case .tray: "For coding agents that run on your Mac, such as Claude Code. The agent reads the copies you put on the tray by itself. Beaky shares nothing else with it."
         case .pictures: "Beaky keeps pictures too, and reads the words in them so that you can search for them."
         case .order: "Copy several things in one trip, then paste them one after another. Handy for filling in a form."
         case .compare: "Shows what changed between your last two copies."
         case .rework: "Uses the AI built into macOS to shorten a copy or list the dates in it. It works without the internet, on Macs with Apple Intelligence switched on."
         case .guards: "Beaky speaks up when something you copied could hurt you."
         case .nest: "Pinned copies stay in the nest until you take them out. Everything else is forgotten after a while."
-        case .privacy: "Your copies stay on this Mac. There is no account and no cloud, and macOS blocks Beaky from the internet."
+        case .privacy: "Beaky never sends your copies anywhere. There is no account and no cloud, and macOS blocks Beaky from the internet."
         }
     }
 
@@ -61,7 +61,7 @@ enum ManualPage: String, CaseIterable, Identifiable {
         switch self {
         case .start: ["Copy something as usual, with Command C.", "Click where you want to paste, then press \(keys).", "Pick a copy with the arrow keys or the mouse, then press Return."]
         case .find: ["Press \(keys).", "Type a word from the copy, or describe it."]
-        case .clean: ["Press \(keys) and pick a copy.", "Press Shift Return, or click Clean.", "If there was something to remove, Beaky shows you before it pastes."]
+        case .clean: ["Press \(keys) and pick a copy.", "Press Shift Return, or click Clean.", "If the words change, Beaky shows you first. If only the fonts go, it pastes right away."]
         case .habits: ["Copy something in one app, such as Safari.", "In another app, such as Notes, open Beaky and use Clean.",
                        "Do that three times in a row with the same two apps and the same kind of copy, such as text or links. Beaky then asks whether to always do it.",
                        "To stop a habit, open Settings and click Stop."]
@@ -74,11 +74,11 @@ enum ManualPage: String, CaseIterable, Identifiable {
         case .order: ["Open the menu with three dots and choose Copy several, paste in order.", "Copy each thing, in order.", "Click in each field and press Control Command N."]
         case .compare: ["Copy the first text, then the second.", "Open the menu with three dots and choose Compare the last two copies."]
         case .rework: ["Right-click a copy and choose Shorten or List the dates.", "Check the result before you use it. The AI can leave things out, and Beaky’s warning does not catch everything."]
-        case .guards: ["Swapped: an account number or wallet address changed right after you copied it.", "Risky command: a command you copied could harm your Mac.",
+        case .guards: ["Swapped: an IBAN, a UK account number or a crypto wallet address changed right after you copied it. Other kinds of account number are not checked.", "Risky command: a command you copied could harm your Mac.",
                        "Secret: a password or key. Beaky keeps it for a minute, never saves it, and forgets it once pasted."]
-        case .nest: ["Pick a copy and press Command P to pin it.", "In Settings, choose how long to keep the rest.", "To sort the day’s copies, open the menu with three dots and choose Tidy today."]
+        case .nest: ["Pick a copy and press Command P to pin it.", "In Settings, choose how long to keep the rest. Beaky keeps up to 500 of them.", "To sort the day’s copies, open the menu with three dots and choose Tidy today."]
         case .privacy: ["Your history is encrypted. The key is in your Mac’s Keychain.", "Copies that password managers mark as private are never kept.",
-                        "To stop for a while, right-click Beaky in the menu bar and choose Pause remembering.", "While the agent tray is open, other apps on this Mac could read what is on it."]
+                        "To stop for a while, right-click Beaky in the menu bar and choose Pause remembering.", "While the agent tray is open, other apps on this Mac could read what is on it. A cloud agent sends what it reads to its own provider."]
         }
     }
 
@@ -106,7 +106,8 @@ struct ManualView: View {
                 VStack(spacing: 2) {
                     ForEach(ManualPage.allCases) { p in
                         Button { s.manualPage = p } label: {
-                            Label(p.rawValue, systemImage: p.symbol).font(.system(size: 13, weight: s.manualPage == p ? .semibold : .regular))
+                            HStack(spacing: 7) { Image(systemName: p.symbol).frame(width: 20); Text(p.rawValue).lineLimit(1) }
+                                .font(.system(size: 13, weight: s.manualPage == p ? .semibold : .regular))
                                 .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading).padding(.horizontal, 9)
                                 .background(s.manualPage == p ? Color.picked : .clear, in: RoundedRectangle(cornerRadius: 7)).contentShape(Rectangle())
                         }
@@ -115,7 +116,7 @@ struct ManualView: View {
                 }
                 .padding(10)
             }
-            .frame(width: 184).background(Color.pale)
+            .frame(width: 194).background(Color.pale)
             Color.rule.frame(width: 1)
             ScrollView { page(s.manualPage).padding(24).frame(maxWidth: .infinity, alignment: .leading) }.id(s.manualPage)
         }
@@ -143,7 +144,7 @@ struct ManualView: View {
             if let e = p.example {
                 VStack(alignment: .leading, spacing: 9) {
                     Text("Try it").font(.label).foregroundStyle(Color.soft)
-                    Text(e.text).font(.mono).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                    Text(e.text).font(.mono).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
                         Button(copied ? "Copied" : "Copy this") { copied = true; s.copyExample(e.text) }.big(.main, fill: false)
                         Text(e.then).font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
@@ -169,7 +170,8 @@ struct FirstTime: View {
     let page: ManualPage, text: String
     @State private var show = false
     var body: some View {
-        Group {
+        // Not a Group: while that is empty, it never appears, so the line would never show.
+        VStack(spacing: 0) {
             if show {
                 Text(text).font(.small).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 9).background(Color.gold.opacity(0.18))

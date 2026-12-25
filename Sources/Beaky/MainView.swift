@@ -165,7 +165,7 @@ struct ListScreen: View {
                 } else {
                     let fits = current.flatMap { Suggest.action(for: $0.text, kind: $0.kind) }
                     HStack(spacing: 8) {
-                        Button { s.paste() } label: { keyed(s.pasteWord, "↩") }.big(.main).help("Exactly as you copied it")
+                        Button { s.paste() } label: { keyed(s.pasteWord, "↩") }.big(.main).help("As you copied it, unless you set a habit for this app")
                         // The key is left off a longer label so it fits.
                         Button { s.clean() } label: {
                             switch fits {

@@ -14,7 +14,7 @@ struct TrayScreen: View {
             ScrollView { content }
         }
         .frame(maxHeight: 540)
-        Foot("An agent can’t see your clipboard or history, and can’t paste for you. A cloud agent does send what it reads to its own provider.")
+        Foot("Beaky shows an agent only the tray, never your clipboard or history. A cloud agent does send what it reads to its own provider.")
     }
 
     private var content: some View {

@@ -89,8 +89,9 @@ struct Head: View {
                 Button(action: back) { Image(systemName: "chevron.left").font(.system(size: 13, weight: .bold)).frame(width: 24, height: 24).contentShape(Rectangle()) }
                     .buttonStyle(.plain).accessibilityLabel("Back")
             }
-            Text(title).font(.heading)
-            Spacer()
+            // The title stays whole on one line. A long note is cut instead.
+            Text(title).font(.heading).lineLimit(1).layoutPriority(1)
+            Spacer(minLength: 0)
             Text(note).font(.small).foregroundStyle(Color.soft).lineLimit(1)
             if let help {
                 Button { s.openManual(help) } label: { Image(systemName: "questionmark.circle").font(.system(size: 15)).foregroundStyle(Color.soft).frame(width: 24, height: 24).contentShape(Rectangle()) }
