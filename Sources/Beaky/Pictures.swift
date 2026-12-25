@@ -52,6 +52,8 @@ enum Pictures {
         case "tidy": s.openTidy()
         case "settings": s.screen = .settings
         case "allow": s.canPaste = false
+        case "switching": s.canPaste = false; s.sentToSettings = true
+        case "reopen": s.canPaste = false; s.needsReopen = true
         case "allowed": s.justAllowed = true
         case "copyonly": s.canPaste = false; s.selected = items[4].id
         case "picks": s.picks = [items[0].id, items[5].id, items[6].id]

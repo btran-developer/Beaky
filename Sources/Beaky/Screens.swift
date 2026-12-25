@@ -310,7 +310,8 @@ struct SettingsScreen: View {
             Divider()
             HStack {
                 Text("Pasting for you"); Spacer()
-                if s.canPaste { Text("Allowed").foregroundStyle(Color.teal) } else { Button("Allow…") { s.allowPasting() } }
+                if s.canPaste { Text("Allowed").foregroundStyle(Color.teal) } else if s.needsReopen || s.sentToSettings { Button("Reopen Beaky") { s.reopen() } }
+                else { Button("Allow…") { s.allowPasting() } }
             }
             HStack {
                 Text("Saved history"); Spacer()

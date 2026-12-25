@@ -46,6 +46,12 @@ final class AppState: ObservableObject {
     @Published var canPaste = Paster.allowed
     /// Set when pasting starts working while Beaky is open, so the setup card can show it working.
     @Published var justAllowed = false
+    /// Switched on in System Settings, but macOS only tells Beaky after it is reopened.
+    @Published var needsReopen = false
+    /// You went to switch it on, so the card offers to reopen Beaky.
+    @Published var sentToSettings = false
+    /// Set just before Beaky reopens itself, so the new copy can show whether pasting works.
+    @AppStorage("reopenedToPaste") private var reopenedToPaste = false
     @Published var tryText = ""
     @Published var tip: Tip?
     @AppStorage("tipsShown") var tipsShown = ""
@@ -69,6 +75,7 @@ final class AppState: ObservableObject {
     @Published var shortcutHeard = false
     @Published var shortcutTaken = false
     var onShortcut: (() -> Void)?
+    var stopListening: (() -> Void)?
 
     @AppStorage("quiet") var quiet = false { willSet { objectWillChange.send() } }
     @AppStorage("openAt") var openAt = OpenAt.pointer { willSet { objectWillChange.send() } }
@@ -101,6 +108,7 @@ final class AppState: ObservableObject {
     }
 
     func start() {
+        if reopenedToPaste { reopenedToPaste = false; justAllowed = canPaste }
         clipboard.start()
         tick = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.everySecond() }
@@ -280,13 +288,34 @@ final class AppState: ObservableObject {
         if now, !canPaste { justAllowed = true }
         if now, !pasteWasAllowed { pasteWasAllowed = true }
         if now != canPaste { canPaste = now }
+        let reopen = !now && Paster.needsReopen
+        if reopen != needsReopen { needsReopen = reopen }
     }
 
     private func canPasteNow() -> Bool { checkPaste(); return canPaste }
 
     /// Asks macOS the first time, which adds Beaky to the Accessibility list. After that, opens the list.
     func allowPasting() {
+        sentToSettings = true
         if pasteAsked { Paster.openSettings() } else { pasteAsked = true; Paster.ask() }
+    }
+
+    /// Opens a fresh copy of Beaky and quits this one.
+    func reopen() {
+        saveNow()
+        reopenedToPaste = true
+        stopListening?() // so the new copy finds the shortcut free
+        let how = NSWorkspace.OpenConfiguration()
+        how.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: how) { app, _ in
+            let opened = app != nil
+            Task { @MainActor [weak self] in
+                if opened { return NSApp.terminate(nil) }
+                self?.reopenedToPaste = false
+                self?.onShortcut?()
+                self?.say(.curious, "I could not reopen myself. Please quit me and open me again.")
+            }
+        }
     }
 
     /// Proves pasting works by pasting a line into the setup card, then puts your clipboard back as it was.

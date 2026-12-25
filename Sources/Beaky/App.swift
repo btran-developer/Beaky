@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         state.hidePanel = { [weak self] in self?.panel.orderOut(nil); self?.updatePill() }
         state.showToast = { [weak self] in self?.showToast($0) }
         state.showUndo = { [weak self] in self?.showToast($0, undo: $1) }
+        state.stopListening = { [weak self] in self?.openKey?.remove(); self?.nextKey?.remove() }
         state.onShortcut = { [weak self] in self?.listen() }
         listen()
         state.$gathering.map { $0 != nil }.removeDuplicates().sink { [weak self] on in

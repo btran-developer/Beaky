@@ -167,7 +167,6 @@ struct ListScreen: View {
 /// Shows that pasting works, or gets it working, right where you would notice it doesn't.
 struct PasteSetup: View {
     @EnvironmentObject var s: AppState
-    @State private var waiting = false
     @FocusState private var trying: Bool
 
     var body: some View {
@@ -179,19 +178,22 @@ struct PasteSetup: View {
                     Button("Try it") { trying = true; s.tryPaste() }.big(fill: false)
                     Button("Done") { s.justAllowed = false }.big(.main, fill: false)
                 }
+            } else if s.needsReopen {
+                Text("Switched on. One step left").font(.label)
+                Text("macOS only tells Beaky about it when Beaky starts.").font(.small).foregroundStyle(Color.soft)
+                Button("Reopen Beaky") { s.reopen() }.big(.main, fill: false)
             } else {
                 Text(s.pasteWasAllowed ? "macOS forgot that Beaky may paste" : "Let Beaky paste for you").font(.label)
-                Text(s.pasteWasAllowed
+                Text(s.sentToSettings
+                     ? "Switch on Beaky in the Accessibility list, then reopen Beaky here. If it is already on, remove it with the minus button and add it again."
+                     : s.pasteWasAllowed
                      ? "This can happen after an update. In the list, select Beaky, click the minus button, then add it and switch it on again."
                      : "Beaky presses ⌘V in the app you were using. Until you allow it, Beaky copies and you press ⌘V yourself.")
                     .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
-                    Button(s.pasteAsked ? "Open Accessibility settings" : "Allow pasting") { waiting = true; s.allowPasting() }
-                        .big(.main, fill: false)
-                    if waiting {
-                        ProgressView().controlSize(.small)
-                        Text("Waiting for macOS").font(.small).foregroundStyle(Color.soft)
-                    }
+                    Button(s.pasteAsked ? "Open Accessibility settings" : "Allow pasting") { s.allowPasting() }
+                        .big(s.sentToSettings ? .quiet : .main, fill: false)
+                    if s.sentToSettings { Button("Reopen Beaky") { s.reopen() }.big(.main, fill: false) }
                 }
             }
         }

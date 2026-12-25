@@ -112,6 +112,9 @@ final class Clipboard {
 /// Presses Command V in the app you were using.
 enum Paster {
     static var allowed: Bool { CGPreflightPostEventAccess() }
+    /// macOS answers `allowed` once and repeats that answer until the app is reopened. This check sees the switch
+    /// change right away, so Beaky can tell when only a restart is missing.
+    static var needsReopen: Bool { !allowed && AXIsProcessTrusted() }
     static func ask() { CGRequestPostEventAccess() }
 
     /// Opens the Accessibility list in System Settings, where Beaky is switched on.
