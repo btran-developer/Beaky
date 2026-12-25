@@ -273,3 +273,125 @@ final class SuggestTests: XCTestCase {
         XCTAssertFalse(Suggest.alike(a, "Can we move Thursday's call to 2:30? The room is booked until three."))
     }
 }
+
+final class AskTests: XCTestCase {
+    var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "America/New_York")!; return c }
+    // Friday, 25 December 2026, 3 PM.
+    var now: Date { cal.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 15))! }
+    func clip(_ t: String, _ k: ClipKind = .text, _ from: String, daysAgo: Double) -> Clip { Clip(kind: k, text: t, source: from, copiedAt: now - daysAgo * 86_400) }
+
+    func testFindsFromDescriptions() {
+        let clips = [
+            clip("14 Harbour Lane, Unit 3", .text, "Mail", daysAgo: 3.1),
+            clip("git rebase --onto main feature/login", .code, "Terminal", daysAgo: 1),
+            clip("https://www.example.com/team-calendar", .link, "Slack", daysAgo: 0.1),
+            clip("Blue Heron Cafe Flat white Total $38.40", .image, "Preview", daysAgo: 1),
+            clip("Lunch is at noon", .text, "Mail", daysAgo: 3),
+            Clip(kind: .secret, text: "address 14 Harbour", source: "Mail", copiedAt: now),
+        ]
+        func ask(_ q: String, near: @escaping (String) -> [String] = { _ in [] }) -> String? {
+            Ask(q, apps: ["Mail", "Terminal", "Slack", "Preview"], now: now, calendar: cal).best(in: clips, near: near).first?.text
+        }
+        XCTAssertEqual(ask("the address Dana sent last week"), clips[0].text)
+        XCTAssertEqual(ask("address from mail on Tuesday"), clips[0].text)
+        XCTAssertEqual(ask("the command I copied yesterday"), clips[1].text)
+        XCTAssertEqual(ask("link from slack today"), clips[2].text)
+        XCTAssertEqual(ask("picture of a receipt", near: { $0 == "receipt" ? ["total", "invoice"] : [] }), clips[3].text)
+        XCTAssertNil(ask("wedding speech"))
+        XCTAssertNil(ask("the"))
+    }
+    func testTimes() {
+        let tuesday = Ask("tuesday", now: now, calendar: cal)
+        XCTAssertEqual(tuesday.since, cal.date(from: DateComponents(year: 2026, month: 12, day: 22)))
+        XCTAssertEqual(tuesday.until, cal.date(from: DateComponents(year: 2026, month: 12, day: 23)))
+        let two = Ask("the link from two days ago", now: now, calendar: cal)
+        XCTAssertEqual(two.since, cal.date(from: DateComponents(year: 2026, month: 12, day: 23)))
+        XCTAssertEqual(two.kind, .link)
+        XCTAssertEqual(two.words, [])
+    }
+}
+
+final class HabitTests: XCTestCase {
+    let r = Route(from: "Numbers", to: "Mail", kind: .text)
+    func testOffersOnceSteady() {
+        var h = Habits()
+        XCTAssertNil(h.saw(r, cleaned: true))
+        XCTAssertNil(h.saw(r, cleaned: true))
+        XCTAssertNil(h.saw(Route(from: "Numbers", to: "Notes", kind: .text), cleaned: true))
+        let offer = h.saw(r, cleaned: true)
+        XCTAssertEqual(offer?.route, r)
+        h.accept(offer!)
+        XCTAssertTrue(h.does(r))
+        XCTAssertNil(h.saw(r, cleaned: true))
+        XCTAssertEqual(try JSONDecoder().decode(Habits.self, from: JSONEncoder().encode(h)), h)
+        h.forget(offer!)
+        XCTAssertFalse(h.does(r))
+    }
+    func testMixedAndDeclined() {
+        var h = Habits()
+        for _ in 0..<3 { XCTAssertNil(h.saw(r, cleaned: false)) }
+        for _ in 0..<5 { XCTAssertNil(h.saw(r, cleaned: true)) }
+        var d = Habits()
+        d.decline(Habit(route: r))
+        for _ in 0..<5 { XCTAssertNil(d.saw(r, cleaned: true)) }
+    }
+}
+
+final class TrayTests: XCTestCase {
+    let at = Date(timeIntervalSince1970: 1_800_000_000)
+    func server(_ tray: Tray?, _ events: @escaping (TrayEvent) -> Void = { _ in }) -> TrayServer { TrayServer(tray: { tray }, report: events, now: { self.at }) }
+    var open: Tray { Tray(closes: at + 60, items: [.init(id: "1", kind: .code, title: "TypeError", text: "TypeError: user.plan is undefined\nat line 4", source: "Terminal"),
+                                                   .init(id: "2", kind: .image, title: "Picture", text: "", source: nil, png: Data([1, 2, 3]))]) }
+    func parse(_ s: String?) -> [String: Any] { (try? JSONSerialization.jsonObject(with: Data((s ?? "").utf8))) as? [String: Any] ?? [:] }
+    func text(_ s: String?) -> String { (((parse(s)["result"] as? [String: Any])?["content"] as? [[String: Any]])?.first?["text"] as? String) ?? "" }
+    func call(_ tool: String, _ args: String = "{}", modern: Bool = false) -> String {
+        let meta = modern ? #","_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"new-agent"},"io.modelcontextprotocol/clientCapabilities":{}}"# : ""
+        return #"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"\#(tool)","arguments":\#(args)\#(meta)}}"#
+    }
+
+    func testHandshakeAndRead() {
+        var log: [TrayEvent] = []
+        let s = server(open) { log.append($0) }
+        let hello = parse(s.answer(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"claude-code","version":"2"}}}"#))
+        XCTAssertEqual((hello["result"] as? [String: Any])?["protocolVersion"] as? String, "2025-06-18")
+        XCTAssertNil(s.answer(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#))
+        XCTAssertTrue(text(s.answer(call("list_tray"))).contains("1: code, TypeError, from Terminal"))
+        XCTAssertTrue(log.isEmpty)
+        let read = s.answer(call("read_clip", #"{"id":"1"}"#))!
+        XCTAssertFalse(read.contains("\n"))
+        XCTAssertTrue(text(read).contains("at line 4"))
+        XCTAssertEqual(log.first?.agent, "claude-code")
+        XCTAssertEqual(log.first?.what, .read(title: "TypeError"))
+        XCTAssertTrue(s.answer(call("read_clip", #"{"id":"2"}"#))!.contains("AQID"))
+        _ = s.answer(call("hand_back", #"{"title":"A fix\n\n for   you","text":"line 1\nline 2"}"#))
+        XCTAssertEqual(log.last?.what, .gave(title: "A fix for you", text: "line 1\nline 2"))
+    }
+    func testModern() {
+        var log: [TrayEvent] = []
+        let s = server(open) { log.append($0) }
+        let ask = #"{"jsonrpc":"2.0","id":"d","method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"VERSION","io.modelcontextprotocol/clientCapabilities":{}}}}"#
+        let found = parse(s.answer(ask.replacingOccurrences(of: "VERSION", with: "2026-07-28")))["result"] as? [String: Any]
+        XCTAssertEqual(found?["resultType"] as? String, "complete")
+        XCTAssertEqual(found?["supportedVersions"] as? [String], ["2026-07-28"])
+        XCTAssertEqual((parse(s.answer(ask.replacingOccurrences(of: "VERSION", with: "2030-01-01")))["error"] as? [String: Any])?["code"] as? Int, -32022)
+        XCTAssertTrue(text(s.answer(call("read_clip", #"{"id":"1"}"#, modern: true))).contains("TypeError"))
+        XCTAssertEqual(log.first?.agent, "new-agent")
+    }
+    func testClosedAndWrong() {
+        for s in [server(nil), server(Tray(closes: at - 1, items: open.items))] {
+            XCTAssertTrue(text(s.answer(call("list_tray"))).contains("closed"))
+            XCTAssertTrue(text(s.answer(call("read_clip", #"{"id":"1"}"#))).contains("closed"))
+            XCTAssertTrue(text(s.answer(call("hand_back", #"{"title":"a","text":"b"}"#))).contains("closed"))
+        }
+        XCTAssertEqual((parse(server(open).answer(call("read_history")))["error"] as? [String: Any])?["code"] as? Int, -32602)
+        XCTAssertEqual((parse(server(open).answer("nonsense"))["error"] as? [String: Any])?["code"] as? Int, -32700)
+    }
+    func testSecretsStayOff() {
+        let env = "Deploy with sk-abcdefghijklmnopqrstuvwxyz123456 on Friday, card 4111 1111 1111 1111"
+        let safe = Tray.safe(env)
+        XCTAssertFalse(safe.contains("sk-abc"))
+        XCTAssertFalse(safe.contains("4111"))
+        XCTAssertTrue(safe.contains("on Friday"))
+        XCTAssertEqual(Tray.safe("Call Dana at noon"), "Call Dana at noon")
+    }
+}
