@@ -75,6 +75,7 @@ struct ListScreen: View {
                     Divider()
                     Button(s.paused ? "Resume" : "Pause remembering") { s.paused.toggle() }
                     Button("Settings") { s.screen = .settings }
+                    Button("Manual") { s.openManual(.start) }
                 } label: { Image(systemName: "ellipsis.circle").font(.system(size: 18)) }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 28).accessibilityLabel("More")
             }
@@ -164,7 +165,7 @@ struct ListScreen: View {
                 } else {
                     let fits = current.flatMap { Suggest.action(for: $0.text, kind: $0.kind) }
                     HStack(spacing: 8) {
-                        Button { s.paste() } label: { keyed(s.pasteWord, "↩") }.big(.main)
+                        Button { s.paste() } label: { keyed(s.pasteWord, "↩") }.big(.main).help("Exactly as you copied it")
                         // The key is left off a longer label so it fits.
                         Button { s.clean() } label: {
                             switch fits {
@@ -173,9 +174,9 @@ struct ListScreen: View {
                             default: keyed("Clean", "⇧↩")
                             }
                         }
-                        .big(fits == .cleanLink || fits == .fixLines ? .hint : .quiet)
-                        Button("For AI") { s.openStandIns() }.big(fits == .forAI ? .hint : .quiet).disabled(current?.kind == .image)
-                        Button { s.togglePin() } label: { keyed(current?.pinned == true ? "Unpin" : "Pin", "⌘P") }.big()
+                        .big(fits == .cleanLink || fits == .fixLines ? .hint : .quiet).help("Without odd fonts, tracking codes or broken lines")
+                        Button("For AI") { s.openStandIns() }.big(fits == .forAI ? .hint : .quiet).disabled(current?.kind == .image).help("Hide private details before you paste into a chatbot")
+                        Button { s.togglePin() } label: { keyed(current?.pinned == true ? "Unpin" : "Pin", "⌘P") }.big().help("Pinned copies stay until you unpin them")
                     }
                 }
             }

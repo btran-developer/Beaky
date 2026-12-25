@@ -66,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         state.showUndo = { [weak self] in self?.showToast($0, undo: $1) }
         state.stopListening = { [weak self] in self?.openKey?.remove(); self?.nextKey?.remove() }
         state.onShortcut = { [weak self] in self?.listen() }
+        state.showManual = { [weak self] in self?.openManual() }
         state.showOffer = { [weak self] in self?.showToast($0, button: "Yes", undo: $1) }
         if !testing { listen() }
         state.$gathering.map { $0 != nil }.removeDuplicates().sink { [weak self] on in
@@ -263,6 +264,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         updatePill()
     }
 
+    // MARK: Manual
+
+    private var manual: NSWindow?
+
+    /// Opens beside Beaky's window when that is open, so you can read and try at the same time.
+    private func openManual() {
+        let window = manual ?? {
+            let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: true)
+            let view = NSHostingController(rootView: ManualView().environmentObject(state))
+            view.sizingOptions = .preferredContentSize
+            w.contentViewController = view
+            w.title = "Beaky’s manual"
+            w.appearance = NSAppearance(named: .aqua)
+            w.isReleasedWhenClosed = false
+            w.setContentSize(NSSize(width: 660, height: 480))
+            w.center()
+            manual = w
+            return w
+        }()
+        guard panel.isVisible, let area = panel.screen?.visibleFrame else {
+            NSApp.activate(ignoringOtherApps: true)
+            return window.makeKeyAndOrderFront(nil)
+        }
+        let size = window.frame.size, room = panel.frame.minX - area.minX > size.width + 16
+        let x = room ? panel.frame.minX - size.width - 12 : min(panel.frame.maxX + 12, area.maxX - size.width)
+        window.setFrameOrigin(NSPoint(x: x, y: max(panel.frame.maxY - size.height, area.minY + 8)))
+        window.orderFrontRegardless()
+    }
+
     // MARK: Gathering pill
 
     private func updatePill() {
@@ -332,12 +362,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let menu = NSMenu()
         menu.addItem(withTitle: state.paused ? "Resume" : "Pause remembering", action: #selector(pause), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Settings", action: #selector(settings), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Manual", action: #selector(readManual), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Beaky", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         status.menu = menu
         status.button?.performClick(nil)
         status.menu = nil
     }
+    @objc private func readManual() { state.openManual(.start) }
     @objc private func pause() { state.paused.toggle() }
     @objc private func settings() { state.screen = .settings; show(quietly: false) }
 

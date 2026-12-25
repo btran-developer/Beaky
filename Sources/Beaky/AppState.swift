@@ -66,6 +66,13 @@ final class AppState: ObservableObject {
     @Published var tryText = ""
     @Published var tip: Tip?
     @AppStorage("tipsShown") var tipsShown = ""
+    /// Screens whose first-time line was shown.
+    @AppStorage("seen") var seen = ""
+    /// Set while drawing pictures of the screens, so first-time lines show and your own settings stay as they are.
+    var drawing = false
+    @Published var manualPage = ManualPage.start
+    var showManual: (() -> Void)?
+    func openManual(_ page: ManualPage) { manualPage = page; showManual?() }
     /// Pasting worked on this Mac before. If it stops, macOS most likely forgot after a rebuild.
     @AppStorage("pasteWasAllowed") var pasteWasAllowed = false
     @AppStorage("pasteAsked") var pasteAsked = false

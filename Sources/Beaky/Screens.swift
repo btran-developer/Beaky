@@ -56,7 +56,7 @@ struct SetupScreen: View {
             case .tryIt: tryIt
             }
         }
-        Foot(step == .tryIt ? "Everything else is optional and waits in Settings." : "Nothing you copy leaves this Mac.")
+        Foot(step == .tryIt ? "Everything else is optional and waits in Settings. The menu with three dots has a manual." : "Nothing you copy leaves this Mac.")
     }
 
     @ViewBuilder private var history: some View {
@@ -129,7 +129,8 @@ struct CleanScreen: View {
     @EnvironmentObject var s: AppState
     let clip: Clip, result: Cleaned
     var body: some View {
-        Head(title: "Clean paste", back: s.home)
+        Head(title: "Clean paste", help: .clean, back: s.home)
+        FirstTime(page: .clean, text: "Clean takes off what sticks to a copy. Use it three times in a row between the same two apps, and Beaky offers to always do it.")
         Padded {
             Label2("As copied")
             Preview(text: Text(clip.text.prefix(3_000)).font(.main))
@@ -148,7 +149,7 @@ struct GatherScreen: View {
     @EnvironmentObject var s: AppState
     var body: some View {
         let g = s.gathering ?? Gathering()
-        Head(title: "Gathering", note: "\(g.next) of \(g.items.count) pasted") { s.endGathering() }
+        Head(title: "Gathering", note: "\(g.next) of \(g.items.count) pasted", help: .order) { s.endGathering() }
         if g.items.isEmpty {
             Padded { Text("Copy things in any app. Each one lands here, in order.").font(.main).foregroundStyle(Color.soft) }
         } else {
@@ -188,7 +189,7 @@ struct CarefulScreen: View {
     @EnvironmentObject var s: AppState
     let text: String, risk: Risk, source: String?
     var body: some View {
-        Head(title: "Check this command", note: source.map { "Copied from \($0)" } ?? "")
+        Head(title: "Check this command", note: source.map { "Copied from \($0)" } ?? "", help: .guards)
         Padded {
             Preview(text: Text(text.prefix(3_000)).font(.mono), edge: .warn)
             Text("What it does").font(.system(size: 14, weight: .semibold))
@@ -208,7 +209,7 @@ struct SwapScreen: View {
     let alarm: SwapAlarm
     var body: some View {
         let c = Comparison(alarm.original.map { "\($0) " }.joined(), alarm.replacement.map { "\($0) " }.joined())
-        Head(title: "\(alarm.kind.rawValue) swapped", note: "\(max(1, Int(alarm.secondsApart))) s after you copied")
+        Head(title: "\(alarm.kind.rawValue) swapped", note: "\(max(1, Int(alarm.secondsApart))) s after you copied", help: .guards)
         Padded {
             Label2("You copied")
             Preview(text: Marked.text(c.first, .new, spaced: true).font(.mono), edge: .teal)
@@ -256,7 +257,7 @@ struct CompareScreen: View {
     @EnvironmentObject var s: AppState
     let c: Comparison, a: Clip, b: Clip
     var body: some View {
-        Head(title: "Spot the difference", note: c.changeCount == 1 ? "1 change" : "\(c.changeCount) changes", back: s.home)
+        Head(title: "Spot the difference", note: c.changeCount == 1 ? "1 change" : "\(c.changeCount) changes", help: .compare, back: s.home)
         Padded {
             Label2("First copy" + (a.source.map { ", from \($0)" } ?? ""))
             Preview(text: Marked.text(c.first, .old).font(.main), tall: 170)
@@ -277,9 +278,10 @@ struct StandInScreen: View {
     @State private var extra = ""
     var body: some View {
         let n = s.aiTable.swaps.count
-        Head(title: "Copy for AI", note: n == 1 ? "1 detail swapped" : "\(n) details swapped", back: s.home)
+        Head(title: "Copy for a chatbot", note: n == 1 ? "1 detail swapped" : "\(n) details swapped", help: .forAI, back: s.home)
+        FirstTime(page: .forAI, text: "Paste this into a chatbot such as ChatGPT. When you copy its answer, Beaky puts the real details back.")
         Padded {
-            Label2("For pasting into a chatbot. Yellow words are stand-ins, so anything private in plain text was missed.")
+            Label2("What the AI sees. Yellow words are stand-ins, so anything private in plain text was missed.")
             Preview(text: Text(marked).font(.main), tall: 150)
             if n > 0 {
                 ScrollView {
@@ -330,7 +332,7 @@ struct TidyScreen: View {
     @EnvironmentObject var s: AppState
     var body: some View {
         let keep = s.tidyRows.filter(\.keep).count
-        Head(title: "Evening tidy", note: "\(s.tidyRows.count) today", back: s.home)
+        Head(title: "Evening tidy", note: "\(s.tidyRows.count) today", help: .nest, back: s.home)
         if !s.tidyRows.isEmpty {
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -371,7 +373,7 @@ struct SettingsScreen: View {
     @EnvironmentObject var s: AppState
     @State private var sure = false
     var body: some View {
-        Head(title: "Settings", back: s.home)
+        Head(title: "Settings", help: .start, back: s.home)
         Padded {
             row("Open Beaky with") {
                 Picker($0, selection: $s.shortcut) { ForEach(Shortcut.allCases, id: \.self) { Text("\($0.words)  \($0.rawValue)") } }.fixedSize()
@@ -408,11 +410,7 @@ struct SettingsScreen: View {
                 }
             }
             if s.habits.kept.isEmpty {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack { Text("Habits"); Spacer(); Text("None yet").foregroundStyle(Color.soft) }
-                    Text("Use Clean three times in a row from one app into another, and Beaky offers to always do it.")
-                        .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
-                }
+                HStack { Text("Habits, none yet"); Spacer(); Button("How to start one") { s.openManual(.habits) } }
             }
             ForEach(s.habits.kept.prefix(4)) { h in
                 HStack {

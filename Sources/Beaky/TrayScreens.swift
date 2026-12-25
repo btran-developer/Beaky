@@ -7,7 +7,7 @@ struct TrayScreen: View {
     @State private var looking: UUID?
 
     var body: some View {
-        Head(title: "Agent tray", note: s.trayCloses.map { "Closes at \($0.formatted(date: .omitted, time: .shortened))" } ?? "Closed", back: s.home)
+        Head(title: "Agent tray", note: s.trayCloses.map { "Closes at \($0.formatted(date: .omitted, time: .shortened))" } ?? "Closed", help: .tray, back: s.home)
         // A full tray scrolls, so the window never grows past the screen.
         ViewThatFits(in: .vertical) {
             content
@@ -86,7 +86,7 @@ struct ReshapeScreen: View {
     private var stray: [String] { Grounding.strayNumbers(in: result ?? "", from: clip.text) }
     private var leftOut: [String] { Grounding.leftOut(of: result ?? "", from: clip.text, timesOnly: how == .dates) }
     var body: some View {
-        Head(title: how.rawValue, note: clip.source ?? "", back: s.home)
+        Head(title: how.rawValue, note: clip.source ?? "", help: .rework, back: s.home)
         VStack(alignment: .leading, spacing: 11) {
             if let result {
                 if result.isEmpty {

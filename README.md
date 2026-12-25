@@ -15,6 +15,8 @@ To paste without looking, keep ⌃⌘ held after opening, tap V to step down the
 Describe a copy in the search box, such as "the address from Mail last week", when you don't remember its words.
 Drag a picture onto the window or the menu bar icon to add it. For a minute after you click away, starting a drag brings the window back. Right-click a copy to rework it with the AI built into macOS.
 
+The manual is inside the app: the menu with three dots, or the question mark on a screen.
+
 To share copies with a coding agent, right-click them and choose "Put on the agent tray". The agent talks to `Beaky.app/Contents/Helpers/beaky-tray` over MCP.
 The helper is sandboxed with no network, and sees only the tray, which lives in memory and closes by itself.
 

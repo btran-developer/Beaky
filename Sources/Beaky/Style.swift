@@ -78,8 +78,10 @@ struct Box<Content: View>: View {
 }
 
 struct Head: View {
+    @EnvironmentObject var s: AppState
     let title: String
     var note = ""
+    var help: ManualPage?
     var back: (() -> Void)?
     var body: some View {
         HStack(spacing: 8) {
@@ -90,6 +92,10 @@ struct Head: View {
             Text(title).font(.heading)
             Spacer()
             Text(note).font(.small).foregroundStyle(Color.soft).lineLimit(1)
+            if let help {
+                Button { s.openManual(help) } label: { Image(systemName: "questionmark.circle").font(.system(size: 15)).foregroundStyle(Color.soft).frame(width: 24, height: 24).contentShape(Rectangle()) }
+                    .buttonStyle(.plain).help("How this works").accessibilityLabel("How this works")
+            }
         }
         .padding(.horizontal, 16).padding(.vertical, 13)
         .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
