@@ -82,15 +82,30 @@ struct ListScreen: View {
             .padding(.horizontal, 16).padding(.vertical, 10)
             .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
 
+            if s.tip == .compare {
+                HStack(spacing: 8) {
+                    Text("Your last two copies look alike.").font(.small)
+                    Spacer(minLength: 0)
+                    Button("Spot the difference") { s.useTip() }.buttonStyle(.plain).font(.label).foregroundStyle(Color.teal)
+                    Button { s.dismissTip() } label: { Image(systemName: "xmark").font(.system(size: 10)) }
+                        .buttonStyle(.plain).accessibilityLabel("Not now")
+                }
+                .padding(.horizontal, 16).padding(.vertical, 8).background(Color.gold.opacity(0.18))
+            }
+
             if shown.isEmpty {
-                Text(s.history.clips.isEmpty ? "Copy something in any app and it will show up here."
+                Text(s.history.clips.isEmpty ? "Copy anything. \(s.shortcut.rawValue) brings it back."
+                     : s.filter == .images && s.query.isEmpty
+                     ? "No pictures yet. Press ⇧⌘5, click Options, and choose Clipboard. After that, ⇧⌘4 sends screenshots here."
                      : "Nothing like that in here. Try an app name, or part of a word.")
                     .font(.main).foregroundStyle(Color.soft).multilineTextAlignment(.center).padding(30).frame(height: 330)
             } else {
                 ScrollViewReader { reader in
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            ForEach(shown) { ClipRow(clip: $0, picked: $0.id == current?.id).id($0.id) }
+                            ForEach(Array(shown.enumerated()), id: \.element.id) { i, c in
+                                ClipRow(clip: c, picked: c.id == current?.id, number: i < 9 ? i + 1 : nil).id(c.id)
+                            }
                         }
                     }
                     .frame(height: 330)
@@ -110,11 +125,20 @@ struct ListScreen: View {
                         Button("Not a secret") { s.notSecret(c) }.big()
                     }
                 } else {
+                    let fits = current.flatMap { Suggest.action(for: $0.text, kind: $0.kind) }
                     HStack(spacing: 8) {
-                        Button(s.pasteWord) { s.paste() }.big(.main)
-                        Button("Clean") { s.clean() }.big()
-                        Button("For AI") { s.openStandIns() }.big().disabled(current?.kind == .image)
-                        Button(current?.pinned == true ? "Unpin" : "Pin") { s.togglePin() }.big()
+                        Button { s.paste() } label: { keyed(s.pasteWord, "↩") }.big(.main)
+                        // The key is left off a longer label so it fits.
+                        Button { s.clean() } label: {
+                            switch fits {
+                            case .cleanLink: Text("Clean link")
+                            case .fixLines: Text("Fix lines")
+                            default: keyed("Clean", "⇧↩")
+                            }
+                        }
+                        .big(fits == .cleanLink || fits == .fixLines ? .hint : .quiet)
+                        Button("For AI") { s.openStandIns() }.big(fits == .forAI ? .hint : .quiet).disabled(current?.kind == .image)
+                        Button { s.togglePin() } label: { keyed(current?.pinned == true ? "Unpin" : "Pin", "⌘P") }.big()
                     }
                 }
             }
@@ -122,6 +146,11 @@ struct ListScreen: View {
             .padding(.horizontal, 16).padding(.vertical, 12).background(Color.pale)
         }
         .onAppear { searching = true }
+    }
+
+    /// A button's word with its key beside it, so the keys are learned by looking.
+    private func keyed(_ word: String, _ key: String) -> some View {
+        HStack(spacing: 5) { Text(word); Text(key).opacity(0.65) }
     }
 }
 
@@ -166,6 +195,7 @@ struct ClipRow: View {
     @EnvironmentObject var s: AppState
     let clip: Clip
     let picked: Bool
+    var number: Int?
 
     var body: some View {
         HStack(spacing: 11) {
@@ -177,6 +207,9 @@ struct ClipRow: View {
                 Text(meta).font(.small).foregroundStyle(Color.soft).lineLimit(1)
             }
             Spacer(minLength: 0)
+            if let number {
+                Text("⌘\(number)").font(.small).foregroundStyle(Color.soft).accessibilityHidden(true)
+            }
             if clip.pinned {
                 Ellipse().fill(Color.pebble).overlay(Ellipse().stroke(Color.ink, lineWidth: 1.3)).frame(width: 16, height: 11)
                     .accessibilityLabel("In the nest")

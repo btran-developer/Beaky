@@ -40,7 +40,7 @@ enum Art {
 }
 
 struct BigButton: ButtonStyle {
-    enum Kind { case main, quiet, danger, ink }
+    enum Kind { case main, quiet, danger, ink, hint }
     var kind = Kind.quiet
     var fill = true
 
@@ -50,6 +50,7 @@ struct BigButton: ButtonStyle {
         case .quiet: (.white, .ink, Color(hex: 0x9FB0B7))
         case .danger: (.white, .warn, .warn)
         case .ink: (.ink, .white, .ink)
+        case .hint: (.white, .teal, .teal)
         }
         configuration.label
             .font(.system(size: 13.5, weight: .semibold))

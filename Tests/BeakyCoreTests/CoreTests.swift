@@ -243,3 +243,21 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual(Classifier.kind(of: "14 Harbour Lane, Unit 3"), .text)
     }
 }
+
+final class SuggestTests: XCTestCase {
+    func testActions() {
+        XCTAssertEqual(Suggest.action(for: "https://www.example.com/shoes?color=blue&utm_source=newsletter", kind: .link), .cleanLink)
+        let pdf = "The quarterly review has moved to the first week of\nFebruary so that the finance team can close the books\nbefore we meet."
+        XCTAssertEqual(Suggest.action(for: pdf, kind: .text), .fixLines)
+        XCTAssertEqual(Suggest.action(for: "Their email is maya@harbour.example, thanks.", kind: .text), .forAI)
+        XCTAssertNil(Suggest.action(for: "Can we move Thursday's call to 2:30?", kind: .text))
+        XCTAssertNil(Suggest.action(for: "hunter2", kind: .secret))
+    }
+    func testAlike() {
+        let a = "Payment is due within 30 days of the invoice date. Late payments carry a fee of 1% a month."
+        let b = "Payment is due within 45 days of the invoice date. Late payments carry a fee of 2% a month."
+        XCTAssertTrue(Suggest.alike(a, b))
+        XCTAssertFalse(Suggest.alike(a, a))
+        XCTAssertFalse(Suggest.alike(a, "Can we move Thursday's call to 2:30? The room is booked until three."))
+    }
+}

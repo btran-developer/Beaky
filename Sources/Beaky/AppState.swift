@@ -12,6 +12,9 @@ enum OpenAt: String, CaseIterable {
     var words: String { self == .pointer ? "At the pointer" : "Under the menu bar icon" }
 }
 
+/// A one-time pointer to a feature, shown when it would help with what you just copied.
+enum Tip: String { case compare }
+
 enum Screen {
     case list
     case clean(Clip, Cleaned)
@@ -40,6 +43,8 @@ final class AppState: ObservableObject {
     /// Set when pasting starts working while Beaky is open, so the setup card can show it working.
     @Published var justAllowed = false
     @Published var tryText = ""
+    @Published var tip: Tip?
+    @AppStorage("tipsShown") var tipsShown = ""
     /// Pasting worked on this Mac before. If it stops, macOS most likely forgot after a rebuild.
     @AppStorage("pasteWasAllowed") var pasteWasAllowed = false
     @AppStorage("pasteAsked") var pasteAsked = false
@@ -144,6 +149,7 @@ final class AppState: ObservableObject {
         let clip = history.add(Clip(kind: Classifier.kind(of: text), text: text, rtf: copy.rtf, source: copy.source))
         if gathering?.add(clip) == true { say(.carry, "Got it. \(gathering!.items.count) so far.") }
         changed()
+        offerTip(after: clip)
 
         if !Self.writesCommands.contains(copy.sourceID ?? ""), !trusted.contains(text), let risk = PasteGuard.check(text) {
             screen = .careful(text, risk, source: copy.source)
@@ -329,6 +335,25 @@ final class AppState: ObservableObject {
     }
 
     func home() { screen = .list; greet() }
+
+    // MARK: Tips
+
+    private func offerTip(after clip: Clip) {
+        guard gathering == nil, !tipsShown.contains(Tip.compare.rawValue) else { return }
+        let before = history.clips.dropFirst().first { $0.kind != .secret && $0.kind != .image }
+        tip = before.map { Suggest.alike($0.text, clip.text) } == true ? .compare : nil
+    }
+
+    func useTip() {
+        guard let t = tip else { return }
+        dismissTip()
+        switch t { case .compare: compareLastTwo() }
+    }
+
+    func dismissTip() {
+        if let t = tip { tipsShown += t.rawValue + "," }
+        tip = nil
+    }
 
     // MARK: Warnings
 
