@@ -287,3 +287,20 @@ struct GatherPill: View {
         return "\(g.next) of \(g.items.count) pasted · \(s.shortcut.rawValue) for next"
     }
 }
+
+/// A short note beside the pointer, with an Undo button when there is something to undo.
+struct PointerNote: View {
+    let text: String
+    var undo: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(text).font(.system(size: 13, weight: .semibold)).lineLimit(2).frame(maxWidth: 320, alignment: .leading)
+            if let undo {
+                Button("Undo", action: undo).buttonStyle(.plain).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.gold)
+            }
+        }
+        .foregroundStyle(.white).padding(.horizontal, 12).padding(.vertical, 7).background(Color.ink, in: Capsule())
+        .padding(6).fixedSize()
+    }
+}

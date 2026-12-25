@@ -12,7 +12,7 @@ public enum NameHints {
 
     public static func names(in text: String) -> [String] {
         (greeting.ranges(in: text, group: 1) + signOff.ranges(in: text, group: 1))
-            .map { String(text[$0]) }
+            .map { String(text[$0]).singleSpaced }
             .filter { n in !n.lowercased().split(whereSeparator: \.isWhitespace).contains { notNames.contains(String($0)) } }
     }
 }

@@ -157,6 +157,9 @@ final class StandInTests: XCTestCase {
         XCTAssertEqual(NameHints.names(in: "Thanks, Sam Rivera"), ["Sam Rivera"])
         // Text copied from a web page often has non-breaking spaces.
         XCTAssertEqual(NameHints.names(in: "Hi\u{00A0}Priya,\n\nThe refund is on its way.\n\nKind\u{00A0}regards,\nSam\u{00A0}Rivera"), ["Priya", "Sam Rivera"])
+        let spaced = "Hi\u{00A0}Sam\u{00A0}Rivera,\nSam Rivera called."
+        XCTAssertEqual(StandInTable.hide(in: spaced, names: NameHints.names(in: spaced)).text, "Hi\u{00A0}Person 1,\nPerson 1 called.")
+        XCTAssertEqual(StandInTable.label(StandIn(placeholder: "Card 1", original: "4111 1111 1111 1111")), "Card 1")
         for s in ["Hi Team, quick note", "Hello there", "Dear Sir or Madam,", "Best Practices for Swift", "Thanks for the help",
                   "Hey Everyone!", "Best regards", "Hi Dana can you look"] {
             XCTAssertEqual(NameHints.names(in: s), [], s)

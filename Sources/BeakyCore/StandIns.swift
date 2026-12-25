@@ -31,12 +31,17 @@ public struct StandInTable: Equatable, Sendable {
     public static func hide(in text: String, names: [String] = [], others: [String] = [],
                             except: Set<String> = []) -> (text: String, table: StandInTable) {
         var found: [(Range<String.Index>, String)] = []
+        let leave = Set(except.map(\.singleSpaced))
         func add(_ r: Range<String.Index>, _ kind: String) {
-            if !except.contains(String(text[r])), !found.contains(where: { $0.0.overlaps(r) }) { found.append((r, kind)) }
+            if !leave.contains(String(text[r]).singleSpaced), !found.contains(where: { $0.0.overlaps(r) }) { found.append((r, kind)) }
+        }
+        // A name matches however it is spaced, since web pages often use non-breaking spaces.
+        func anySpaces(_ word: String) -> String {
+            word.split(whereSeparator: \.isWhitespace).map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: #"\s+"#)
         }
         func addWords(_ words: [String], _ kind: String) {
             for word in Set(words).sorted(by: { ($0.count, $0) > ($1.count, $1) }) where word.trimmed.count > 1 {
-                let p = Pattern("(?<!\\w)" + NSRegularExpression.escapedPattern(for: word) + "(?!\\w)", kind == "Private" ? [.caseInsensitive] : [])
+                let p = Pattern("(?<!\\w)" + anySpaces(word) + "(?!\\w)", kind == "Private" ? [.caseInsensitive] : [])
                 for r in p.ranges(in: text) { add(r, kind) }
             }
         }
@@ -56,7 +61,7 @@ public struct StandInTable: Equatable, Sendable {
         for (r, kind) in found.sorted(by: { $0.0.lowerBound < $1.0.lowerBound }) {
             let original = String(text[r])
             let holder: String
-            if let known = table.swaps.first(where: { $0.original == original }) {
+            if let known = table.swaps.first(where: { $0.original.singleSpaced == original.singleSpaced }) {
                 holder = known.placeholder
             } else {
                 var n = counts[kind, default: 0] + 1
@@ -69,6 +74,11 @@ public struct StandInTable: Equatable, Sendable {
             at = r.upperBound
         }
         return (out + text[at...], table)
+    }
+
+    /// What a note on screen may show. Money and identity numbers stay out of it, in case someone else can see the screen.
+    public static func label(_ s: StandIn) -> String {
+        ["Secret", "Card", "Account", "ID number", "Wallet"].contains { s.placeholder.hasPrefix($0 + " ") } ? s.placeholder : s.original
     }
 
     private func pattern(_ holder: String) -> Pattern {
@@ -92,4 +102,9 @@ public struct StandInTable: Equatable, Sendable {
         }
         return out + text[at...]
     }
+}
+
+extension String {
+    /// Every run of spaces, non-breaking ones too, as one plain space.
+    var singleSpaced: String { split(whereSeparator: \.isWhitespace).joined(separator: " ") }
 }

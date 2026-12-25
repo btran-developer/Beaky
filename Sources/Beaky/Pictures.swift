@@ -28,6 +28,8 @@ enum Pictures {
         for _ in 0..<3 { h.pasted(ask.id) }
         s.history = h
         s.greet()
+        s.canPaste = true
+        var view = AnyView(RootView().environmentObject(s))
 
         switch name {
         case "secret": s.selected = items[4].id; s.say(.guarding, "Nobody gets past me.")
@@ -49,10 +51,22 @@ enum Pictures {
             s.screen = .compare(Comparison(a.text, b.text), a, b); s.say(.curious, "2 changes.")
         case "tidy": s.openTidy()
         case "settings": s.screen = .settings
+        case "allow": s.canPaste = false
+        case "allowed": s.justAllowed = true
+        case "copyonly": s.canPaste = false; s.selected = items[4].id
+        case "picks": s.picks = [items[0].id, items[5].id, items[6].id]
+        case "tip": s.tip = .gather
+        case "images": s.history = History(); s.history.add(items[5]); s.filter = .images
+        case "pill":
+            s.gathering = Gathering(items: [ask, items[5], items[0]])
+            _ = s.gathering?.advance()
+            s.stackLoaded = true
+            view = AnyView(GatherPill {}.environmentObject(s).frame(width: 420, height: 46))
+        case "undo": view = AnyView(PointerNote(text: "Put back Priya, PO 20418 and 2 more.") {})
         default: break
         }
 
-        let host = NSHostingView(rootView: RootView().environmentObject(s))
+        let host = NSHostingView(rootView: view)
         host.appearance = NSAppearance(named: .aqua)
         let window = NSWindow(contentRect: .init(origin: .zero, size: host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
         window.contentView = host

@@ -60,7 +60,7 @@ final class AppState: ObservableObject {
     @Published var alsoHide: [String] = []
     @Published var leaveAlone: Set<String> = []
     /// Who is who, for answers that come back. In memory only.
-    private var tables: [(table: StandInTable, sent: String)] = []
+    private var tables: [(table: StandInTable, sent: String, made: Date)] = []
     /// Answers you chose to keep with their stand-ins.
     private var keptStandIns: Set<String> = []
 
@@ -154,7 +154,10 @@ final class AppState: ObservableObject {
         if gathering?.add(clip) == true { say(.carry, "Got it. \(gathering!.items.count) so far.") }
         changed()
         offerTip(after: clip)
+        warnIfRisky(text, from: copy)
+    }
 
+    private func warnIfRisky(_ text: String, from copy: Copy) {
         if !Self.writesCommands.contains(copy.sourceID ?? ""), !trusted.contains(text), let risk = PasteGuard.check(text) {
             screen = .careful(text, risk, source: copy.source)
             say(.alarm, "Wait. Read it again.")
@@ -184,21 +187,25 @@ final class AppState: ObservableObject {
     /// Answers from an AI get the real details back.
     func restored(_ text: String) -> String? { restoring(text)?.text }
 
-    private func restoring(_ text: String) -> (text: String, put: [StandIn])? {
+    /// Everyday text can say "Order 1" too, so copies are only changed by themselves for this long after "Copy for AI".
+    private static let putBackFor: TimeInterval = 3_600
+
+    private func restoring(_ text: String, since: Date = .distantPast) -> (text: String, put: [StandIn])? {
         guard !keptStandIns.contains(text),
-              let t = tables.last(where: { $0.sent != text && $0.table.appears(in: text) }) else { return nil }
+              let t = tables.last(where: { $0.made > since && $0.sent != text && $0.table.appears(in: text) }) else { return nil }
         return (t.table.restore(text), t.table.found(in: text))
     }
 
     /// When you copy an answer that uses stand-ins, the real details go straight onto the clipboard,
     /// so ⌘V in any app pastes them. Undo keeps the stand-ins instead.
     private func putBack(_ answer: String, from copy: Copy) -> Bool {
-        guard let found = restoring(answer) else { return false }
+        guard let found = restoring(answer, since: Date() - Self.putBackFor) else { return false }
         let (real, put) = (found.text, found.put)
-        let change = clipboard.write(text: real)
+        let label = SecretDetector.label(for: real)
+        let change = clipboard.write(text: real, secret: label != nil)
         watcher.accept(real, inputCount: Clipboard.inputCount())
         let clip: Clip
-        if let label = SecretDetector.label(for: real) {
+        if let label {
             // A key put back into an answer is still a key: it stays in memory and forgets itself.
             clip = history.add(Clip(kind: .secret, text: real, source: copy.source, secretLabel: label))
             secretOnBoard = (clip.id, change)
@@ -206,10 +213,12 @@ final class AppState: ObservableObject {
             clip = history.add(Clip(kind: Classifier.kind(of: real), text: real, source: copy.source))
         }
         changed()
-        let names = put.prefix(2).map(\.original).joined(separator: put.count == 2 ? " and " : ", ")
+        let names = put.prefix(2).map(StandInTable.label).joined(separator: put.count == 2 ? " and " : ", ")
         let words = "Put back " + (put.count > 2 ? "\(names) and \(put.count - 2) more" : names) + "."
         say(.perched, words)
         showUndo?(words) { [weak self] in self?.keepStandIns(answer, instead: clip.id, change: change) }
+        // An AI's answer can hold a risky command like any other copy.
+        warnIfRisky(real, from: copy)
         return true
     }
 
@@ -229,14 +238,13 @@ final class AppState: ObservableObject {
         if c.kind == .image {
             guard let png = c.imageFile.flatMap(vault.picture) else { return say(.curious, "I can't open that picture any more.") }
             clipboard.write(png: png)
-        } else if let real = restored(c.text) {
-            clipboard.write(text: real)
         } else {
-            if let risk = PasteGuard.check(c.text), !trusted.contains(c.text) {
-                screen = .careful(c.text, risk, source: c.source)
+            let real = restored(c.text), text = real ?? c.text
+            if let risk = PasteGuard.check(text), !trusted.contains(text) {
+                screen = .careful(text, risk, source: c.source)
                 return say(.alarm, "Wait. Read it again.")
             }
-            clipboard.write(text: c.text, rtf: c.rtf)
+            clipboard.write(text: text, rtf: real == nil ? c.rtf : nil)
         }
         history.pasted(c.id)
         changed()
@@ -497,7 +505,7 @@ final class AppState: ObservableObject {
 
     func copyForAI() {
         clipboard.write(text: aiText)
-        tables = (tables + [(aiTable, aiText)]).suffix(5)
+        tables = (tables + [(aiTable, aiText, Date())]).suffix(5)
         home()
         say(.perched, "Ready. Copy the answer and the real details come back.")
     }

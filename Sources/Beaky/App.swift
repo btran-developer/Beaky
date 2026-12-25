@@ -107,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func show(quietly: Bool) {
         if !quietly {
             state.checkPaste()
-            state.query = ""; state.filter = .all; state.selected = nil
+            state.query = ""; state.filter = .all; state.selected = nil; state.picks = []
             if state.gathering != nil, !warning { state.screen = .gather }
             if case .list = state.screen { state.greet() }
         }
@@ -190,15 +190,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// With `undo`, the note has a button and stays a little longer.
     private func showToast(_ text: String, undo: (() -> Void)? = nil) {
-        let view = FirstClickHost(rootView: HStack(spacing: 10) {
-            Text(text).font(.system(size: 13, weight: .semibold)).lineLimit(2).frame(maxWidth: 320, alignment: .leading)
-            if let undo {
-                Button("Undo") { [weak self] in undo(); self?.toast?.orderOut(nil) }
-                    .buttonStyle(.plain).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.gold)
-            }
-        }
-        .foregroundStyle(.white).padding(.horizontal, 12).padding(.vertical, 7).background(Color.ink, in: Capsule())
-        .padding(6).fixedSize())
+        let act = undo.map { undo in { [weak self] in undo(); self?.toast?.orderOut(nil); return } }
+        let view = FirstClickHost(rootView: PointerNote(text: text, undo: act))
         let note = toast ?? {
             let p = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
             p.level = .statusBar
