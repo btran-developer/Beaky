@@ -110,6 +110,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             state.checkPaste()
             state.query = ""; state.filter = .all; state.selected = nil; state.picks = []
             if state.gathering != nil, !warning { state.screen = .gather }
+            if state.setup != nil, case .list = state.screen { state.home() }
             if case .list = state.screen { state.greet() }
         }
         place()
@@ -123,7 +124,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let area = screen?.visibleFrame else { return }
         let width: CGFloat = 400
         var x: CGFloat, y: CGFloat
-        if state.openAt == .pointer {
+        // Setup sits at the side, so System Settings can be seen next to it.
+        if state.openAt == .pointer, state.setup == nil {
             // The search box lands just under the pointer. Beaky and its line sit above it.
             x = mouse.x - 40
             y = mouse.y + (state.quiet ? 22 : 96)
@@ -154,6 +156,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func windowDidResignKey(_ n: Notification) {
         holding = false
+        // Setup stays while you answer macOS or switch Beaky on in System Settings.
+        if case .setup = state.screen { return }
         guard !warning else { return }
         panel.orderOut(nil)
         // While gathering, a small pill stands in for the window, so it is not in your way while you copy.
@@ -255,6 +259,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if e.keyCode == UInt16(kVK_Escape) {
             stepped = false
             if !state.picks.isEmpty { state.picks = []; return true }
+            if case .setup = state.screen { panel.orderOut(nil); return true }
             if case .list = state.screen { panel.orderOut(nil) } else if !warning { state.home() } else { panel.orderOut(nil) }
             return true
         }

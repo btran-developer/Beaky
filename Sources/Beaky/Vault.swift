@@ -7,8 +7,7 @@ import BeakyCore
 /// If the key cannot be read, nothing is written: Beaky then remembers only until it quits.
 final class Vault {
     let folder: URL
-    private let key: SymmetricKey?
-    var canSave: Bool { key != nil }
+    private var key: SymmetricKey?
 
     init(folder: URL, key: SymmetricKey?) {
         self.folder = folder
@@ -17,10 +16,13 @@ final class Vault {
                                                  attributes: [.posixPermissions: 0o700])
     }
 
+    /// Starts locked. macOS may put up a question before it hands over the key, so `unlock` comes later.
     static func standard() -> Vault {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return Vault(folder: base.appendingPathComponent("Beaky", isDirectory: true), key: Keychain.key())
+        return Vault(folder: base.appendingPathComponent("Beaky", isDirectory: true), key: nil)
     }
+
+    func unlock(with key: SymmetricKey) { self.key = key }
 
     private var historyFile: URL { folder.appendingPathComponent("history.beaky") }
 
@@ -34,7 +36,8 @@ final class Vault {
     }
 
     func save(_ history: History) {
-        guard let data = try? JSONEncoder().encode(history.saved) else { return }
+        // While locked, the pictures on disk belong to a history that has not been read yet.
+        guard key != nil, let data = try? JSONEncoder().encode(history.saved) else { return }
         seal(data, to: historyFile)
         let wanted = Set(history.saved.compactMap(\.imageFile))
         for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []

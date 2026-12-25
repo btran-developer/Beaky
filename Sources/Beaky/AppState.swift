@@ -15,8 +15,14 @@ enum OpenAt: String, CaseIterable {
 /// A one-time pointer to a feature, shown when it would help with what you just copied.
 enum Tip: String { case compare, gather }
 
+/// What has to happen before Beaky can do its job. Everything else is optional and lives in Settings.
+enum SetupStep: Int { case history = 1, paste, tryIt }
+
+/// Whether the saved history could be opened with the key in the Keychain.
+enum Safe { case locked, opening, open, refused }
+
 enum Screen {
-    case list
+    case list, setup
     case clean(Clip, Cleaned)
     case gather
     case careful(String, Risk, source: String?)
@@ -48,10 +54,14 @@ final class AppState: ObservableObject {
     @Published var justAllowed = false
     /// Switched on in System Settings, but macOS only tells Beaky after it is reopened.
     @Published var needsReopen = false
-    /// You went to switch it on, so the card offers to reopen Beaky.
+    /// You went to switch it on, so Beaky offers to reopen. Kept between launches, so the next one can show that it works.
     @Published var sentToSettings = false
-    /// Set just before Beaky reopens itself, so the new copy can show whether pasting works.
-    @AppStorage("reopenedToPaste") private var reopenedToPaste = false
+    /// You chose to press ⌘V yourself, so the list stops offering. Settings still does.
+    @Published var pasteSkipped = UserDefaults.standard.bool(forKey: "pasteSkipped")
+    /// Whether the last test paste landed. Nil before one, and while it runs.
+    @Published var tryLanded: Bool?
+    @Published var setup: SetupStep?
+    @Published var safe: Safe = .locked
     @Published var tryText = ""
     @Published var tip: Tip?
     @AppStorage("tipsShown") var tipsShown = ""
@@ -99,19 +109,78 @@ final class AppState: ObservableObject {
 
     init(vault: Vault = .standard()) {
         self.vault = vault
-        history = History(clips: vault.load())
+        history = History()
         history.keepFor = Double(UserDefaults.standard.object(forKey: "keepDays") as? Int ?? 30) * 86_400
-        history.purge()
         clipboard.onCopy = { [weak self] in self?.copied($0) }
         if canPaste { pasteWasAllowed = true }
         greet()
     }
 
     func start() {
-        if reopenedToPaste { reopenedToPaste = false; justAllowed = canPaste }
+        beginSetup()
         clipboard.start()
         tick = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.everySecond() }
+        }
+    }
+
+    // MARK: Setup
+
+    private static let setupDone = 4
+
+    private func beginSetup() {
+        let saved = UserDefaults.standard
+        let at = saved.object(forKey: "setupAt") as? Int ?? SetupStep.history.rawValue
+        sentToSettings = saved.bool(forKey: "sentToSettings")
+        if canPaste, sentToSettings { sent(false); justAllowed = at == Self.setupDone }
+        if at != SetupStep.history.rawValue { openHistory() }
+        if let step = SetupStep(rawValue: at) { go(to: step) }
+    }
+
+    private func go(to step: SetupStep?) {
+        // Nothing to ask for when macOS already allows it.
+        let next = step == .paste && canPaste ? .tryIt : step
+        setup = next
+        UserDefaults.standard.set(next?.rawValue ?? Self.setupDone, forKey: "setupAt")
+        tryLanded = nil; tryText = ""
+        home()
+    }
+
+    func afterHistory() { go(to: .paste) }
+
+    func skipPasting() {
+        pasteSkipped = true
+        UserDefaults.standard.set(true, forKey: "pasteSkipped")
+        pasteWasAllowed = false
+        sent(false)
+        finishSetup()
+    }
+
+    func finishSetup() { justAllowed = false; go(to: nil) }
+
+    private func sent(_ on: Bool) {
+        sentToSettings = on
+        UserDefaults.standard.set(on, forKey: "sentToSettings")
+    }
+
+    /// Asks the Keychain for the key away from the main thread, since macOS may wait for your answer first.
+    /// Copies made in the meantime are kept.
+    func openHistory() {
+        guard safe != .opening, safe != .open else { return }
+        safe = .opening
+        Task { [weak self] in
+            let key = await Task.detached { Keychain.key() }.value
+            guard let self else { return }
+            guard let key else { safe = .refused; return }
+            vault.unlock(with: key)
+            var opened = History(clips: vault.load())
+            opened.keepFor = history.keepFor
+            for c in history.clips.reversed() { opened.add(c) }
+            opened.purge()
+            history = opened
+            safe = .open
+            changed()
+            if setup == .history { afterHistory() } else if case .list = screen { greet() }
         }
     }
 
@@ -124,6 +193,13 @@ final class AppState: ObservableObject {
 
     func greet() {
         guard !paused else { return }
+        if case .setup = screen, let setup {
+            switch setup {
+            case .history: return say(.perched, "Hello! Two quick things and I can start.")
+            case .paste: return say(.curious, "May I press the keys for you?")
+            case .tryIt: return say(.carry, "Let me show you.")
+            }
+        }
         let today = history.clips.filter { Calendar.current.isDateInToday($0.copiedAt) }.count
         let secrets = history.clips.filter { $0.kind == .secret }.count
         let number = NumberFormatter.localizedString(from: today as NSNumber, number: today < 100 ? .spellOut : .decimal)
@@ -288,30 +364,35 @@ final class AppState: ObservableObject {
         if now, !canPaste { justAllowed = true }
         if now, !pasteWasAllowed { pasteWasAllowed = true }
         if now != canPaste { canPaste = now }
+        if now, pasteSkipped { pasteSkipped = false; UserDefaults.standard.set(false, forKey: "pasteSkipped") }
+        if now, setup == .paste { go(to: .tryIt) }
         let reopen = !now && Paster.needsReopen
-        if reopen != needsReopen { needsReopen = reopen }
+        if reopen != needsReopen {
+            needsReopen = reopen
+            // System Settings is in front by now, so bring the last step back into view.
+            if reopen, setup == .paste { showPanel?(true) }
+        }
     }
 
     private func canPasteNow() -> Bool { checkPaste(); return canPaste }
 
     /// Asks macOS the first time, which adds Beaky to the Accessibility list. After that, opens the list.
     func allowPasting() {
-        sentToSettings = true
+        sent(true)
         if pasteAsked { Paster.openSettings() } else { pasteAsked = true; Paster.ask() }
     }
 
     /// Opens a fresh copy of Beaky and quits this one.
     func reopen() {
         saveNow()
-        reopenedToPaste = true
+        sent(true)
         stopListening?() // so the new copy finds the shortcut free
         let how = NSWorkspace.OpenConfiguration()
         how.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: how) { app, _ in
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: how) { [weak self] app, _ in
             let opened = app != nil
-            Task { @MainActor [weak self] in
+            Task { @MainActor in
                 if opened { return NSApp.terminate(nil) }
-                self?.reopenedToPaste = false
                 self?.onShortcut?()
                 self?.say(.curious, "I could not reopen myself. Please quit me and open me again.")
             }
@@ -323,9 +404,15 @@ final class AppState: ObservableObject {
         let saved = clipboard.snapshot()
         clipboard.write(text: "Beaky pasted this.")
         tryText = ""
+        tryLanded = nil
         // A moment for the box to take the keyboard first.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [clipboard] in
-            Paster.pressPasteWhenKeysUp { clipboard.restore(saved) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self, clipboard] in
+            Paster.pressPasteWhenKeysUp {
+                clipboard.restore(saved)
+                guard let self else { return }
+                tryLanded = tryText.contains("Beaky pasted this.")
+                if setup != nil { say(tryLanded == true ? .carry : .curious, tryLanded == true ? "Delivered. We are ready." : "Hmm. That did not land.") }
+            }
         }
     }
 
@@ -375,7 +462,7 @@ final class AppState: ObservableObject {
         changed()
     }
 
-    func home() { screen = .list; greet() }
+    func home() { screen = setup == nil ? .list : .setup; greet() }
 
     // MARK: Tips
 
@@ -556,7 +643,7 @@ final class AppState: ObservableObject {
         guard Int(now.timeIntervalSince1970) % 60 == 0 else { return }
         history.purge(now: now)
         let c = Calendar.current
-        if eveningTidy, !paused, c.component(.hour, from: now) >= 18,
+        if eveningTidy, !paused, setup == nil, c.component(.hour, from: now) >= 18,
            !c.isDate(Date(timeIntervalSince1970: lastTidy), inSameDayAs: now),
            history.tidyRows(since: c.startOfDay(for: now)).count >= 5 {
             lastTidy = now.timeIntervalSince1970

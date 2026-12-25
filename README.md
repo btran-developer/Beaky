@@ -12,5 +12,8 @@ Return pastes, ⇧Return cleans first, ⌘P pins, ⌘1 to ⌘9 paste by position
 To paste without looking, keep ⌃⌘ held after opening, tap V to step down the list, and let go to paste.
 
 `BeakyCore` holds the rules and has no Mac code. `Beaky` is the app.
-To keep macOS permissions between builds, set `BEAKY_SIGN` to a signing identity. Without it, macOS can forget that Beaky may paste,
+The first launch asks for what Beaky needs: the Keychain, for the key to your encrypted history, and Accessibility, for pasting.
+macOS repeats its first answer about Accessibility until an app restarts, so Beaky reopens itself once.
+
+To keep the paste permission between builds, sign with a certificate named "Beaky Local Signing" or set `BEAKY_SIGN`. Without one, macOS can forget that Beaky may paste,
 and Beaky then copies instead and shows how to allow it again.

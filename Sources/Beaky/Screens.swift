@@ -41,6 +41,90 @@ private struct Preview: View {
     }
 }
 
+/// The first launch: the two things Beaky needs, one at a time, ending with a paste you can see.
+struct SetupScreen: View {
+    @EnvironmentObject var s: AppState
+    @FocusState private var trying: Bool
+
+    var body: some View {
+        let step = s.setup ?? .tryIt
+        Head(title: "Set up Beaky", note: "Step \(step.rawValue) of 3")
+        Padded {
+            switch step {
+            case .history: history
+            case .paste: paste
+            case .tryIt: tryIt
+            }
+        }
+        Foot(step == .tryIt ? "Everything else is optional and waits in Settings." : "Nothing you copy leaves this Mac.")
+    }
+
+    @ViewBuilder private var history: some View {
+        Text("Keep your copies safe").font(.heading)
+        words("Beaky encrypts your history and keeps the key in your Mac’s Keychain. If macOS asks, enter your Mac password and choose Always Allow.")
+        switch s.safe {
+        case .opening:
+            HStack(spacing: 8) { ProgressView().controlSize(.small); words("Waiting for your answer to macOS. Its question may be behind another window.") }
+        case .refused:
+            words("macOS said no. Without the key, Beaky forgets everything when it quits.")
+            HStack {
+                Button("Try again") { s.openHistory() }.big(.main)
+                Button("Go on without saving") { s.afterHistory() }.big()
+            }
+        default:
+            Button("Keep my history") { s.openHistory() }.big(.main)
+        }
+    }
+
+    @ViewBuilder private var paste: some View {
+        Text("Let Beaky paste for you").font(.heading)
+        if s.needsReopen {
+            Label("Switched on", systemImage: "checkmark.circle.fill").font(.label).foregroundStyle(Color.teal)
+            words("Beaky has to reopen once before macOS lets it paste. It comes straight back to the last step.")
+            Button("Reopen Beaky") { s.reopen() }.big(.main)
+        } else if s.sentToSettings {
+            Bullets(items: ["In System Settings, open Privacy & Security, then Accessibility.",
+                            "Switch on Beaky. If it is already on, remove it with the minus button and add it again.",
+                            "Come back here and reopen Beaky."])
+            HStack {
+                Button("Reopen Beaky") { s.reopen() }.big(.main)
+                Button("Open the list") { s.allowPasting() }.big()
+            }
+            skip
+        } else {
+            words("Beaky presses Command V in the app you were using. macOS calls this Accessibility and asks you to switch it on. Beaky reopens once afterwards.")
+            Button("Allow pasting") { s.allowPasting() }.big(.main)
+            skip
+        }
+    }
+
+    @ViewBuilder private var tryIt: some View {
+        if s.tryLanded == true {
+            Label("Pasting works", systemImage: "checkmark.circle.fill").font(.heading).foregroundStyle(Color.teal)
+        } else {
+            Text("See it paste").font(.heading)
+            words(s.tryLanded == false ? "That did not land. Try once more, or reopen Beaky." : "macOS allows it now. Click the button and watch Beaky fill in the box.")
+        }
+        TextField("Beaky will paste here", text: $s.tryText).textFieldStyle(.roundedBorder).focused($trying)
+        if s.tryLanded == true {
+            words("Open Beaky any time with \(s.shortcut.words).")
+            Button("Start using Beaky") { s.finishSetup() }.big(.main)
+        } else {
+            HStack {
+                Button("Paste a test") { trying = true; s.tryPaste() }.big(.main)
+                if s.tryLanded == false { Button("Reopen Beaky") { s.reopen() }.big() }
+            }
+            if s.tryLanded == false { Button("Finish anyway") { s.finishSetup() }.buttonStyle(.link).font(.small) }
+        }
+    }
+
+    private var skip: some View {
+        Button("Skip, I will press Command V myself") { s.skipPasting() }.buttonStyle(.link).font(.small).foregroundStyle(Color.teal)
+    }
+
+    private func words(_ t: String) -> some View { Text(t).font(.main).fixedSize(horizontal: false, vertical: true) }
+}
+
 struct CleanScreen: View {
     @EnvironmentObject var s: AppState
     let clip: Clip, result: Cleaned
@@ -315,7 +399,13 @@ struct SettingsScreen: View {
             }
             HStack {
                 Text("Saved history"); Spacer()
-                Text(s.vault.canSave ? "Encrypted" : "Off, no Keychain access").foregroundStyle(s.vault.canSave ? Color.teal : .warn)
+                switch s.safe {
+                case .open: Text("Encrypted").foregroundStyle(Color.teal)
+                case .opening: Text("Waiting for the Keychain").foregroundStyle(Color.soft)
+                default:
+                    Text("Off, no Keychain access").foregroundStyle(Color.warn)
+                    Button("Allow…") { s.openHistory() }
+                }
             }
             HStack { Text("Internet"); Spacer(); Text("Blocked by macOS").foregroundStyle(Color.teal) }
             Divider()

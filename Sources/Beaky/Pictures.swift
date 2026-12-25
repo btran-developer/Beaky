@@ -29,6 +29,8 @@ enum Pictures {
         s.history = h
         s.greet()
         s.canPaste = true
+        s.pasteSkipped = false
+        s.safe = .open
         var view = AnyView(RootView().environmentObject(s))
 
         switch name {
@@ -52,6 +54,15 @@ enum Pictures {
         case "tidy": s.openTidy()
         case "settings": s.screen = .settings
         case "allow": s.canPaste = false
+        case "setup1": s.setup = .history; s.safe = .locked; s.home()
+        case "setup1wait": s.setup = .history; s.safe = .opening; s.home()
+        case "setup1no": s.setup = .history; s.safe = .refused; s.home()
+        case "setup2": s.setup = .paste; s.canPaste = false; s.home()
+        case "setup2sent": s.setup = .paste; s.canPaste = false; s.sentToSettings = true; s.home()
+        case "setup2reopen": s.setup = .paste; s.canPaste = false; s.needsReopen = true; s.home()
+        case "setup3": s.setup = .tryIt; s.home()
+        case "setup3works": s.setup = .tryIt; s.home(); s.tryText = "Beaky pasted this."; s.tryLanded = true; s.say(.carry, "Delivered. We are ready.")
+        case "setup3no": s.setup = .tryIt; s.home(); s.tryLanded = false; s.say(.curious, "Hmm. That did not land.")
         case "switching": s.canPaste = false; s.sentToSettings = true
         case "reopen": s.canPaste = false; s.needsReopen = true
         case "allowed": s.justAllowed = true

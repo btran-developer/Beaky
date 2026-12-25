@@ -33,6 +33,7 @@ struct RootView: View {
     @ViewBuilder private var content: some View {
         switch s.screen {
         case .list: ListScreen()
+        case .setup: SetupScreen()
         case .clean(let clip, let result): CleanScreen(clip: clip, result: result)
         case .gather: GatherScreen()
         case .careful(let text, let risk, let source): CarefulScreen(text: text, risk: risk, source: source)
@@ -96,7 +97,8 @@ struct ListScreen: View {
             }
 
             if shown.isEmpty {
-                Text(s.history.clips.isEmpty ? "Copy anything. \(s.shortcut.rawValue) brings it back."
+                Text(s.history.clips.isEmpty ? s.safe == .opening ? "Opening your history. If macOS asks, choose Always Allow."
+                     : "Copy anything. \(s.shortcut.rawValue) brings it back."
                      : s.filter == .images && s.query.isEmpty
                      ? "No pictures yet. Press ⇧⌘5, click Options, and choose Clipboard. After that, ⇧⌘4 sends screenshots here."
                      : "Nothing like that in here. Try an app name, or part of a word.")
@@ -115,7 +117,7 @@ struct ListScreen: View {
                 }
             }
 
-            if !s.canPaste || s.justAllowed {
+            if !s.canPaste && !s.pasteSkipped || s.justAllowed {
                 PasteSetup().padding(.horizontal, 16).padding(.vertical, 12)
             }
 
@@ -172,7 +174,12 @@ struct PasteSetup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if s.canPaste {
-                Label("Pasting works", systemImage: "checkmark.circle.fill").font(.label).foregroundStyle(Color.teal)
+                if s.tryLanded == false {
+                    Text("That did not land. Try once more, or reopen Beaky.").font(.label)
+                } else {
+                    Label(s.tryLanded == true ? "Pasting works" : "macOS allows pasting now", systemImage: "checkmark.circle.fill")
+                        .font(.label).foregroundStyle(Color.teal)
+                }
                 HStack(spacing: 8) {
                     TextField("Beaky will paste here", text: $s.tryText).textFieldStyle(.roundedBorder).focused($trying)
                     Button("Try it") { trying = true; s.tryPaste() }.big(fill: false)
@@ -191,7 +198,7 @@ struct PasteSetup: View {
                      : "Beaky presses ⌘V in the app you were using. Until you allow it, Beaky copies and you press ⌘V yourself.")
                     .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
-                    Button(s.pasteAsked ? "Open Accessibility settings" : "Allow pasting") { s.allowPasting() }
+                    Button(s.sentToSettings ? "Open the list" : s.pasteAsked ? "Open Accessibility settings" : "Allow pasting") { s.allowPasting() }
                         .big(s.sentToSettings ? .quiet : .main, fill: false)
                     if s.sentToSettings { Button("Reopen Beaky") { s.reopen() }.big(.main, fill: false) }
                 }
