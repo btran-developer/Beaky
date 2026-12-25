@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import BeakyCore
 
@@ -58,7 +59,7 @@ struct ListScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(hex: 0x8FA2AA)))
                 Menu {
                     Button("Compare the last two copies") { s.compareLastTwo() }
-                    Button("Gather several copies") { s.startGathering() }
+                    Button("Copy several, paste in order") { s.startGathering() }
                     Button("Tidy today") { s.openTidy() }
                     Divider()
                     Button(s.paused ? "Resume" : "Pause remembering") { s.paused.toggle() }
@@ -82,11 +83,12 @@ struct ListScreen: View {
             .padding(.horizontal, 16).padding(.vertical, 10)
             .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
 
-            if s.tip == .compare {
+            if let tip = s.tip {
                 HStack(spacing: 8) {
-                    Text("Your last two copies look alike.").font(.small)
+                    Text(tip == .compare ? "Your last two copies look alike." : "Filling something in? Paste these 3 in order.").font(.small)
                     Spacer(minLength: 0)
-                    Button("Spot the difference") { s.useTip() }.buttonStyle(.plain).font(.label).foregroundStyle(Color.teal)
+                    Button(tip == .compare ? "Spot the difference" : "Pick them") { s.useTip() }
+                        .buttonStyle(.plain).font(.label).foregroundStyle(Color.teal)
                     Button { s.dismissTip() } label: { Image(systemName: "xmark").font(.system(size: 10)) }
                         .buttonStyle(.plain).accessibilityLabel("Not now")
                 }
@@ -118,7 +120,15 @@ struct ListScreen: View {
             }
 
             VStack(spacing: 8) {
-                if let c = current, c.kind == .secret {
+                if s.picks.count > 1 {
+                    Text("\(s.picks.count) picked. After the first paste, \(s.shortcut.rawValue) pastes each next one.")
+                        .font(.small).foregroundStyle(Color.soft)
+                    HStack(spacing: 8) {
+                        Button("\(s.pasteWord) \(s.picks.count) in order") { s.pastePickedInOrder() }.big(.main)
+                        Button("As a list") { s.pastePicked(asRow: false) }.big()
+                        Button("As a row") { s.pastePicked(asRow: true) }.big()
+                    }
+                } else if let c = current, c.kind == .secret {
                     HStack(spacing: 8) {
                         Button(s.canPaste ? "Paste and forget" : "Copy for 10 s") { s.paste() }.big(.main)
                         Button("Forget it") { s.forget(c) }.big(.danger)
@@ -207,7 +217,10 @@ struct ClipRow: View {
                 Text(meta).font(.small).foregroundStyle(Color.soft).lineLimit(1)
             }
             Spacer(minLength: 0)
-            if let number {
+            if let order = s.picks.firstIndex(of: clip.id) {
+                Text("\(order + 1)").font(.label).foregroundStyle(.white).frame(width: 22, height: 22).background(Color.teal, in: Circle())
+                    .accessibilityLabel("Picked \(order + 1)")
+            } else if let number {
                 Text("⌘\(number)").font(.small).foregroundStyle(Color.soft).accessibilityHidden(true)
             }
             if clip.pinned {
@@ -216,11 +229,16 @@ struct ClipRow: View {
             }
         }
         .padding(.horizontal, 16).frame(minHeight: 54)
-        .background(picked ? Color.picked : .white)
+        .background(picked || s.picks.contains(clip.id) ? Color.picked : .white)
         .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
         .contentShape(Rectangle())
         .gesture(TapGesture(count: 2).onEnded { s.paste(clip) })
-        .simultaneousGesture(TapGesture().onEnded { s.selected = clip.id })
+        .simultaneousGesture(TapGesture().onEnded {
+            // ⌘-click and ⇧-click pick several rows to paste together.
+            let keys = NSEvent.modifierFlags
+            if keys.contains(.command) || keys.contains(.shift) { s.pick(clip, range: keys.contains(.shift)) }
+            else { s.picks = []; s.selected = clip.id }
+        })
         .contextMenu {
             Button("Paste") { s.paste(clip) }
             Button("Forget") { s.forget(clip) }
@@ -240,5 +258,32 @@ struct ClipRow: View {
         let when = age < 60 ? "just now" : age < 3600 ? "\(Int(age / 60)) min ago" : age < 86_400 ? "\(Int(age / 3600)) hr ago"
             : clip.copiedAt.formatted(.dateTime.weekday().day().month())
         return clip.pinned ? "\(what), kept in the nest" : "\(what), \(when)"
+    }
+}
+
+/// Stands in for the window while you gather, near the menu bar icon.
+struct GatherPill: View {
+    @EnvironmentObject var s: AppState
+    let open: () -> Void
+
+    var body: some View {
+        let g = s.gathering ?? Gathering()
+        HStack(spacing: 12) {
+            Text(words(g)).lineLimit(1)
+            if g.current != nil {
+                Button("\(s.pasteWord) next") { s.pasteNextGathered() }.buttonStyle(.plain).foregroundStyle(Color.gold)
+            }
+            Button("Open", action: open).buttonStyle(.plain)
+            Button("Done") { s.endGathering() }.buttonStyle(.plain)
+        }
+        .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
+        .padding(.horizontal, 14).padding(.vertical, 8).background(Color.ink, in: Capsule())
+        .frame(maxWidth: .infinity, alignment: .trailing).padding(4)
+    }
+
+    private func words(_ g: Gathering) -> String {
+        if g.items.isEmpty { return "Gathering. Copy away." }
+        if !s.stackLoaded { return "\(g.items.count) gathered" }
+        return "\(g.next) of \(g.items.count) pasted · \(s.shortcut.rawValue) for next"
     }
 }

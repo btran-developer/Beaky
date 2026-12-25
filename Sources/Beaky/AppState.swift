@@ -13,7 +13,7 @@ enum OpenAt: String, CaseIterable {
 }
 
 /// A one-time pointer to a feature, shown when it would help with what you just copied.
-enum Tip: String { case compare }
+enum Tip: String { case compare, gather }
 
 enum Screen {
     case list
@@ -37,6 +37,10 @@ final class AppState: ObservableObject {
     @Published var mood: Mood = .perched
     @Published var line = ""
     @Published var gathering: Gathering?
+    /// Pasting from the stack has begun, so the open shortcut pastes the next item.
+    @Published var stackLoaded = false
+    /// Rows picked with ⌘-click or ⇧-click, in the order picked.
+    @Published var picks: [UUID] = []
     @Published var tidyRows: [History.TidyRow] = []
     @Published var paused = false { didSet { if paused { say(.sleep, "Paused. Still cozy.") } else { greet() } } }
     @Published var canPaste = Paster.allowed
@@ -339,15 +343,25 @@ final class AppState: ObservableObject {
     // MARK: Tips
 
     private func offerTip(after clip: Clip) {
-        guard gathering == nil, !tipsShown.contains(Tip.compare.rawValue) else { return }
-        let before = history.clips.dropFirst().first { $0.kind != .secret && $0.kind != .image }
-        tip = before.map { Suggest.alike($0.text, clip.text) } == true ? .compare : nil
+        guard gathering == nil else { return }
+        tip = nil
+        if !tipsShown.contains(Tip.compare.rawValue),
+           let before = history.clips.dropFirst().first(where: { $0.kind != .secret && $0.kind != .image }),
+           Suggest.alike(before.text, clip.text) { tip = .compare; return }
+        // Three short copies in a minute, none pasted yet, look like a form being filled in.
+        let quick = Array(history.clips.prefix(3))
+        if !tipsShown.contains(Tip.gather.rawValue), quick.count == 3,
+           quick.allSatisfy({ ($0.kind == .text || $0.kind == .link) && $0.pasteCount == 0 && $0.text.count < 200 }),
+           clip.copiedAt.timeIntervalSince(quick[2].copiedAt) < 60 { tip = .gather }
     }
 
     func useTip() {
         guard let t = tip else { return }
         dismissTip()
-        switch t { case .compare: compareLastTwo() }
+        switch t {
+        case .compare: compareLastTwo()
+        case .gather: picks = history.clips.prefix(3).reversed().map(\.id)
+        }
     }
 
     func dismissTip() {
@@ -394,18 +408,64 @@ final class AppState: ObservableObject {
 
     func startGathering() {
         gathering = Gathering()
+        stackLoaded = false
         screen = .gather
         say(.carry, "Copy away. I will carry them.")
+    }
+
+    func endGathering() {
+        gathering = nil
+        stackLoaded = false
+        home()
+    }
+
+    var pickedClips: [Clip] { picks.compactMap { id in history.clips.first { $0.id == id } } }
+
+    /// ⌘-click adds or removes a row. ⇧-click picks every row from the selected one to this one.
+    func pick(_ clip: Clip, range: Bool) {
+        if range, let from = shown.firstIndex(where: { $0.id == (picks.last ?? current?.id) }),
+           let to = shown.firstIndex(where: { $0.id == clip.id }) {
+            let ids = (from <= to ? Array(shown[from...to]) : Array(shown[to...from].reversed())).map(\.id)
+            picks = picks.filter { !ids.contains($0) } + ids
+        } else if let i = picks.firstIndex(of: clip.id) {
+            picks.remove(at: i)
+        } else {
+            if picks.isEmpty, let c = current, c.id != clip.id { picks = [c.id] }
+            picks.append(clip.id)
+        }
+        selected = clip.id
+    }
+
+    /// The picked rows become a stack: the first pastes now, and the shortcut pastes each next one.
+    func pastePickedInOrder() {
+        gathering = Gathering(items: pickedClips)
+        picks = []
+        stackLoaded = true
+        pasteNextGathered()
+    }
+
+    func pastePicked(asRow: Bool) {
+        let g = Gathering(items: pickedClips)
+        picks = []
+        paste(plain: asRow ? g.asRow : g.asList)
     }
 
     func pasteNextGathered() {
         guard var g = gathering, let c = g.advance() else { return say(.carry, "That was the last one.") }
         gathering = g
+        stackLoaded = true
         clipboard.write(text: c.text)
         history.pasted(c.id)
         let left = g.items.count - g.next
         deliver(left == 0 ? "That was the last one." : "\(left) to go.")
         screen = .gather
+        // The stack ends by itself once everything is pasted.
+        if left == 0 {
+            if canPaste { showToast?("That was the last one.") }
+            gathering = nil
+            stackLoaded = false
+            screen = .list
+        }
     }
 
     func openTidy() {

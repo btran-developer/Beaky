@@ -122,6 +122,9 @@ public struct Gathering: Sendable {
 
     public init() {}
 
+    /// A stack made from copies picked in the list, in the order they were picked.
+    public init(items: [Clip]) { items.forEach { add($0) } }
+
     public var current: Clip? { next < items.count ? items[next] : nil }
     public var asList: String { items.map { $0.text.trimmed }.joined(separator: "\n") }
     /// One table row: tabs move to the next cell in any spreadsheet.

@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var openKey: HotKey?, nextKey: HotKey?
     private var watching: Set<AnyCancellable> = []
     private var toast: NSPanel?
+    private var pill: NSPanel?
     private var toastCount = 0
     /// Opened with the shortcut and its keys are still down. Tapping its letter again steps down the list,
     /// and letting go pastes, the way ⌘Tab switches apps.
@@ -51,7 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         state.$mood.removeDuplicates().sink { [weak self] in self?.status.button?.image = Art.menuBar($0) }.store(in: &watching)
 
         state.showPanel = { [weak self] in self?.show(quietly: $0) }
-        state.hidePanel = { [weak self] in self?.panel.orderOut(nil) }
+        state.hidePanel = { [weak self] in self?.panel.orderOut(nil); self?.updatePill() }
         state.showToast = { [weak self] in self?.showToast($0) }
         state.showUndo = { [weak self] in self?.showToast($0, undo: $1) }
         state.onShortcut = { [weak self] in self?.listen() }
@@ -59,6 +60,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         state.$gathering.map { $0 != nil }.removeDuplicates().sink { [weak self] on in
             self?.nextKey?.remove()
             self?.nextKey = on ? HotKey(key: kVK_ANSI_N, modifiers: controlKey | cmdKey) { self?.state.pasteNextGathered() } : nil
+            // The new value lands after this runs.
+            DispatchQueue.main.async { self?.updatePill() }
         }.store(in: &watching)
         NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] e in
             guard let self else { return e }
@@ -80,6 +83,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         openKey = HotKey(key: state.shortcut.key, modifiers: state.shortcut.modifiers) { [weak self] in
             guard let self else { return }
             state.shortcutHeard = true
+            // While a stack is being pasted, the same shortcut pastes the next item.
+            if state.stackLoaded, state.gathering?.current != nil, !(panel.isVisible && panel.isKeyWindow) {
+                return state.pasteNextGathered()
+            }
             // In Settings, pressing it is a test, so the window stays.
             if case .settings = state.screen, panel.isVisible { return }
             if holding, panel.isVisible, panel.isKeyWindow, case .list = state.screen {
@@ -106,6 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         place()
         quietly ? panel.orderFrontRegardless() : panel.makeKeyAndOrderFront(nil)
+        updatePill()
     }
 
     private func place() {
@@ -145,10 +153,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func windowDidResignKey(_ n: Notification) {
         holding = false
-        guard !warning, state.gathering == nil else { return }
+        guard !warning else { return }
         panel.orderOut(nil)
+        // While gathering, a small pill stands in for the window, so it is not in your way while you copy.
+        updatePill()
         if case .list = state.screen { return }
-        state.home()
+        if state.gathering == nil { state.home() }
+    }
+
+    // MARK: Gathering pill
+
+    private func updatePill() {
+        guard state.gathering != nil, !panel.isVisible else { pill?.orderOut(nil); return }
+        let note = pill ?? {
+            let p = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
+            p.level = .floating
+            p.backgroundColor = .clear
+            p.isOpaque = false
+            p.hasShadow = false
+            p.becomesKeyOnlyIfNeeded = true
+            p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            p.contentView = FirstClickHost(rootView: GatherPill { [weak self] in self?.show(quietly: false) }.environmentObject(state))
+            pill = p
+            return p
+        }()
+        let screen = status.button?.window?.screen ?? NSScreen.main
+        guard let area = screen?.visibleFrame else { return }
+        let icon = status.button?.window?.frame ?? .zero
+        let right = icon.maxX > area.minX && icon.maxX <= area.maxX ? min(icon.maxX + 8, area.maxX - 4) : area.maxX - 4
+        let size = NSSize(width: 420, height: 46)
+        note.setFrame(NSRect(x: right - size.width, y: area.maxY - size.height - 2, width: size.width, height: size.height), display: true)
+        note.orderFrontRegardless()
     }
 
     // MARK: Notes beside the pointer
@@ -225,6 +260,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         holding = false
         if e.keyCode == UInt16(kVK_Escape) {
             stepped = false
+            if !state.picks.isEmpty { state.picks = []; return true }
             if case .list = state.screen { panel.orderOut(nil) } else if !warning { state.home() } else { panel.orderOut(nil) }
             return true
         }
@@ -233,6 +269,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         switch Int(e.keyCode) {
         case kVK_UpArrow: move(-1)
         case kVK_DownArrow: move(1)
+        case kVK_Return where state.picks.count > 1: state.pastePickedInOrder()
         case kVK_Return: e.modifierFlags.contains(.shift) ? state.clean() : state.paste()
         case kVK_ANSI_P where command: state.togglePin()
         case kVK_Delete where command: if let c = state.current { state.forget(c) }

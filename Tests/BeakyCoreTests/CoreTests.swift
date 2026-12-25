@@ -244,6 +244,15 @@ final class HistoryTests: XCTestCase {
     }
 }
 
+final class StackTests: XCTestCase {
+    func testStackFromPicks() {
+        var g = Gathering(items: [Clip(kind: .text, text: "Maya"), Clip(kind: .secret, text: "hunter2"), Clip(kind: .text, text: "maya@harbour.example")])
+        XCTAssertEqual(g.items.map(\.text), ["Maya", "maya@harbour.example"])
+        XCTAssertEqual(g.advance()?.text, "Maya")
+        XCTAssertEqual(g.asRow, "Maya\tmaya@harbour.example")
+    }
+}
+
 final class SuggestTests: XCTestCase {
     func testActions() {
         XCTAssertEqual(Suggest.action(for: "https://www.example.com/shoes?color=blue&utm_source=newsletter", kind: .link), .cleanLink)

@@ -64,7 +64,7 @@ struct GatherScreen: View {
     @EnvironmentObject var s: AppState
     var body: some View {
         let g = s.gathering ?? Gathering()
-        Head(title: "Gathering", note: "\(g.next) of \(g.items.count) pasted") { s.gathering = nil; s.home() }
+        Head(title: "Gathering", note: "\(g.next) of \(g.items.count) pasted") { s.endGathering() }
         if g.items.isEmpty {
             Padded { Text("Copy things in any app. Each one lands here, in order.").font(.main).foregroundStyle(Color.soft) }
         } else {
@@ -96,7 +96,7 @@ struct GatherScreen: View {
                 Button("\(s.pasteWord) as a table row") { s.paste(plain: g.asRow) }.big()
             }
         }
-        Foot("Copy everything in one trip, then press Control Command N in each field. Secrets are left out.")
+        Foot("Copy everything in one trip, then press ⌃⌘N in each field. After the first paste, \(s.shortcut.rawValue) pastes the next one too. Secrets are left out.")
     }
 }
 
