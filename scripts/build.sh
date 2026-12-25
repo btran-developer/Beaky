@@ -17,9 +17,11 @@ cp "$(swift build "${flags[@]}" --show-bin-path)/Beaky" "$app/Contents/MacOS/"
 cp scripts/Info.plist "$app/Contents/Info.plist"
 cp assets/Beaky.icns "$app/Contents/Resources/"
 # A signing identity keeps your permissions between builds. Without one, macOS asks again each time.
-identity="${BEAKY_SIGN:--}"
+# Uses BEAKY_SIGN if set, then a certificate named "Beaky Local Signing" in your Keychain if there is one.
+identity="${BEAKY_SIGN:-$(security find-identity -p codesigning | awk '/"Beaky Local Signing"/ { print $2; exit }')}"
+identity="${identity:--}"
 if [[ "$identity" == "-" ]]; then
-  echo "Note: BEAKY_SIGN is not set, so macOS may forget that Beaky can paste. Beaky will show how to allow it again." >&2
+  echo "Note: there is no signing identity, so macOS may forget that Beaky can paste. Beaky will show how to allow it again." >&2
 fi
 codesign --force --options runtime --entitlements scripts/Beaky.entitlements --sign "$identity" "$app"
 codesign --display --entitlements - "$app" 2>/dev/null | grep -q app-sandbox
