@@ -15,7 +15,7 @@ case "$mode" in ""|--trial|--make-key) ;; *) stop "Use --make-key, --trial or no
 
 if [[ "$mode" == --make-key ]]; then
   swift package resolve
-  "$tools/generate_keys"
+  "$tools/generate_keys" --account "$KEY_NAME"
   echo "Put the public key in scripts/release.conf. Keep a copy of the private one somewhere safe: without it, nobody who has Beaky can be updated."
   exit 0
 fi
@@ -58,14 +58,16 @@ hdiutil create -quiet -volname "Drag Beaky to Applications" -srcfolder "$stage" 
 hdiutil verify -quiet "$out/Beaky.dmg"
 if [[ "$mode" == --trial ]]; then echo "Trial build of $version: $PWD/$out/Beaky.dmg. Do not share this one."; exit 0; fi
 
-"$tools/generate_appcast" --download-url-prefix "https://github.com/$DOWNLOADS/releases/download/v$version/" "$out"
+"$tools/generate_appcast" --account "$KEY_NAME" --download-url-prefix "https://github.com/$DOWNLOADS/releases/download/v$version/" "$out"
 grep -q "sparkle:edSignature" "$out/appcast.xml" || stop "The feed is not signed, so Beaky would refuse it. Is the private key in this Mac's Keychain?"
 (cd "$out" && shasum -a 256 Beaky.dmg > Beaky.dmg.sha256)
 cat <<DONE
 
 Beaky $version is ready in $PWD/$out. Nothing has been published.
-Try it first: open Beaky.dmg, and go through it as a new person would. Then, to publish it:
+To try it as a new person would, and then to publish it:
 
-  git tag v$version && git push origin v$version
-  gh release create v$version --repo $DOWNLOADS --title "Beaky $version" --notes "What is new" $out/Beaky.dmg $out/appcast.xml $out/Beaky.dmg.sha256
+  1. Open https://github.com/$DOWNLOADS/releases/new?tag=v$version&title=Beaky%20$version
+  2. Drag in Beaky.dmg, appcast.xml and Beaky.dmg.sha256 from the folder above, and choose Save draft.
+  3. Download Beaky.dmg from the draft and install it.
+  4. When it is good, edit the draft and choose Publish release. Then: git tag v$version && git push origin v$version
 DONE
