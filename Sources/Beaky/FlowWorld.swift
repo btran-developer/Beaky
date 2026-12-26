@@ -16,7 +16,7 @@ final class World {
     var allowed: Bool, reopen = false, keyIsNew = false, misplaced = false
     var idle = 0.0, version = OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
     /// What happened, in order.
-    private(set) var pasted: [String?] = [], toasts: [String] = [], shows: [Bool] = [], hides = 0, asked: [String] = [], waits: [Double] = []
+    private(set) var pasted: [String?] = [], toasts: [String] = [], bubbles: [String] = [], shows: [Bool] = [], hides = 0, asked: [String] = [], waits: [Double] = []
     private(set) var undo: (() -> Void)?, offer: (() -> Void)?
     var onPaste: ((String?) -> Void)?
     private var later: [() -> Void] = []
@@ -62,6 +62,7 @@ final class World {
         mac.words = { _ in "" }
         let s = AppState(vault: Vault(folder: folder, key: nil), mac: mac)
         s.showToast = { [unowned self] in toasts.append($0) }
+        s.showBubble = { [unowned self] in bubbles.append("\($0) \($1)") }
         s.showUndo = { [unowned self] in undo = $1 }
         s.showOffer = { [unowned self] in offer = $1 }
         s.showPanel = { [unowned self] in shows.append($0) }

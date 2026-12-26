@@ -92,7 +92,8 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                        "Risky command: a command you copied could harm your Mac. **Paste, don’t run** pastes it so that you can read it before you press Return.",
                        "Secret: a password or key. Beaky keeps it for \(span(History().secretLife)), never saves it, and forgets it once pasted. If it is none, click **Not a secret**.",
                        "Missed one? A short password can look like ordinary text. Right-click it and choose **This is a secret**. Beaky then takes it off the clipboard and hides it.",
-                       "Until a secret is pasted or its time is up, Command V still pastes it and other apps could read it. To take secrets off the clipboard right away, open **Settings** and switch on **Only Beaky can paste secrets**."]
+                       "Until a secret is pasted or its time is up, Command V still pastes it and other apps could read it. To take secrets off the clipboard right away, open **Settings** and switch on **Only Beaky can paste secrets**.",
+                       "Beaky then comes out from under the menu bar each time it takes a secret off, and says how to paste it. To stop that, switch off **Tell me when a secret is taken off** in **Settings**. Command V still won’t paste the secret."]
         case .nest: ["Pick a copy and press Command P, or click **Pin**. **Unpin** takes it out again.", "In **Settings**, choose how long to keep the rest under **Forget copies after**. Beaky keeps up to \(History().limit) of them.",
                      "To sort the day’s copies, open the menu with three dots and choose **Tidy today**. To be asked each evening, switch on **Offer to tidy the day after 6 PM** in **Settings**.",
                      "To clear out everything but the nest, click **Forget everything…** in **Settings**."]
@@ -102,7 +103,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                      "To paste without looking, press \(keys) and let go of only the last key. Tap that key to step down the list, and let go of the others to paste.",
                      "Escape goes back, and closes Beaky from the list."]
         case .settings: ["**Open Beaky with** changes the shortcut. Press the new one there to test it.", "**Open Beaky** sets whether the window comes up at the pointer or under the menu bar icon.",
-                         "**Quiet: hide Beaky and its lines** hides the penguin. Everything else stays.", "**Open Beaky when you log in** saves you from starting it yourself.",
+                         "**Quiet: hide Beaky and its lines** hides the penguin. Everything else stays, and what Beaky says comes in a small note beside the pointer.", "**Open Beaky when you log in** saves you from starting it yourself.",
                          "If Beaky only copies and you have to press Command V, macOS does not let it paste. Click **Allow…** beside **Pasting for you**.",
                          "**Keep Beaky up to date** installs new versions by itself. **Check now** looks for one right away."]
         case .privacy: ["Your history is encrypted. The key is in your Mac’s Keychain.",

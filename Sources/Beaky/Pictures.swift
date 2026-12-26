@@ -102,6 +102,7 @@ enum Pictures {
             _ = s.gathering?.advance()
             s.stackLoaded = true
             view = AnyView(GatherPill {}.environmentObject(s).frame(width: 420, height: 46))
+        case "bubble": view = AnyView(SpeechBubble(title: SecretNotice.title, words: SecretNotice.words(s.shortcut.words), still: true))
         case "undo": view = AnyView(PointerNote(text: "Put back Priya, PO 20418 and 2 more.") {})
         default: break
         }

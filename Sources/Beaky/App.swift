@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var openKey: HotKey?, nextKey: HotKey?
     private var watching: Set<AnyCancellable> = []
     private var toast: NSPanel?
+    private let bubble = BubblePanel()
     private let drop = PictureDrop()
     private var pill: NSPanel?
     private var toastCount = 0
@@ -63,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         state.showPanel = { [weak self] in self?.show(quietly: $0) }
         state.hidePanel = { [weak self] in self?.panel.orderOut(nil); self?.updatePill() }
         state.showToast = { [weak self] in self?.showToast($0) }
+        state.showBubble = { [weak self] in self?.bubble.show($0, $1, under: self?.status.button?.window?.frame ?? .zero) }
         state.showUndo = { [weak self] in self?.showToast($0, undo: $1) }
         state.stopListening = { [weak self] in self?.openKey?.remove(); self?.nextKey?.remove() }
         state.onShortcut = { [weak self] in self?.listen() }
@@ -140,6 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// Quietly means without taking the keyboard from what you are typing.
     private func show(quietly: Bool) {
+        bubble.hide() // you are here now, and the window says the rest
         if !quietly {
             stopWatchingDrag()
             state.checkPaste()

@@ -19,6 +19,7 @@ enum Flows {
             ("Not a secret", .guards, "If it is none, click Not a secret", notASecret),
             ("Secrets on the clipboard", .guards, "Command V still pastes it", guarded),
             ("Strict mode", .guards, "switch on Only Beaky can paste secrets", strict),
+            ("Saying a secret was taken off", .guards, "says how to paste it", sayingTakenOff),
             ("This is a secret", .guards, "takes it off the clipboard and hides it", thisIsASecret),
             ("Quitting", nil, "Beaky cleans up by itself, with nothing to choose", quitting),
             ("Apps left alone", .privacy, "To leave an app alone", leftAlone),
@@ -148,7 +149,7 @@ enum Flows {
         check("Strict mode is off until you ask for it", !s.strict)
         s.strict = true
         w.copy(key, from: "Terminal")
-        check("A key comes off the clipboard at once, and Beaky says how to paste it", w.onBoard == nil && w.toasts.last?.contains(s.shortcut.words) == true, "\(w.toasts)")
+        check("A key comes off the clipboard at once, and Beaky says how to paste it", w.onBoard == nil && w.bubbles.last?.contains(s.shortcut.words) == true, "\(w.bubbles)")
         s.paste()
         check("Beaky can still paste it, once", w.pasted == [key] && w.onBoard == nil && s.history.clips.isEmpty)
         w.copy(key, from: "Terminal")
@@ -171,6 +172,26 @@ enum Flows {
         check("A key put back into an AI's answer comes off too", w.onBoard == nil && s.history.clips.first?.kind == .secret, w.onBoard ?? "nothing")
         w.undo?()
         check("Undo keeps the stand-ins", w.onBoard == answer, w.onBoard ?? "nothing")
+    }
+
+    private static func sayingTakenOff() {
+        let w = World(), s = w.launch()
+        w.copy(key, from: "Terminal")
+        check("Beaky says nothing while Command V still pastes it", w.bubbles.isEmpty && w.toasts.isEmpty)
+        s.strict = true
+        w.copy("lunch at noon", from: "Mail")
+        check("Nor about an ordinary copy", w.bubbles.isEmpty && w.toasts.isEmpty)
+        w.copy(key, from: "Terminal")
+        check("Beaky comes out to say it took a secret off", w.bubbles.count == 1 && w.toasts.isEmpty)
+        check("Without the secret in it", w.bubbles.last?.contains(key) == false)
+        s.quiet = true
+        w.copy(key, from: "Terminal")
+        check("In Quiet it is a small note without Beaky", w.bubbles.count == 1 && w.toasts.last?.contains(s.shortcut.words) == true, "\(w.toasts)")
+        s.quiet = false
+        s.tellTakenOff = false
+        w.copy(key, from: "Terminal")
+        check("Switched off, it says nothing and still guards", w.bubbles.count == 1 && w.toasts.count == 1 && w.onBoard == nil && s.mood == .guarding)
+        check("The choice is there after reopening", !w.launch().tellTakenOff)
     }
 
     private static func thisIsASecret() {

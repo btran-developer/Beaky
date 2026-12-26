@@ -421,6 +421,7 @@ struct SettingsScreen: View {
             row("Only Beaky can paste secrets") { Toggle($0, isOn: $s.strict) }
             Text("Takes a secret off the clipboard right after you copy it. Command V alone won’t paste it.")
                 .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
+            if s.strict { row("Tell me when a secret is taken off") { Toggle($0, isOn: $s.tellTakenOff) } }
             HStack {
                 Text("Never keep copies from"); Spacer()
                 Menu("Add an app") {

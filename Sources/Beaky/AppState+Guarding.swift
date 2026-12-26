@@ -8,9 +8,13 @@ extension AppState {
         secretOnBoard = (clip.id, clipboard.guardSecret(care))
     }
 
-    /// Without this, Command V would do nothing and not say why.
+    /// Without this, Command V would do nothing and not say why. So it is on until you switch it off.
     func sayTakenOff() {
-        showToast?("I took the secret off the clipboard. Paste it with \(shortcut.words).")
+        switch SecretNotice(wanted: tellTakenOff, quiet: quiet) {
+        case .bubble: showBubble?(SecretNotice.title, SecretNotice.words(shortcut.words))
+        case .note: showToast?("I took the secret off the clipboard. Paste it with \(shortcut.words).")
+        case nil: break
+        }
     }
 
     /// You know better: hides a copy that Beaky took for an ordinary one. It leaves the disk and the clipboard now,
