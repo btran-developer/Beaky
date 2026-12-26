@@ -18,6 +18,8 @@ public struct Clip: Identifiable, Codable, Equatable, Sendable {
     public var pinned = false
     /// What a secret looks like, such as "access key". Never the secret itself.
     public var secretLabel: String?
+    /// You said this is not a secret, so copying it again must not make it one.
+    public var notSecret: Bool?
 
     public init(kind: ClipKind, text: String, rtf: Data? = nil, imageFile: String? = nil,
                 source: String? = nil, copiedAt: Date = Date(), secretLabel: String? = nil) {
@@ -28,6 +30,23 @@ public struct Clip: Identifiable, Codable, Equatable, Sendable {
         self.source = source
         self.copiedAt = copiedAt
         self.secretLabel = secretLabel
+    }
+
+    /// Fields added after version 1 must be optional or have a fallback here. Without one, a new version could not read
+    /// the history an older version saved. `SavedDataTests` holds such a file.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        kind = try c.decode(ClipKind.self, forKey: .kind)
+        text = try c.decode(String.self, forKey: .text)
+        copiedAt = try c.decode(Date.self, forKey: .copiedAt)
+        rtf = try c.decodeIfPresent(Data.self, forKey: .rtf)
+        imageFile = try c.decodeIfPresent(String.self, forKey: .imageFile)
+        source = try c.decodeIfPresent(String.self, forKey: .source)
+        pasteCount = try c.decodeIfPresent(Int.self, forKey: .pasteCount) ?? 0
+        pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
+        secretLabel = try c.decodeIfPresent(String.self, forKey: .secretLabel)
+        notSecret = try c.decodeIfPresent(Bool.self, forKey: .notSecret)
     }
 
     /// Safe to show on screen: a secret's contents never appear here.

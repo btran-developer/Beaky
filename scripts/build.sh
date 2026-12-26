@@ -2,6 +2,7 @@
 # Builds dist/Beaky.app, sandboxed and signed for this Mac.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+scripts/check.sh --rules
 flags=(-c release)
 # Apple's Command Line Tools alone lack the SwiftUI macros the 27 SDK needs, and their default build engine can fail to start.
 if [[ "$(xcode-select -p)" == */CommandLineTools ]]; then
@@ -34,4 +35,9 @@ for part in "$app" "$helper"; do
     echo "$part must not have network permission" >&2; exit 1
   fi
 done
-echo "Built $PWD/$app"
+# Whole journeys through the finished app, with a stand-in Mac. Your copies and settings are not touched.
+if ! flows=$("$app/Contents/MacOS/Beaky" --flowtest); then
+  grep -E "^—|^FAIL|FAILED" <<< "$flows" >&2 || true
+  echo "The app was built, but do not use it: a flow failed." >&2; exit 1
+fi
+echo "Built $PWD/$app, and $(grep -c "^PASS" <<< "$flows") flow checks passed"

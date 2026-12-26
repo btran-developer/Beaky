@@ -1,0 +1,29 @@
+{
+  "declined" : [
+    {
+      "from" : "Mail",
+      "kind" : "text",
+      "to" : "Notes"
+    }
+  ],
+  "kept" : [
+    {
+      "route" : {
+        "from" : "Safari",
+        "kind" : "link",
+        "to" : "Notes"
+      }
+    }
+  ],
+  "seen" : [
+    {
+      "from" : "A",
+      "kind" : "code",
+      "to" : "B"
+    },
+    {
+      "cleaned" : 1,
+      "last" : 819892800
+    }
+  ]
+}

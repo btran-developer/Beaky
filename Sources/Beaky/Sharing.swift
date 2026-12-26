@@ -3,8 +3,8 @@ import BeakyCore
 
 /// The agent tray. Beaky puts the shared clips on a private clipboard in memory, and its helper reads them for the agent.
 extension AppState {
-    private var trayBoard: NSPasteboard { NSPasteboard(name: .init(Tray.board)) }
-    private var backBoard: NSPasteboard { NSPasteboard(name: .init(Tray.backBoard)) }
+    private var trayBoard: NSPasteboard { mac.tray }
+    private var backBoard: NSPasteboard { mac.trayBack }
     private var trayType: NSPasteboard.PasteboardType { .init(Tray.type) }
 
     var trayHelper: String { Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/beaky-tray").path }
@@ -33,19 +33,15 @@ extension AppState {
 
     func publishTray() {
         guard let closes = trayCloses else { trayBoard.clearContents(); return }
-        let items = onTray.enumerated().map { i, c in
-            Tray.Item(id: String(c.id.uuidString.prefix(8)), kind: c.kind, title: Tray.safe(c.title), text: Tray.safe(c.text), source: c.source,
-                      png: c.imageFile.flatMap(vault.picture).flatMap { $0.count < 5_000_000 ? $0 : nil })
-        }
-        guard let data = try? JSONEncoder().encode(Tray(closes: closes, items: items)) else { return }
+        guard let data = try? JSONEncoder().encode(Tray(closes: closes, sharing: onTray, picture: vault.picture)) else { return }
         trayBoard.clearContents()
         trayBoard.setData(data, forType: trayType)
     }
 
     /// Runs every second: closes the tray on time, drops clips you forgot, and picks up what an agent did.
-    func watchTray() {
+    func watchTray(at now: Date = Date()) {
         if let closes = trayCloses {
-            if closes <= Date() { closeTray() }
+            if closes <= now { closeTray() }
             else if onTray.count != trayClips.count { trayClips = onTray.map(\.id); publishTray() }
         }
         guard backBoard.changeCount != backSeen else { return }
@@ -65,10 +61,7 @@ extension AppState {
     func pasteBack(_ e: TrayEvent) {
         guard case .gave(_, let text) = e.what else { return }
         // An agent's text gets the same look as anything copied from the web.
-        if !trusted.contains(text), let risk = PasteGuard.check(text) {
-            screen = .careful(text, risk, source: e.agent)
-            return say(.alarm, "Wait. Read it again.")
-        }
+        guard !asksFirst(text, from: e.agent) else { return }
         handedBack.removeAll { $0.id == e.id }
         paste(plain: text)
     }

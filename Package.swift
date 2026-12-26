@@ -3,7 +3,7 @@ import PackageDescription
 
 var targets: [Target] = [
     .target(name: "BeakyCore"),
-    .testTarget(name: "BeakyCoreTests", dependencies: ["BeakyCore"]),
+    .testTarget(name: "BeakyCoreTests", dependencies: ["BeakyCore"], exclude: ["Saved"]),
 ]
 #if os(macOS)
 targets.append(.executableTarget(name: "Beaky", dependencies: ["BeakyCore"]))

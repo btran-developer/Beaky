@@ -25,14 +25,15 @@ final class Clipboard {
     ]
     static let remote = NSPasteboard.PasteboardType("com.apple.is-remote-clipboard")
 
-    let board: NSPasteboard
+    private let mac: Mac
+    var board: NSPasteboard { mac.board }
     var onCopy: ((Copy) -> Void)?
     private var seen: Int
     private var timer: Timer?
 
-    init(board: NSPasteboard = .general) {
-        self.board = board
-        seen = board.changeCount
+    init(mac: Mac = Mac()) {
+        self.mac = mac
+        seen = mac.board.changeCount
     }
 
     func start() {
@@ -51,9 +52,9 @@ final class Clipboard {
         seen = board.changeCount
         let types = Set((board.types ?? []).map(\.rawValue))
         guard types.isDisjoint(with: Self.skip) else { return }
-        let app = NSWorkspace.shared.frontmostApplication
-        var copy = Copy(source: app?.localizedName, sourceID: app?.bundleIdentifier,
-                        fromOtherDevice: types.contains(Self.remote.rawValue), inputCount: Self.inputCount())
+        let app = mac.frontApp()
+        var copy = Copy(source: app?.name, sourceID: app?.id,
+                        fromOtherDevice: types.contains(Self.remote.rawValue), inputCount: mac.inputCount())
         copy.text = board.string(forType: .string)
         if copy.text != nil {
             copy.rtf = board.data(forType: .rtf).flatMap { $0.count < 2_000_000 ? $0 : nil }
@@ -102,7 +103,7 @@ final class Clipboard {
     }
 
     /// The system's running total of key presses and clicks. It needs no permission and holds no keys.
-    static func inputCount() -> UInt64 {
+    nonisolated static func inputCount() -> UInt64 {
         [CGEventType.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown].reduce(0) {
             $0 + UInt64(CGEventSource.counterForEventType(.combinedSessionState, eventType: $1))
         }

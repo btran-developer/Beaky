@@ -1,0 +1,32 @@
+# How Beaky is built
+
+| Part | Holds | May use |
+| --- | --- | --- |
+| `Sources/BeakyCore` | Every decision: what a copy is, whether to warn, what to paste, what to say | Foundation only |
+| `Sources/Beaky/AppState*.swift` | What Beaky knows now, and carrying the decisions out, one file per subject | BeakyCore, `Mac` |
+| `Sources/Beaky/Mac.swift` | The one door to macOS: clipboard, permission, key presses, Keychain, delays | Everything |
+| Screens and `App.swift` | Drawing, windows and keys. They call `AppState` and decide nothing | AppState |
+| `Sources/BeakyTray` | The helper a coding agent talks to. It sees only the tray | BeakyCore |
+
+A copy travels like this: `Clipboard` sees it, `Intake` says what it is, `AppState+Copying` acts on that, and the screen redraws.
+A paste: `PastePlan` says what to do, `AppState+Pasting` writes the clipboard, and `Mac` presses the keys.
+
+## Adding a feature
+
+1. Write its decision in `BeakyCore` as a value or function that takes the time and everything else it needs. No clock, no settings and no macOS inside.
+2. Test it, with the case where it must stay quiet as well as the case where it acts.
+3. Carry it out in the `AppState+` file for its subject, or in a new one.
+4. Add a flow to `Flows.swift` that goes from what the person does to what they get.
+5. If it saves something, make new fields optional and add a file from the release to `Tests/BeakyCoreTests/Saved`.
+
+## What checks what
+
+| Check | Runs | Catches |
+| --- | --- | --- |
+| `scripts/check.sh --rules` | Everywhere, and before each build | Network code, a second door to macOS, logging, files that grew too long |
+| `swift test` | Linux, Xcode, and GitHub on every pull request | A wrong decision, a leaked secret, a history that no longer opens, plain buttons, low contrast |
+| `Beaky --flowtest` | At the end of each build | Parts that are each right but wired together wrongly |
+| `Beaky --selftest` | By hand on a Mac | The sandbox, encryption and the real Keychain |
+| `--droptest`, `--hovertest` | By hand, with the Mac idle | Dragging and the pointing hand, with the real pointer |
+
+Nothing here judges how a screen looks. Draw it with `--picture <screen>` and look at it.

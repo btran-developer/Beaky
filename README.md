@@ -5,7 +5,8 @@ No accounts, no cloud, and no network permission.
 
 - Build: `scripts/build.sh`, then open `dist/Beaky.app`
 - Check it on this Mac: `scripts/selftest.sh`
-- Test the logic: `swift test` (needs Xcode, or Swift on Linux)
+- Check the code: `scripts/check.sh` runs the rules anywhere, and the tests with Xcode or Swift on Linux
+- Changing Beaky: start with [how it is built](docs/architecture.md) and [what went wrong before](docs/lessons.md)
 
 Open Beaky with Control Command V (⌃⌘V), or pick another shortcut in Settings. It opens at the pointer, or under its menu bar icon if you choose that in Settings.
 Return pastes, ⇧Return cleans first, ⌘P pins, ⌘1 to ⌘9 paste by position, and ⌘⌫ forgets.

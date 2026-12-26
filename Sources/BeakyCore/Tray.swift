@@ -12,6 +12,14 @@ public struct Tray: Codable, Equatable, Sendable {
     public var items: [Item]
     public init(closes: Date, items: [Item]) { (self.closes, self.items) = (closes, items) }
 
+    /// What an agent may see of the clips you chose. Secrets are dropped, even if one got into the list.
+    public init(closes: Date, sharing clips: [Clip], picture: (String) -> Data? = { _ in nil }) {
+        self.init(closes: closes, items: clips.filter { $0.kind != .secret }.map { c in
+            Item(id: String(c.id.uuidString.prefix(8)), kind: c.kind, title: Self.safe(c.title), text: Self.safe(c.text), source: c.source,
+                 png: c.imageFile.flatMap(picture).flatMap { $0.count < 5_000_000 ? $0 : nil })
+        })
+    }
+
     /// Names of the private clipboards that Beaky and its helper pass this through. It is never written to disk.
     public static let board = "app.beaky.tray", backBoard = "app.beaky.tray.back", type = "app.beaky.json"
 

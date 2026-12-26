@@ -1,0 +1,39 @@
+[
+  {
+    "copiedAt" : 819892803,
+    "id" : "68305BC4-58FD-4A4C-A011-1694D347D958",
+    "kind" : "code",
+    "pasteCount" : 0,
+    "pinned" : false,
+    "source" : "Terminal",
+    "text" : "git status"
+  },
+  {
+    "copiedAt" : 819892802,
+    "id" : "7DA21BB1-6EFD-4048-AA75-45E0FA42C777",
+    "kind" : "link",
+    "pasteCount" : 0,
+    "pinned" : false,
+    "text" : "https://a.example"
+  },
+  {
+    "copiedAt" : 819892801,
+    "id" : "797D3C28-4D8B-4AF3-995F-9A15F87594BB",
+    "kind" : "text",
+    "pasteCount" : 1,
+    "pinned" : true,
+    "rtf" : "AQID",
+    "source" : "Notes",
+    "text" : "14 Harbour Lane, Unit 3"
+  },
+  {
+    "copiedAt" : 819892800,
+    "id" : "1AFC34FB-2F57-48AC-A022-B58547D71862",
+    "imageFile" : "00ff.picture",
+    "kind" : "image",
+    "pasteCount" : 0,
+    "pinned" : false,
+    "source" : "Preview",
+    "text" : "invoice total $1,284"
+  }
+]

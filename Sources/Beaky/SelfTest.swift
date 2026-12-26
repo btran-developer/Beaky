@@ -72,7 +72,9 @@ enum SelfTest {
 
         // Clipboard, on a private board.
         let board = NSPasteboard(name: .init("beaky-test-\(UUID())"))
-        let clip = Clipboard(board: board)
+        var mac = Mac()
+        mac.board = board
+        let clip = Clipboard(mac: mac)
         var got: [Copy] = []
         clip.onCopy = { got.append($0) }
         func put(_ s: String, _ extra: String? = nil) {

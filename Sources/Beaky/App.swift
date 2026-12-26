@@ -425,6 +425,7 @@ final class FirstClickHost<Content: View>: NSHostingView<Content> {
 enum Main {
     @MainActor static func main() {
         if CommandLine.arguments.contains("--selftest") { SelfTest.run() }
+        if CommandLine.arguments.contains("--flowtest") { Flows.run() }
         if CommandLine.arguments.contains("--reshapetest") { SelfTest.reshape() }
         if CommandLine.arguments.contains("--traytest") { SelfTest.tray() }
         if CommandLine.arguments.contains("--hovertest") { HoverTest.run() }
