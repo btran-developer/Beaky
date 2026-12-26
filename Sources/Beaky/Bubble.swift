@@ -35,8 +35,8 @@ final class BubblePanel {
         note.orderFrontRegardless()
         count += 1
         let shown = count
-        // A newer one keeps its own full time on screen.
-        DispatchQueue.main.asyncAfter(deadline: .now() + SecretNotice.stays + SpeechBubble.leaves) { [weak self] in
+        // A newer one keeps its own full time on screen. The half second is for an animation that starts late.
+        DispatchQueue.main.asyncAfter(deadline: .now() + SecretNotice.stays + SpeechBubble.leaves + 0.5) { [weak self] in
             guard let self, count == shown else { return }
             hide()
         }

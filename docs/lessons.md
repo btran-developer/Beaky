@@ -36,6 +36,10 @@ Caught by: `--hovertest`.
 macOS only shows Beaky's cursor over a window that has the keyboard, and those never take it. They can only show the hover tint.
 Caught by: nothing.
 
+**Beaky vanished halfway through leaving.**
+The bubble's animation and the hiding of its window run on two timers, and macOS can start either one late. The window now waits half a second longer.
+Caught by: nothing.
+
 **The AI built into macOS drops facts and mixes up columns.**
 Its text reads well and is wrong. `Grounding` lists what was left out. "Make a table" was removed because no check made it safe.
 Caught by: `GroundingTests`. `--reshapetest` shows real answers.
