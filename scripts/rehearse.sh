@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 stop() { echo "FAIL  $1" >&2; exit 1; }
-id=app.beaky.Rehearsal port=8765
+id=app.beaky.Rehearsal port=8766
 [[ -d dist/Beaky.app ]] || stop "Run scripts/build.sh first."
 if lsof -nP -iTCP:$port -sTCP:LISTEN >/dev/null 2>&1; then stop "Something else uses port $port."; fi
 if [[ "$(xcode-select -p)" == */CommandLineTools ]]; then
@@ -35,6 +35,14 @@ S
 read -r good public < <(swift "$work/keys/make.swift")
 read -r bad stranger < <(swift "$work/keys/make.swift")
 printf %s "$good" > "$work/keys/good"; printf %s "$bad" > "$work/keys/bad"
+
+# Python's own http.server command first looks up this Mac's name. macOS then asks about the local network, and it hangs.
+cat > "$work/serve.py" <<'S'
+import functools, http.server, socketserver, sys
+socketserver.TCPServer.allow_reuse_address = True
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=sys.argv[2])
+socketserver.ThreadingTCPServer(("127.0.0.1", int(sys.argv[1])), handler).serve_forever()
+S
 
 sed "s/app\.beaky\.Beaky/$id/" scripts/Beaky.entitlements > "$work/app.entitlements"
 /usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$work/app.entitlements"
@@ -66,8 +74,9 @@ offer() {
   .build/artifacts/sparkle/Sparkle/bin/generate_appcast --ed-key-file "$work/keys/$2" --download-url-prefix "http://localhost:$port/" "$work/feed"
   grep -q "sparkle:edSignature" "$work/feed/appcast.xml" || stop "The feed for $1 is not signed, so it proves nothing."
   : > "$work/server.log"
-  python3 -m http.server $port --bind localhost --directory "$work/feed" 2>> "$work/server.log" & server=$!
-  sleep 1
+  python3 "$work/serve.py" $port "$work/feed" 2>> "$work/server.log" & server=$!
+  for _ in $(seq 20); do nc -z 127.0.0.1 $port 2>/dev/null && return; sleep 0.5; done
+  stop "The feed did not start."
 }
 close() { kill "$server"; wait "$server" 2>/dev/null || true; server=""; }
 

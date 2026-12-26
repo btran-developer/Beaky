@@ -36,5 +36,6 @@ Beaky restarts without opening its window.
 
 ## What has not been checked
 
-- An update fetched from GitHub. The rehearsal fetches it from this Mac.
+- An update fetched from GitHub, or installed over a Beaky in Applications. The rehearsal fetches it from this Mac and runs in the build folder.
+- A changed download behind a genuine feed. The rehearsal's stranger is already refused at the feed.
 - The setup steps on macOS 27.3, which moved the paste permission. They follow other apps' published instructions.
