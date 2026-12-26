@@ -31,15 +31,17 @@ extension AppState {
     /// so ⌘V in any app pastes them. Undo keeps the stand-ins instead.
     func putBack(_ real: String, _ put: [StandIn], for answer: String, from copy: Copy) {
         let label = SecretDetector.label(for: real)
-        let change = clipboard.write(text: real, secret: label != nil)
+        clipboard.write(text: real, secret: label != nil)
         intake.watcher.accept(real, inputCount: mac.inputCount())
         // A key put back into an answer is still a key: it stays in memory and forgets itself.
         let clip = history.add(Clip(kind: label == nil ? Classifier.kind(of: real) : .secret, text: real, source: copy.source, secretLabel: label))
-        if clip.kind == .secret { secretOnBoard = (clip.id, change) }
+        let takenOff = clip.kind == .secret && strict
+        if clip.kind == .secret { guardClipboard(for: clip, SecretCare(strict: strict)) }
+        let after = clipboard.changeCount
         changed()
-        let words = Answers.words(for: put)
+        let words = Answers.words(for: put) + (takenOff ? " It holds a secret, so paste it with \(shortcut.words)." : "")
         say(.perched, words)
-        showUndo?(words) { [weak self] in self?.keepStandIns(answer, instead: clip.id, change: change) }
+        showUndo?(words) { [weak self] in self?.keepStandIns(answer, instead: clip.id, change: after) }
         // An AI's answer can hold a risky command like any other copy.
         warnIfRisky(real, from: copy)
     }

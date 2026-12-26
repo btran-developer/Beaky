@@ -117,7 +117,7 @@ extension AppState {
     }
 
     func forget(_ clip: Clip) {
-        if clip.kind == .secret, let s = secretOnBoard, s.id == clip.id { clipboard.clear(ifStill: s.change); secretOnBoard = nil }
+        if clip.kind == .secret, secretOnBoard?.id == clip.id { clipboard.wipeSecret(); secretOnBoard = nil }
         let picture = clip.imageFile.flatMap(vault.picture)
         history.forget([clip.id])
         say(.perched, "Forgotten.")
@@ -134,7 +134,10 @@ extension AppState {
 
     func notSecret(_ clip: Clip) {
         history.notSecret(clip.id)
-        if secretOnBoard?.id == clip.id { secretOnBoard = nil }
+        if let s = secretOnBoard, s.id == clip.id {
+            if clipboard.holdsSecret { clipboard.restore(s.was) }
+            secretOnBoard = nil
+        }
         say(.perched, "Fair enough. I will remember it.")
         changed()
     }

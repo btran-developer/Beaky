@@ -96,8 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationWillTerminate(_ note: Notification) {
-        state.closeTray()
-        state.saveNow()
+        state.quitting()
     }
 
     // The window passes on what is dragged over it.

@@ -126,14 +126,14 @@ extension AppState {
 
     /// Proves pasting works by pasting a line into the setup card, then puts your clipboard back as it was.
     func tryPaste() {
-        let saved = clipboard.snapshot()
+        let saved = clipboard.snapshot(), secret = clipboard.holdsSecret
         clipboard.write(text: "Beaky pasted this.")
         tryText = ""
         tryLanded = nil
         // A moment for the box to take the keyboard first.
         mac.after(0.15) { [weak self, mac, clipboard] in
             mac.pressPaste { [weak self] in
-                clipboard.restore(saved)
+                clipboard.restore(saved, secret: secret)
                 guard let self else { return }
                 tryLanded = tryText.contains("Beaky pasted this.")
                 if setup != nil { say(tryLanded == true ? .carry : .curious, tryLanded == true ? "Delivered. We are ready." : "Hmm. That did not land.") }

@@ -4,7 +4,7 @@ import BeakyCore
 /// What happens when something is copied, and the warnings that can follow.
 extension AppState {
     func copied(_ copy: Copy) {
-        guard !paused else { return }
+        guard !paused, !ignored.ignores(name: copy.source, bundle: copy.sourceID) else { return }
         if let png = copy.png { return addPicture(png, from: copy) }
         guard let text = copy.text,
               let arrival = intake.read(text, inputCount: copy.inputCount, fromOtherDevice: copy.fromOtherDevice) else { return }
@@ -17,16 +17,23 @@ extension AppState {
             putBack(real, put, for: text, from: copy)
         case .secret(let label):
             let c = history.add(Clip(kind: .secret, text: text, source: copy.source, secretLabel: label))
-            if c.kind == .secret { secretOnBoard = (c.id, clipboard.changeCount) }
+            if c.kind == .secret { arrived(c) } else if case .list = screen { greet() }
             changed() // an ordinary copy with the same words leaves the disk now
-            if case .list = screen { c.kind == .secret ? say(.guarding, "Nobody gets past me.") : greet() }
         case .ordinary(let kind):
             let clip = history.add(Clip(kind: kind, text: text, rtf: copy.rtf, source: copy.source))
+            // You called it a secret a moment ago, and copied it again.
+            if clip.kind == .secret { arrived(clip); return changed() }
             if gathering?.add(clip) == true { say(.carry, "Got it. \(gathering!.items.count) so far.") }
             changed()
             offerTip()
             warnIfRisky(text, from: copy)
         }
+    }
+
+    private func arrived(_ secret: Clip) {
+        guardClipboard(for: secret, SecretCare(strict: strict))
+        if strict { sayTakenOff() }
+        if case .list = screen { say(.guarding, "Nobody gets past me.") }
     }
 
     func warnIfRisky(_ text: String, from copy: Copy) {

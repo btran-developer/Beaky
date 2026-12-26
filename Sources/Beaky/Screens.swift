@@ -393,6 +393,12 @@ struct SettingsScreen: View {
     @State private var sure = false
     var body: some View {
         Head(title: "Settings", help: .start, back: s.home)
+        // It scrolls so that the window fits a small screen. A drawing shows all of it.
+        if s.drawing { rows } else { ScrollView { rows }.frame(height: 540) }
+        Foot(s.updater == nil ? "This copy does not update itself, so it makes no connections at all."
+             : "Once a week, a separate helper asks GitHub for a new version. Nothing you copy is sent.")
+    }
+    private var rows: some View {
         Padded {
             row("Open Beaky with") {
                 Picker($0, selection: $s.shortcut) { ForEach(Shortcut.allCases, id: \.self) { Text("\($0.words)  \($0.rawValue)") } }.fixedSize()
@@ -412,6 +418,18 @@ struct SettingsScreen: View {
                 }
                 .fixedSize()
             }
+            row("Only Beaky can paste secrets") { Toggle($0, isOn: $s.strict) }
+            Text("Takes a secret off the clipboard right after you copy it. Command V alone won’t paste it.")
+                .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Text("Never keep copies from"); Spacer()
+                Menu("Add an app") {
+                    ForEach(s.appsToIgnore) { a in Button(a.name) { s.ignore(a) } }
+                    Text("Not listed? Open the app first.")
+                }
+                .fixedSize().hand()
+            }
+            leftAlone
             Divider()
             HStack {
                 Text("Pasting for you"); Spacer()
@@ -431,7 +449,7 @@ struct SettingsScreen: View {
             if s.habits.kept.isEmpty {
                 HStack { Text("Habits, none yet"); Spacer(); Button("How to start one") { s.openManual(.habits) }.little() }
             }
-            if s.habits.kept.count > 3 { ScrollView { kept }.frame(height: 120) } else { kept }
+            kept
             HStack { Text("Internet"); Spacer(); Text(s.updater == nil ? "Blocked by macOS" : "Only to look for updates").foregroundStyle(Color.teal) }
             updates
             Divider()
@@ -445,8 +463,6 @@ struct SettingsScreen: View {
             }
         }
         .font(.main).toggleStyle(.switch).controlSize(.small)
-        Foot(s.updater == nil ? "This copy does not update itself, so it makes no connections at all."
-             : "Once a week, a separate helper asks GitHub for a new version. Nothing you copy is sent.")
     }
     @ViewBuilder private var updates: some View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -455,6 +471,15 @@ struct SettingsScreen: View {
             HStack { Text("Version \(version)"); Spacer(); Button("Check now") { u.checkNow() }.little() }
         } else {
             HStack { Text("Version"); Spacer(); Text(version).foregroundStyle(Color.soft) }
+        }
+    }
+    private var leftAlone: some View {
+        ForEach(s.ignored.apps) { a in
+            HStack {
+                Text(a.name).lineLimit(1)
+                Spacer()
+                Button("Remove") { s.stopIgnoring(a) }.little().accessibilityLabel("Remove \(a.name)")
+            }
         }
     }
     private var kept: some View {

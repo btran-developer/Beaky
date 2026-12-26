@@ -108,6 +108,9 @@ final class AppState: ObservableObject {
     var stopListening: (() -> Void)?
 
     @AppStorage("quiet", store: Preferences.store) var quiet = false { willSet { objectWillChange.send() } }
+    /// A recognized secret comes off the clipboard at once, so only Beaky can paste it.
+    @AppStorage("strict", store: Preferences.store) var strict = false { willSet { objectWillChange.send() } }
+    @AppStorage("ignoredApps", store: Preferences.store) var ignoredSaved = "" { willSet { objectWillChange.send() } }
     @AppStorage("openAt", store: Preferences.store) var openAt = OpenAt.pointer { willSet { objectWillChange.send() } }
     @AppStorage("eveningTidy", store: Preferences.store) var eveningTidy = false { willSet { objectWillChange.send() } }
     @AppStorage("lastTidy", store: Preferences.store) var lastTidy = 0.0
@@ -125,8 +128,8 @@ final class AppState: ObservableObject {
     /// The same note with a Yes button.
     var showOffer: ((String, @escaping () -> Void) -> Void)?
     var intake = Intake()
-    /// The secret that Beaky saw arrive, so it can be wiped from the clipboard when it is forgotten.
-    var secretOnBoard: (id: UUID, change: Int)?
+    /// The secret that Beaky saw arrive, so it can be wiped from the clipboard when it is forgotten, or put back if it was none.
+    var secretOnBoard: (id: UUID, was: Clipboard.Contents)?
     /// Pictures copied before the Keychain answered.
     var waitingPictures: [(png: Data, source: String?, at: Date)] = []
     var trusted: Set<String> = []
@@ -202,7 +205,7 @@ final class AppState: ObservableObject {
         if secretsBefore > 0 {
             history.purge(now: now)
             if let s = secretOnBoard, !history.clips.contains(where: { $0.id == s.id }) {
-                clipboard.clear(ifStill: s.change)
+                clipboard.wipeSecret()
                 secretOnBoard = nil
             }
             if history.clips.filter({ $0.kind == .secret }).count < secretsBefore, case .list = screen { greet() }
