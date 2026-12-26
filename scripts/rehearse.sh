@@ -1,6 +1,6 @@
 #!/bin/bash
 # Updates a made-up old Beaky to the one in dist/Beaky.app, for real, with a feed on this Mac and a throwaway key.
-# It then offers one signed with a wrong key, which has to be refused. Run scripts/build.sh first. Takes a few minutes.
+# It then offers one made by a stranger, with another key and no certificate, which has to be refused. Run scripts/build.sh first. Takes a few minutes.
 # Your own Beaky is not touched: the made-up one has another name and identifier, and never starts as Beaky.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -33,14 +33,14 @@ let k = Curve25519.Signing.PrivateKey()
 print(k.rawRepresentation.base64EncodedString(), k.publicKey.rawRepresentation.base64EncodedString())
 S
 read -r good public < <(swift "$work/keys/make.swift")
-read -r bad _ < <(swift "$work/keys/make.swift")
+read -r bad stranger < <(swift "$work/keys/make.swift")
 printf %s "$good" > "$work/keys/good"; printf %s "$bad" > "$work/keys/bad"
 
 sed "s/app\.beaky\.Beaky/$id/" scripts/Beaky.entitlements > "$work/app.entitlements"
 /usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$work/app.entitlements"
-# make <folder> <version> <old or new>
+# make <folder> <version> <old or new> <public key> <certificate>
 make() {
-  local app="$work/$1/Beaky Rehearsal.app" sign=(codesign --force --options runtime --sign "$identity")
+  local app="$work/$1/Beaky Rehearsal.app" sign=(codesign --force --options runtime --sign "$5")
   mkdir -p "$work/$1"
   ditto dist/Beaky.app "$app"
   local plist="$app/Contents/Info.plist" down="$app/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Downloader.xpc"
@@ -49,7 +49,7 @@ make() {
   plutil -replace CFBundleVersion -string "$2" "$plist"
   plutil -replace CFBundleShortVersionString -string "$2" "$plist"
   plutil -replace SUFeedURL -string "http://localhost:$port/appcast.xml" "$plist"
-  plutil -replace SUPublicEDKey -string "$public" "$plist"
+  plutil -replace SUPublicEDKey -string "$4" "$plist"
   plutil -replace BeakyRehearsal -string "$3" "$plist"
   # The real feed is https. This one is not, and the downloader would refuse it.
   plutil -replace NSAppTransportSecurity -json '{"NSAllowsArbitraryLoads":true}' "$plist"
@@ -59,24 +59,26 @@ make() {
   "${sign[@]}" --entitlements "$work/app.entitlements" "$app"
 }
 version() { plutil -extract CFBundleVersion raw "$1/Contents/Info.plist"; }
-# offer <key>: puts the new one in the feed, signed with that key
+# offer <folder> <key>: puts that app in the feed, signed with that key
 offer() {
   rm -rf "$work/feed"; mkdir -p "$work/feed"
-  hdiutil create -quiet -volname "Beaky Rehearsal" -srcfolder "$work/new" -fs HFS+ -format UDZO "$work/feed/Beaky.dmg"
-  .build/artifacts/sparkle/Sparkle/bin/generate_appcast --ed-key-file "$work/keys/$1" --download-url-prefix "http://localhost:$port/" "$work/feed"
+  hdiutil create -quiet -volname "Beaky Rehearsal" -srcfolder "$work/$1" -fs HFS+ -format UDZO "$work/feed/Beaky.dmg"
+  .build/artifacts/sparkle/Sparkle/bin/generate_appcast --ed-key-file "$work/keys/$2" --download-url-prefix "http://localhost:$port/" "$work/feed"
+  grep -q "sparkle:edSignature" "$work/feed/appcast.xml" || stop "The feed for $1 is not signed, so it proves nothing."
   : > "$work/server.log"
   python3 -m http.server $port --bind localhost --directory "$work/feed" 2>> "$work/server.log" & server=$!
   sleep 1
 }
 close() { kill "$server"; wait "$server" 2>/dev/null || true; server=""; }
 
-make new 9.0 new
-make old 0.1 old
-make guard 0.1 old
+make new 9.0 new "$public" "$identity"
+make old 0.1 old "$public" "$identity"
+make guard 0.1 old "$public" "$identity"
+make fake 9.0 new "$stranger" -
 
 echo "An old Beaky looks for an update"
-offer good
-open "$work/old/Beaky Rehearsal.app"
+offer new good
+open -n "$work/old/Beaky Rehearsal.app"
 for _ in $(seq 90); do
   sleep 2
   if [[ "$(version "$work/old/Beaky Rehearsal.app" 2>/dev/null)" == 9.0 ]]; then break; fi
@@ -92,13 +94,13 @@ echo "PASS  It came back, knowing that nobody asked for it"
 kill $pid
 close
 
-echo "Another old Beaky is offered one with a wrong signature"
-offer bad
-open "$work/guard/Beaky Rehearsal.app"
+echo "Another old Beaky is offered one made by a stranger"
+offer fake bad
+open -n "$work/guard/Beaky Rehearsal.app"
 sleep 75
 cat "$work/server.log"
 grep -q "appcast.xml" "$work/server.log" || stop "It never looked, so this proves nothing."
-[[ "$(version "$work/guard/Beaky Rehearsal.app")" == 0.1 ]] || stop "It installed an update with a wrong signature."
-echo "PASS  It refused the wrong signature"
+[[ "$(version "$work/guard/Beaky Rehearsal.app")" == 0.1 ]] || stop "It installed a stranger's update."
+echo "PASS  It refused the stranger's update"
 close
 echo "ALL PASSED"
