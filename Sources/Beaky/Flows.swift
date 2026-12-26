@@ -196,10 +196,12 @@ enum Flows {
         w.copy("a note", from: "Notes", id: "com.apple.Notes")
         check("Other apps are not affected", s.history.clips.first?.text == "a note")
         check("Settings offers only apps that are not on the list", s.appsToIgnore.map(\.name) == ["Notes"])
-        check("The list is there after reopening", w.launch().ignored.apps.map(\.name) == ["Safari"])
         w.undo?()
         w.copy("again", from: "Safari", id: "com.apple.Safari")
         check("Undo keeps its copies again", s.history.clips.first?.text == "again")
+        s.ignore("Safari")
+        // Last, because the clipboard now belongs to the reopened Beaky.
+        check("The list is there after reopening", w.launch().ignored.apps.map(\.name) == ["Safari"])
     }
 
     private static func swapped() {
