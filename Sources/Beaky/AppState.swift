@@ -183,8 +183,8 @@ final class AppState: ObservableObject {
         if misplaced { return say(.carry, "Almost there. Carry me home?") }
         if case .setup = screen, let setup {
             switch setup {
-            case .history: return say(.perched, "Hello! Two quick things and I can start.")
-            case .paste: return say(.curious, "May I press the keys for you?")
+            case .history: return say(.perched, "Hello! A few quick things and I can start.")
+            case .paste: return say(.curious, historyAsked ? "May I press the keys for you?" : "Hello! May I press the keys for you?")
             case .tryIt: return say(.carry, "Let me show you.")
             }
         }

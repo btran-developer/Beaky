@@ -35,5 +35,5 @@ Beaky restarts without opening its window.
 
 ## What has not been checked
 
-- A real update from one release to the next, until there are two.
+- A real update from one release to the next. Rehearse one before the first release: people who get a Beaky that can't update stay on it.
 - The setup steps on macOS 27.3, which moved the paste permission. They follow other apps' published instructions.

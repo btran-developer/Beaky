@@ -65,6 +65,9 @@ Caught by: the flows, which can't start without it.
 **The Command Line Tools need help to build.** Their default build engine fails even on an empty package, and the 27 SDK lacks a SwiftUI plugin. `build.sh` uses the `native` engine with the 26 SDK. Swift warns that `native` will be removed, so a later Swift will need another way.
 Caught by: nothing until then. The build will fail.
 
+**`lipo -verify_arch arm64 x86_64` fails on a good app.** The `lipo` in newer Command Line Tools takes the second name for another file. `release.sh` asks about one kind of Mac at a time.
+Caught by: `scripts/release.sh --trial`.
+
 **A test or drawing used your real settings.** `--picture` ran with them, so drawing a screen could change them. `Preferences.store` now gives every test switch an empty store.
 Caught by: `check.sh`, and the Test settings flow.
 
