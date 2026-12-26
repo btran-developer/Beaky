@@ -80,6 +80,13 @@ enum Keychain {
         kSecAttrAccount as String: "history key",
     ]
 
+    /// Asks only whether a key is there, not for the key itself, so macOS puts up no question.
+    static var isNew: Bool {
+        var ask = query
+        ask[kSecReturnAttributes as String] = true
+        return SecItemCopyMatching(ask as CFDictionary, nil) == errSecItemNotFound
+    }
+
     /// Reads the key, or makes one if there has never been one. Nil if the Keychain says no.
     static func key() -> SymmetricKey? {
         var ask = query, found: CFTypeRef?

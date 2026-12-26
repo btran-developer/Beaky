@@ -5,6 +5,7 @@
 | `Sources/BeakyCore` | Every decision: what a copy is, whether to warn, what to paste, what to say | Foundation only |
 | `Sources/Beaky/AppState*.swift` | What Beaky knows now, and carrying the decisions out, one file per subject | BeakyCore, `Mac` |
 | `Sources/Beaky/Mac.swift` | The one door to macOS: clipboard, permission, key presses, Keychain, delays | Everything |
+| `Sources/Beaky/Updates.swift` | The one door to Sparkle, which updates Beaky | Sparkle |
 | Screens and `App.swift` | Drawing, windows and keys. They call `AppState` and decide nothing | AppState |
 | `Sources/BeakyTray` | The helper a coding agent talks to. It sees only the tray | BeakyCore |
 
@@ -26,6 +27,7 @@ A paste: `PastePlan` says what to do, `AppState+Pasting` writes the clipboard, a
 | `scripts/check.sh --rules` | Everywhere, and before each build | Network code, a second door to macOS, logging, files that grew too long |
 | `swift test` | Linux, Xcode, and GitHub on every pull request | A wrong decision, a leaked secret, a history that no longer opens, plain buttons, low contrast |
 | `Beaky --flowtest` | At the end of each build | Parts that are each right but wired together wrongly |
+| `scripts/rehearse.sh` | By hand on a Mac, before a release | An update that is not found, not installed, or accepted from a stranger |
 | `Beaky --selftest` | By hand on a Mac | The sandbox, encryption and the real Keychain |
 | `--droptest`, `--hovertest` | By hand, with the Mac idle | Dragging and the pointing hand, with the real pointer |
 

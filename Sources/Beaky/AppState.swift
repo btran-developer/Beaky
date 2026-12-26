@@ -58,6 +58,10 @@ final class AppState: ObservableObject {
     /// Whether the last test paste landed. Nil before one, and while it runs.
     @Published var tryLanded: Bool?
     @Published var setup: SetupStep?
+    /// Opened straight from the download. See `holdUntilMoved`.
+    @Published var misplaced = false
+    /// The Keychain step is shown only when macOS may have a question about the key.
+    @AppStorage("historyAsked", store: Preferences.store) var historyAsked = true
     @Published var safe: Safe = .locked
     @Published var tryText = ""
     @Published var tip: Tip?
@@ -98,6 +102,8 @@ final class AppState: ObservableObject {
     /// Set when the shortcut reaches Beaky, so Settings can show that it works.
     @Published var shortcutHeard = false
     @Published var shortcutTaken = false
+    /// Nil in a build that does not update itself.
+    var updater: Updating?
     var onShortcut: (() -> Void)?
     var stopListening: (() -> Void)?
 
@@ -140,6 +146,7 @@ final class AppState: ObservableObject {
     }
 
     func start() {
+        if holdUntilMoved() { return }
         beginSetup()
         publishTray() // clears a tray left behind by a crash
         clipboard.start()
@@ -173,10 +180,11 @@ final class AppState: ObservableObject {
 
     func greet() {
         guard !paused else { return }
+        if misplaced { return say(.carry, "Almost there. Carry me home?") }
         if case .setup = screen, let setup {
             switch setup {
-            case .history: return say(.perched, "Hello! Two quick things and I can start.")
-            case .paste: return say(.curious, "May I press the keys for you?")
+            case .history: return say(.perched, "Hello! A few quick things and I can start.")
+            case .paste: return say(.curious, historyAsked ? "May I press the keys for you?" : "Hello! May I press the keys for you?")
             case .tryIt: return say(.carry, "Let me show you.")
             }
         }
@@ -210,7 +218,7 @@ final class AppState: ObservableObject {
         }
     }
 
-    func home() { screen = setup == nil ? .list : .setup; greet() }
+    func home() { screen = setup == nil && !misplaced ? .list : .setup; greet() }
 
     func forgetEverything() {
         history.forget(Set(history.clips.filter { !$0.pinned }.map(\.id)))

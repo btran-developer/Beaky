@@ -1,0 +1,17 @@
+OPENING BEAKY THE FIRST TIME
+
+1. Drag Beaky onto the Applications folder in this window.
+2. Open Beaky from Applications. macOS says it could not check Beaky.
+   Click Done, not Move to Trash.
+3. Open System Settings, then Privacy & Security. Scroll down to
+   Security, and click Open Anyway beside Beaky. The button is there
+   for about an hour after step 2.
+4. Enter your Mac password, and click Open.
+
+You do this once. Beaky then keeps itself up to date.
+
+WHY MACOS SAYS THIS
+
+Apple checks apps only for makers who pay a yearly fee. Beaky is a free
+passion project and does not pay it, so Apple has not checked it.
+Only go on if you got Beaky from its own download page.

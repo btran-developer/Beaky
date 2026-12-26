@@ -118,9 +118,13 @@ enum Paster {
     static var needsReopen: Bool { !allowed && AXIsProcessTrusted() }
     static func ask() { CGRequestPostEventAccess() }
 
-    /// Opens the Accessibility list in System Settings, where Beaky is switched on.
+    /// Opens the list in System Settings where Beaky is switched on. From macOS 27.3 the old address leads to a list that
+    /// is only for assistive apps, so there it opens Privacy & Security and the steps say where to go.
     static func openSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        let page = PasteList(major: v.majorVersion, minor: v.minorVersion).asksItself
+            ? "com.apple.preference.security?Privacy_Accessibility" : "com.apple.settings.PrivacySecurity.extension"
+        if let url = URL(string: "x-apple.systempreferences:" + page) {
             NSWorkspace.shared.open(url)
         }
     }

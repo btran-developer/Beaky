@@ -88,6 +88,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         if testing { return }
         state.start()
+        if !state.misplaced { state.updater = Updates(state: state) { [weak self] in self?.panel.isVisible ?? true } }
+        // After an update by itself, Beaky comes back without opening its window.
+        if Updates.cameBackByItself() { return }
         // macOS places the menu bar icon a moment after launch.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.show(quietly: false) }
     }
@@ -432,6 +435,7 @@ enum Main {
         if CommandLine.arguments.contains("--dropsource") { DropTest.source() }
         if CommandLine.arguments.contains("--droptest") { DropTest.run() }
         if let i = CommandLine.arguments.firstIndex(of: "--picture") { Pictures.run(CommandLine.arguments.dropFirst(i + 1).first ?? "") }
+        if UpdateTest.wanted { UpdateTest.run() }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate

@@ -40,7 +40,23 @@ Caught by: nothing.
 Its text reads well and is wrong. `Grounding` lists what was left out. "Make a table" was removed because no check made it safe.
 Caught by: `GroundingTests`. `--reshapetest` shows real answers.
 
+**The paste permission has three names.**
+It is Accessibility up to macOS 26, Device Control and Data Access from 27, and System & App Protection Override from 27.3. From 27.3, developers report that macOS no longer asks by itself, and one test found that the narrower "Choose Apps" lets no key presses through.
+Caught by: `InstallTests` for the names. Nothing catches the next change.
+
+**An app opened from its download forgets everything.**
+macOS runs it from a read-only place that changes. It can't update itself or open at login there, so Beaky asks to be moved first.
+Caught by: the Opened from the download flow.
+
+**Pausing is not saved.**
+A restart starts remembering again, so an update must not restart a paused Beaky.
+Caught by: the Restarting to update flow.
+
 ## Building and testing
+
+**An app signed with your own certificate can't load a framework.**
+The hardened runtime only accepts one from the same Apple team, and your own certificate has no team. `build.sh` adds `disable-library-validation`, which a certificate from Apple would make unnecessary.
+Caught by: the flows, which can't start without it.
 
 **The app only compiles on a Mac.** Linux can check spelling with `swiftc -frontend -parse` and run the BeakyCore tests. The image `swift:6.1-noble` has all it needs.
 
@@ -48,6 +64,15 @@ Caught by: `GroundingTests`. `--reshapetest` shows real answers.
 
 **The Command Line Tools need help to build.** Their default build engine fails even on an empty package, and the 27 SDK lacks a SwiftUI plugin. `build.sh` uses the `native` engine with the 26 SDK. Swift warns that `native` will be removed, so a later Swift will need another way.
 Caught by: nothing until then. The build will fail.
+
+**`lipo -verify_arch arm64 x86_64` fails on a good app.** The `lipo` in newer Command Line Tools takes the second name for another file. `release.sh` asks about one kind of Mac at a time.
+Caught by: `scripts/release.sh --trial`.
+
+**macOS said "Support Ending for Intel-based Apps" about Beaky.** `release.sh` runs the Intel half on purpose, to test it, and macOS 26.4 and later warn about that. Opened normally on Apple silicon, Beaky and every part of Sparkle run without Rosetta.
+Caught by: nothing. `release.sh` prints a note.
+
+**`python3 -m http.server` hangs, and macOS asks about the local network.** It looks up the Mac's name before it listens, even for `localhost`. `rehearse.sh` starts a small server on 127.0.0.1 instead.
+Caught by: `rehearse.sh`, which waits for its feed to answer.
 
 **A test or drawing used your real settings.** `--picture` ran with them, so drawing a screen could change them. `Preferences.store` now gives every test switch an empty store.
 Caught by: `check.sh`, and the Test settings flow.

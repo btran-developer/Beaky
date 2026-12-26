@@ -4,13 +4,22 @@ import BeakyCore
 
 /// The first launch, the Keychain, and the permission to paste.
 extension AppState {
+    /// Opened from the download: nothing is asked and nothing is kept until Beaky is in Applications, since macOS
+    /// would forget the answers.
+    func holdUntilMoved() -> Bool {
+        misplaced = mac.misplaced()
+        if misplaced { home() }
+        return misplaced
+    }
+
     func beginSetup() {
         let saved = Preferences.store
+        if saved.object(forKey: "setupAt") == nil { historyAsked = !mac.keyIsNew() }
         let at = saved.object(forKey: "setupAt") as? Int ?? SetupStep.history.rawValue
         sentToSettings = saved.bool(forKey: "sentToSettings")
         if canPaste, sentToSettings { sent(false); justAllowed = at == SetupStep.done }
-        if at != SetupStep.history.rawValue { openHistory() }
         if let step = SetupStep(rawValue: at) { go(to: step) }
+        if at != SetupStep.history.rawValue || !historyAsked { openHistory() }
     }
 
     func go(to step: SetupStep?) {
@@ -88,10 +97,14 @@ extension AppState {
 
     func canPasteNow() -> Bool { checkPaste(); return canPaste }
 
-    /// Asks macOS the first time, which adds Beaky to the Accessibility list. After that, opens the list.
+    var pasteList: PasteList { PasteList(major: mac.version.majorVersion, minor: mac.version.minorVersion) }
+
+    /// Asks macOS the first time, which adds Beaky to its list. After that, or when macOS has no question, opens the list.
     func allowPasting() {
         sent(true)
-        if pasteAsked { mac.openPasteSettings() } else { pasteAsked = true; mac.askToPaste() }
+        let first = !pasteAsked
+        if first { pasteAsked = true; mac.askToPaste() }
+        if !first || !pasteList.asksItself { mac.openPasteSettings() }
     }
 
     /// Opens a fresh copy of Beaky and quits this one.

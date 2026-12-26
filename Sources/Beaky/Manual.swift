@@ -53,7 +53,7 @@ enum ManualPage: String, CaseIterable, Identifiable {
         case .rework: "Uses the AI built into macOS to shorten a copy or list the dates in it. It works without the internet, on Macs with Apple Intelligence switched on."
         case .guards: "Beaky speaks up when something you copied could hurt you."
         case .nest: "Pinned copies stay in the nest until you take them out. Everything else is forgotten after a while."
-        case .privacy: "Beaky never sends your copies anywhere. There is no account and no cloud, and macOS blocks Beaky from the internet."
+        case .privacy: "Beaky never sends your copies anywhere. There is no account and no cloud, and macOS blocks Beaky from the internet. The one exception is a separate helper that looks for a new version."
         }
     }
 
@@ -77,7 +77,8 @@ enum ManualPage: String, CaseIterable, Identifiable {
         case .guards: ["Swapped: an IBAN, a UK account number or a crypto wallet address changed right after you copied it. Other kinds of account number are not checked.", "Risky command: a command you copied could harm your Mac.",
                        "Secret: a password or key. Beaky keeps it for a minute, never saves it, and forgets it once pasted."]
         case .nest: ["Pick a copy and press Command P to pin it.", "In Settings, choose how long to keep the rest. Beaky keeps up to 500 of them.", "To sort the day’s copies, open the menu with three dots and choose Tidy today."]
-        case .privacy: ["Your history is encrypted. The key is in your Mac’s Keychain.", "Copies that password managers mark as private are never kept.",
+        case .privacy: ["Your history is encrypted. The key is in your Mac’s Keychain.",
+                        "Once a week the helper asks GitHub for a new version. GitHub sees your internet address, as with any website, and nothing you copied. You can switch it off in Settings.", "Copies that password managers mark as private are never kept.",
                         "To stop for a while, right-click Beaky in the menu bar and choose Pause remembering.", "While the agent tray is open, other apps on this Mac could read what is on it. A cloud agent sends what it reads to its own provider."]
         }
     }

@@ -19,6 +19,9 @@ public struct Answers: Sendable {
 
     public mutating func keepStandIns(in answer: String) { kept.insert(answer) }
 
+    /// Someone may still copy an answer that needs its real details.
+    public func due(at now: Date = Date()) -> Bool { sent.contains { $0.at > now - Self.putBackFor } }
+
     /// The answer with its real details, or nil when there is nothing to put back.
     public func restored(_ answer: String) -> String? { restoring(answer, since: .distantPast)?.text }
 
