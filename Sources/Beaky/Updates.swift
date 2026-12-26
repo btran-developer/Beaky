@@ -55,6 +55,9 @@ final class Updates: NSObject, Updating, SPUUpdaterDelegate {
 
     func checkNow() { controller?.checkForUpdates(nil) }
 
+    /// The weekly check, now.
+    func lookQuietly() { controller?.updater.checkForUpdatesInBackground() }
+
     /// The update is ready. It goes in at the first quiet moment, or when Beaky quits if that is sooner.
     nonisolated func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem, immediateInstallationBlock install: @escaping () -> Void) -> Bool {
         MainActor.assumeIsolated {

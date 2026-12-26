@@ -21,9 +21,10 @@ People get Beaky as a free download from GitHub, and it updates itself from ther
 ## Each release
 
 1. Raise the version in `scripts/Info.plist` and `scripts/Tray-Info.plist`. If what is saved changed, add a file to `Tests/BeakyCoreTests/Saved`.
-2. Run `scripts/release.sh`. It builds for both kinds of Mac, runs the flows, and makes `Beaky.dmg` and the signed feed.
-3. Install that `Beaky.dmg` on a Mac or a user account that never had Beaky.
-4. Publish it with the commands the script prints.
+2. If `Updates.swift`, the signing or Sparkle's version changed, run `scripts/build.sh` and then `scripts/rehearse.sh`. It updates a made-up old Beaky for real, from this Mac, and tries one with a wrong signature.
+3. Run `scripts/release.sh`. It builds for both kinds of Mac, runs the flows, and makes `Beaky.dmg` and the signed feed.
+4. Install that `Beaky.dmg` on a Mac or a user account that never had Beaky.
+5. Publish it with the commands the script prints.
 
 `scripts/release.sh --trial` does the building without a key, to see that it works.
 
@@ -35,5 +36,5 @@ Beaky restarts without opening its window.
 
 ## What has not been checked
 
-- A real update from one release to the next. Rehearse one before the first release: people who get a Beaky that can't update stay on it.
+- An update fetched from GitHub. The rehearsal fetches it from this Mac.
 - The setup steps on macOS 27.3, which moved the paste permission. They follow other apps' published instructions.

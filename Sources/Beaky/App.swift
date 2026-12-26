@@ -435,6 +435,7 @@ enum Main {
         if CommandLine.arguments.contains("--dropsource") { DropTest.source() }
         if CommandLine.arguments.contains("--droptest") { DropTest.run() }
         if let i = CommandLine.arguments.firstIndex(of: "--picture") { Pictures.run(CommandLine.arguments.dropFirst(i + 1).first ?? "") }
+        if UpdateTest.wanted { UpdateTest.run() }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
