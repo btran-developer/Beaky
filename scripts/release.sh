@@ -39,6 +39,7 @@ for chip in arm64 x86_64; do
   lipo dist/Beaky.app/Contents/MacOS/Beaky -verify_arch "$chip" || stop "The app does not hold both kinds of Mac."
 done
 if arch -x86_64 /usr/bin/true 2>/dev/null; then
+  echo "Running the Intel half on purpose. macOS may say that support for Intel-based apps is ending. Close that message."
   arch -x86_64 dist/Beaky.app/Contents/MacOS/Beaky --flowtest | grep -q "ALL FLOWS PASSED" || stop "A flow failed in the Intel half."
   echo "The Intel half passes the flows too"
 else

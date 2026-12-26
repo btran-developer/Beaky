@@ -68,6 +68,9 @@ Caught by: nothing until then. The build will fail.
 **`lipo -verify_arch arm64 x86_64` fails on a good app.** The `lipo` in newer Command Line Tools takes the second name for another file. `release.sh` asks about one kind of Mac at a time.
 Caught by: `scripts/release.sh --trial`.
 
+**macOS said "Support Ending for Intel-based Apps" about Beaky.** `release.sh` runs the Intel half on purpose, to test it, and macOS 26.4 and later warn about that. Opened normally on Apple silicon, Beaky and every part of Sparkle run without Rosetta.
+Caught by: nothing. `release.sh` prints a note.
+
 **A test or drawing used your real settings.** `--picture` ran with them, so drawing a screen could change them. `Preferences.store` now gives every test switch an empty store.
 Caught by: `check.sh`, and the Test settings flow.
 
