@@ -1,7 +1,7 @@
 import AppKit
 import BeakyCore
 
-/// Moves the real pointer over every control on the main screens and checks that it becomes the pointing hand.
+/// Moves the real pointer over every control and checks that the control notices, and that the main window shows the pointing hand.
 /// Quit Beaky, then open a copy with `--hovertest`. It moves the pointer for under a minute and clicks nothing.
 @MainActor
 enum HoverTest {
@@ -35,6 +35,22 @@ enum HoverTest {
                 let ok = await check("manual", in: manual)
                 failed = failed || !ok
             } else { print("FAIL  manual: no window"); failed = true }
+            // The pill that stands in for the window while copying several things, and a note with a button.
+            NSApp.windows.first { $0.title.contains("manual") }?.orderOut(nil)
+            state.gathering = Gathering(items: [link, person])
+            state.hidePanel?()
+            try? await Task.sleep(for: .seconds(0.6))
+            for name in ["pill", "note"] {
+                if name == "note" {
+                    state.gathering = nil
+                    state.showUndo?("Forgotten.") {}
+                    try? await Task.sleep(for: .seconds(0.6))
+                }
+                if let w = NSApp.windows.first(where: { $0.isVisible && $0 !== delegate.panel && !sensors(in: $0.contentView).isEmpty }) {
+                    let ok = await check(name, in: w)
+                    failed = failed || !ok
+                } else { print("FAIL  \(name): no window"); failed = true }
+            }
             exit(failed ? 1 : 0)
         }
         withExtendedLifetime(delegate) { app.run() }
@@ -50,7 +66,8 @@ enum HoverTest {
             move(NSPoint(x: r.midX - 2, y: r.midY)); try? await Task.sleep(for: .milliseconds(40))
             move(NSPoint(x: r.midX, y: r.midY)); try? await Task.sleep(for: .milliseconds(140))
             let hand = NSCursor.currentSystem.map { $0.hotSpot == NSCursor.pointingHand.hotSpot && $0.image.size == NSCursor.pointingHand.image.size } ?? false
-            if !v.inside || !hand { wrong.append("\(Int(r.midX)),\(Int(r.midY)) over: \(v.inside), hand: \(hand)") }
+            // macOS shows another app's cursor over a window that doesn't have the keyboard, so there only the tint can answer.
+            if !v.inside || (window.isKeyWindow && !hand) { wrong.append("\(Int(r.midX)),\(Int(r.midY)) \(Int(r.width))x\(Int(r.height)) over: \(v.inside), hand: \(hand), \(seen(r, in: window))") }
         }
         print("\(wrong.isEmpty && !all.isEmpty ? "PASS" : "FAIL")  \(name): \(all.count) controls\(wrong.isEmpty ? "" : "\n  " + wrong.joined(separator: "\n  "))")
         // Off everything, the hand must go.
@@ -58,6 +75,17 @@ enum HoverTest {
         let stuck = all.contains { $0.inside }
         if stuck { print("FAIL  \(name): a control still thinks the pointer is over it") }
         return wrong.isEmpty && !all.isEmpty && !stuck
+    }
+
+    /// What a failing control needs to be understood: where the pointer really is, and which cursor this app asked for and macOS shows.
+    private static func seen(_ r: NSRect, in window: NSWindow) -> String {
+        func name(_ c: NSCursor?) -> String {
+            guard let c else { return "none" }
+            for (n, known) in [("arrow", NSCursor.arrow), ("hand", .pointingHand), ("text", .iBeam)] where c.hotSpot == known.hotSpot && c.image.size == known.image.size { return n }
+            return "other \(c.hotSpot) \(c.image.size)"
+        }
+        let p = NSEvent.mouseLocation, there = r.insetBy(dx: -2, dy: -2).contains(p)
+        return "pointer \(there ? "there" : "at \(Int(p.x)),\(Int(p.y))"), asked: \(name(.current)), shown: \(name(.currentSystem)), key: \(window.isKeyWindow), active: \(NSApp.isActive)"
     }
 
     private static func sensors(in view: NSView?) -> [HoverSensor.Sensor] {

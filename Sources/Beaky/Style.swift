@@ -58,10 +58,10 @@ struct BigButton: ButtonStyle {
             .lineLimit(1).fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, fill ? 8 : 12).frame(maxWidth: fill ? .infinity : nil, minHeight: small ? 26 : 36)
             .foregroundStyle(front)
-            .background(back, in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(edge))
+            .background(back, in: RoundedRectangle(cornerRadius: small ? 7 : 9))
+            .overlay(RoundedRectangle(cornerRadius: small ? 7 : 9).strokeBorder(edge))
             .contentShape(Rectangle())
-            .tinted(pressed: configuration.isPressed, corner: 9)
+            .tinted(pressed: configuration.isPressed, corner: small ? 7 : 9)
     }
 }
 
