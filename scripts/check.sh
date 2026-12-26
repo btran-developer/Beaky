@@ -14,7 +14,8 @@ never() {
 }
 none='-'
 
-never "Beaky has no network. No account, no server, no cloud." \
+# The planned weekly update check is the one exception agreed. Allow its file here when it is written, and nothing wider.
+never "Beaky does not use the internet." \
   'URLSession|URLRequest|NWConnection|NWPathMonitor|import (Network|WebKit|CloudKit|MultipeerConnectivity)|WKWebView|NSUbiquitous|CFStream|AsyncImage' "$none" Sources
 never "Only the self test opens a socket, to prove that macOS refuses it." '[^a-zA-Z.]socket\(' 'SelfTest' Sources
 never "BeakyCore holds the rules and must run anywhere, so nothing from macOS goes in." \

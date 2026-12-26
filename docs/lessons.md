@@ -46,7 +46,8 @@ Caught by: `GroundingTests`. `--reshapetest` shows real answers.
 
 **A Mac without Xcode can't run `swift test`.** Apple's Command Line Tools have no XCTest. That is why the flows are part of the app and not a test target.
 
-**The Command Line Tools need help to build.** Their default build engine fails even on an empty package, and the 27 SDK lacks a SwiftUI plugin. `build.sh` uses the `native` engine with the 26 SDK.
+**The Command Line Tools need help to build.** Their default build engine fails even on an empty package, and the 27 SDK lacks a SwiftUI plugin. `build.sh` uses the `native` engine with the 26 SDK. Swift warns that `native` will be removed, so a later Swift will need another way.
+Caught by: nothing until then. The build will fail.
 
 **A test or drawing used your real settings.** `--picture` ran with them, so drawing a screen could change them. `Preferences.store` now gives every test switch an empty store.
 Caught by: `check.sh`, and the Test settings flow.
