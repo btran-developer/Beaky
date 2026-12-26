@@ -67,12 +67,12 @@ enum ManualPage: String, CaseIterable, Identifiable {
                        "To stop a habit, open Settings and click Stop."]
         case .forAI: ["Press \(keys), pick a copy and click For AI.", "Look for anything private that is still there. Type it in the box to hide it too.",
                       "Click Copy for AI, and paste it into the chatbot.", "Copy the answer within an hour. The real details go back in by themselves."]
-        case .tray: ["Open the menu with three dots, choose Share with a coding agent, and connect your agent once.", "Right-click a copy and choose Put on the agent tray.",
+        case .tray: ["Open the menu with three dots, choose Agent tray, and connect your agent once.", "Right-click a copy and choose Put on the agent tray.",
                      "Ask your agent to look at your Beaky tray.", "The tray closes after an hour, or when you close it."]
         case .pictures: ["Copy a picture, or open Beaky and drag one onto it.", "To find it later, search for words that are in the picture.",
                          "To send screenshots here, press Shift Command 5, click Options and choose Clipboard."]
-        case .order: ["Open the menu with three dots and choose Copy several, paste in order.", "Copy each thing, in order.", "Click in each field and press Control Command N."]
-        case .compare: ["Copy the first text, then the second.", "Open the menu with three dots and choose Compare the last two copies."]
+        case .order: ["Open the menu with three dots and choose Paste in order.", "Copy each thing, in order.", "Click in each field and press Control Command N."]
+        case .compare: ["Copy the first text, then the second.", "Open the menu with three dots and choose Spot the difference."]
         case .rework: ["Right-click a copy and choose Shorten or List the dates.", "Check the result before you use it. The AI can leave things out, and Beaky’s warning does not catch everything."]
         case .guards: ["Swapped: an IBAN, a UK account number or a crypto wallet address changed right after you copied it. Other kinds of account number are not checked.", "Risky command: a command you copied could harm your Mac.",
                        "Secret: a password or key. Beaky keeps it for a minute, never saves it, and forgets it once pasted."]
@@ -111,7 +111,7 @@ struct ManualView: View {
                                 .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading).padding(.horizontal, 9)
                                 .background(s.manualPage == p ? Color.picked : .clear, in: RoundedRectangle(cornerRadius: 7)).contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain).accessibilityAddTraits(s.manualPage == p ? .isSelected : [])
+                        .buttonStyle(BareButton(corner: 7)).accessibilityAddTraits(s.manualPage == p ? .isSelected : [])
                     }
                 }
                 .padding(10)

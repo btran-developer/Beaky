@@ -311,6 +311,19 @@ final class AskTests: XCTestCase {
     }
 }
 
+final class RestoreTests: XCTestCase {
+    func testPutsACopyBackInItsPlace() {
+        var h = History()
+        let t = Date()
+        for (i, w) in ["one", "two", "three"].enumerated() { h.add(Clip(kind: .text, text: w, copiedAt: t + Double(i))) }
+        let two = h.clips[1]
+        h.forget([two.id])
+        h.restore(two)
+        h.restore(two)
+        XCTAssertEqual(h.clips.map(\.text), ["three", "two", "one"])
+    }
+}
+
 final class HabitTests: XCTestCase {
     let r = Route(from: "Numbers", to: "Mail", kind: .text)
     func testOffersOnceSteady() {

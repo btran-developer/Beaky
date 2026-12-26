@@ -76,6 +76,12 @@ public struct History: Sendable {
 
     public mutating func forget(_ ids: Set<UUID>) { clips.removeAll { ids.contains($0.id) } }
 
+    /// Puts back a copy that was just forgotten, where it was in time.
+    public mutating func restore(_ clip: Clip) {
+        guard !clips.contains(where: { same($0, clip) }) else { return }
+        clips.insert(clip, at: clips.firstIndex { $0.copiedAt <= clip.copiedAt } ?? clips.endIndex)
+    }
+
     public func find(_ query: String, in filter: ClipFilter = .all) -> [Clip] {
         let words = query.lowercased().split(whereSeparator: \.isWhitespace)
         return clips.filter { c in

@@ -31,7 +31,7 @@ struct TrayScreen: View {
                         Image(systemName: c.kind.symbol).frame(width: 22)
                         Text(c.title).font(c.kind == .code ? .mono : .main).lineLimit(1)
                         Spacer(minLength: 0)
-                        Button("Remove") { s.takeOffTray(c.id) }.buttonStyle(.link).font(.small).foregroundStyle(Color.teal)
+                        Button("Remove") { s.takeOffTray(c.id) }.buttonStyle(WordButton())
                     }
                 }
                 if s.onTray.count > 6 { Text("and \(s.onTray.count - 6) more").font(.small).foregroundStyle(Color.soft) }
@@ -97,7 +97,7 @@ struct ReshapeScreen: View {
                         .frame(height: 220).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.rule))
                     if !stray.isEmpty { warn("Not in your copy", stray) }
                     if !leftOut.isEmpty { warn("Left out", leftOut) }
-                    Button("\(s.pasteWord) this") { s.paste(plain: result) }.big(.main)
+                    Button("\(s.pasteWord) this") { s.paste(plain: result) }.big(.main).keyboardShortcut(.defaultAction)
                 }
             } else {
                 HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Working on it, on this Mac").font(.main) }.frame(height: 120).frame(maxWidth: .infinity)

@@ -72,7 +72,7 @@ struct SetupScreen: View {
                 Button("Go on without saving") { s.afterHistory() }.big()
             }
         default:
-            Button("Keep my history") { s.openHistory() }.big(.main)
+            Button("Keep my history") { s.openHistory() }.big(.main).keyboardShortcut(.defaultAction)
         }
     }
 
@@ -93,7 +93,7 @@ struct SetupScreen: View {
             skip
         } else {
             words("Beaky presses Command V in the app you were using. macOS calls this Accessibility and asks you to switch it on. Beaky reopens once afterwards.")
-            Button("Allow pasting") { s.allowPasting() }.big(.main)
+            Button("Allow pasting") { s.allowPasting() }.big(.main).keyboardShortcut(.defaultAction)
             skip
         }
     }
@@ -108,18 +108,18 @@ struct SetupScreen: View {
         TextField("Beaky will paste here", text: $s.tryText).textFieldStyle(.roundedBorder).focused($trying)
         if s.tryLanded == true {
             words("Open Beaky any time with \(s.shortcut.words).")
-            Button("Start using Beaky") { s.finishSetup() }.big(.main)
+            Button("Start using Beaky") { s.finishSetup() }.big(.main).keyboardShortcut(.defaultAction)
         } else {
             HStack {
-                Button("Paste a test") { trying = true; s.tryPaste() }.big(.main)
+                Button("Paste a test") { trying = true; s.tryPaste() }.big(.main).keyboardShortcut(.defaultAction)
                 if s.tryLanded == false { Button("Reopen Beaky") { s.reopen() }.big() }
             }
-            if s.tryLanded == false { Button("Finish anyway") { s.finishSetup() }.buttonStyle(.link).font(.small).foregroundStyle(Color.teal) }
+            if s.tryLanded == false { Button("Finish anyway") { s.finishSetup() }.buttonStyle(WordButton()) }
         }
     }
 
     private var skip: some View {
-        Button("Skip, I will press Command V myself") { s.skipPasting() }.buttonStyle(.link).font(.small).foregroundStyle(Color.teal)
+        Button("Skip, I will press Command V myself") { s.skipPasting() }.buttonStyle(WordButton())
     }
 
     private func words(_ t: String) -> some View { Text(t).font(.main).fixedSize(horizontal: false, vertical: true) }
@@ -129,7 +129,7 @@ struct CleanScreen: View {
     @EnvironmentObject var s: AppState
     let clip: Clip, result: Cleaned
     var body: some View {
-        Head(title: "Clean paste", help: .clean, back: s.home)
+        Head(title: "Clean", help: .clean, back: s.home)
         FirstTime(page: .clean, text: "Clean takes off what sticks to a copy. Use it three times in a row between the same two apps, and Beaky offers to always do it.")
         Padded {
             Label2("As copied")
@@ -138,7 +138,7 @@ struct CleanScreen: View {
             Preview(text: Text(result.text.prefix(3_000)).font(.main), edge: .teal)
             Bullets(items: result.changes)
             HStack {
-                Button("\(s.pasteWord) it clean") { s.paste(plain: result.text, from: clip) }.big(.main)
+                Button("\(s.pasteWord) it clean") { s.paste(plain: result.text, from: clip) }.big(.main).keyboardShortcut(.defaultAction)
                 Button(s.canPaste ? "Paste as copied" : "Copy the original") { s.paste(clip, asCopied: true) }.big()
             }
         }
@@ -149,7 +149,7 @@ struct GatherScreen: View {
     @EnvironmentObject var s: AppState
     var body: some View {
         let g = s.gathering ?? Gathering()
-        Head(title: "Gathering", note: "\(g.next) of \(g.items.count) pasted", help: .order) { s.endGathering() }
+        Head(title: "Paste in order", note: "\(g.next) of \(g.items.count) pasted", help: .order) { s.endGathering() }
         if g.items.isEmpty {
             Padded { Text("Copy things in any app. Each one lands here, in order.").font(.main).foregroundStyle(Color.soft) }
         } else {
@@ -164,8 +164,8 @@ struct GatherScreen: View {
                             Spacer(minLength: 0)
                             Text(i < g.next ? "Pasted" : i == g.next ? "Next" : "").font(.label)
                                 .foregroundStyle(i == g.next ? Color.teal : .soft)
-                            Button { s.gathering?.remove(c.id) } label: { Image(systemName: "xmark").font(.system(size: 10)) }
-                                .buttonStyle(.plain).accessibilityLabel("Remove")
+                            Button { s.gathering?.remove(c.id) } label: { Image(systemName: "xmark").font(.system(size: 10)).frame(width: 24, height: 24) }
+                                .buttonStyle(BareButton()).help("Remove").accessibilityLabel("Remove")
                         }
                         .padding(.horizontal, 16).frame(minHeight: 44)
                         .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
@@ -175,7 +175,7 @@ struct GatherScreen: View {
             .frame(height: min(CGFloat(g.items.count) * 45, 260))
             Padded {
                 HStack {
-                    Button("\(s.pasteWord) next") { s.pasteNextGathered() }.big(.main).help("Control Command N").disabled(g.current == nil)
+                    Button("\(s.pasteWord) next") { s.pasteNextGathered() }.big(.main).keyboardShortcut(.defaultAction).help("Control Command N").disabled(g.current == nil)
                     Button("\(s.pasteWord) as a list") { s.paste(plain: g.asList) }.big()
                 }
                 Button("\(s.pasteWord) as a table row") { s.paste(plain: g.asRow) }.big()
@@ -194,7 +194,7 @@ struct CarefulScreen: View {
             Preview(text: Text(text.prefix(3_000)).font(.mono), edge: .warn)
             Text("What it does").font(.system(size: 14, weight: .semibold))
             Bullets(items: risk.reasons)
-            Button("Do not paste, clear it") { s.clearRisky(text) }.big(.ink)
+            Button("Do not paste, clear it") { s.clearRisky(text) }.big(.ink).keyboardShortcut(.defaultAction)
             HStack {
                 Button("\(s.pasteWord), don’t run") { s.paste(plain: PasteGuard.withoutRunning(text)) }.big()
                 Button("I trust this") { s.trust(text) }.big(.danger)
@@ -217,7 +217,7 @@ struct SwapScreen: View {
             Preview(text: Marked.text(c.second, .old, spaced: true).font(.mono), edge: .warn)
             Text(why).font(.main).fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button("Put mine back") { s.putMineBack(alarm) }.big(.main)
+                Button("Put mine back") { s.putMineBack(alarm) }.big(.main).keyboardShortcut(.defaultAction)
                 Button("Keep the new one") { s.keepNew(alarm) }.big(.danger)
             }
         }
@@ -264,7 +264,7 @@ struct CompareScreen: View {
             Label2("Second copy" + (b.source.map { ", from \($0)" } ?? ""))
             Preview(text: Marked.text(c.second, .new).font(.main), tall: 170)
             HStack {
-                Button("\(s.pasteWord) the changes") { s.paste(plain: c.summary.joined(separator: "\n")) }.big(.main).disabled(c.changeCount == 0)
+                Button("\(s.pasteWord) the changes") { s.paste(plain: c.summary.joined(separator: "\n")) }.big(.main).keyboardShortcut(.defaultAction).disabled(c.changeCount == 0)
                 Button("Swap sides") { s.screen = .compare(Comparison(b.text, a.text), b, a) }.big()
             }
         }
@@ -278,7 +278,7 @@ struct StandInScreen: View {
     @State private var extra = ""
     var body: some View {
         let n = s.aiTable.swaps.count
-        Head(title: "Copy for a chatbot", note: n == 1 ? "1 detail swapped" : "\(n) details swapped", help: .forAI, back: s.home)
+        Head(title: "For AI", note: n == 1 ? "1 detail swapped" : "\(n) details swapped", help: .forAI, back: s.home)
         FirstTime(page: .forAI, text: "Paste this into a chatbot such as ChatGPT. When you copy its answer, Beaky puts the real details back.")
         Padded {
             Label2("What the AI sees. Yellow words are stand-ins, so anything private in plain text was missed.")
@@ -292,7 +292,7 @@ struct StandInScreen: View {
                                     .background(Color.gold, in: RoundedRectangle(cornerRadius: 5))
                                 Text(w.original).font(.main).lineLimit(1)
                                 Spacer(minLength: 0)
-                                Button("Leave in") { s.leaveAlone.insert(w.original); s.redoStandIns(clip) }.buttonStyle(.link).font(.small).foregroundStyle(Color.teal)
+                                Button("Leave in") { s.leaveAlone.insert(w.original); s.redoStandIns(clip) }.buttonStyle(WordButton())
                             }
                         }
                     }
@@ -302,9 +302,11 @@ struct StandInScreen: View {
             Label2("Did I miss something private, such as a company or project name?")
             HStack {
                 TextField("Type a word to hide too", text: $extra).textFieldStyle(.roundedBorder).onSubmit(add)
-                Button("Hide this too", action: add).disabled(extra.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button("Hide this too", action: add).little().disabled(extra.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             Button("Copy for AI") { s.copyForAI() }.big(.main)
+                // While a word is typed, Return hides that word instead.
+                .keyboardShortcut(extra.isEmpty ? .defaultAction : nil)
         }
         Foot("The list of who is who never leaves this Mac. When you copy the AI's answer, the real details go back in by themselves.")
     }
@@ -332,7 +334,7 @@ struct TidyScreen: View {
     @EnvironmentObject var s: AppState
     var body: some View {
         let keep = s.tidyRows.filter(\.keep).count
-        Head(title: "Evening tidy", note: "\(s.tidyRows.count) today", help: .nest, back: s.home)
+        Head(title: "Tidy today", note: "\(s.tidyRows.count) today", help: .nest, back: s.home)
         if !s.tidyRows.isEmpty {
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -353,7 +355,7 @@ struct TidyScreen: View {
                             .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
                             .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(BareButton(corner: 0))
                     }
                 }
             }
@@ -385,7 +387,7 @@ struct SettingsScreen: View {
                 Picker($0, selection: $s.openAt) { ForEach(OpenAt.allCases, id: \.self) { Text($0.words) } }.fixedSize()
             }
             row("Quiet: hide Beaky and its lines") { Toggle($0, isOn: $s.quiet) }
-            row("Offer an evening tidy after 6 PM") { Toggle($0, isOn: $s.eveningTidy) }
+            row("Offer to tidy the day after 6 PM") { Toggle($0, isOn: $s.eveningTidy) }
             row("Open Beaky when you log in") { Toggle($0, isOn: Binding(get: { s.opensAtLogin }, set: { s.opensAtLogin = $0 })) }
             row("Forget copies after") {
                 Picker($0, selection: $s.keepDays) {
@@ -396,8 +398,8 @@ struct SettingsScreen: View {
             Divider()
             HStack {
                 Text("Pasting for you"); Spacer()
-                if s.canPaste { Text("Allowed").foregroundStyle(Color.teal) } else if s.needsReopen || s.sentToSettings { Button("Reopen Beaky") { s.reopen() } }
-                else { Button("Allow…") { s.allowPasting() } }
+                if s.canPaste { Text("Allowed").foregroundStyle(Color.teal) } else if s.needsReopen || s.sentToSettings { Button("Reopen Beaky") { s.reopen() }.little() }
+                else { Button("Allow…") { s.allowPasting() }.little() }
             }
             HStack {
                 Text("Saved history"); Spacer()
@@ -406,11 +408,11 @@ struct SettingsScreen: View {
                 case .opening: Text("Waiting for the Keychain").foregroundStyle(Color.soft)
                 default:
                     Text("Off, no Keychain access").foregroundStyle(Color.warn)
-                    Button("Allow…") { s.openHistory() }
+                    Button("Allow…") { s.openHistory() }.little()
                 }
             }
             if s.habits.kept.isEmpty {
-                HStack { Text("Habits, none yet"); Spacer(); Button("How to start one") { s.openManual(.habits) } }
+                HStack { Text("Habits, none yet"); Spacer(); Button("How to start one") { s.openManual(.habits) }.little() }
             }
             if s.habits.kept.count > 3 { ScrollView { kept }.frame(height: 120) } else { kept }
             HStack { Text("Internet"); Spacer(); Text("Blocked by macOS").foregroundStyle(Color.teal) }
@@ -432,12 +434,12 @@ struct SettingsScreen: View {
             HStack {
                 Text(h.words).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Button("Stop") { s.forgetHabit(h) }
+                Button("Stop") { s.forgetHabit(h) }.little()
             }
         }
     }
     /// The label on the left and its control at the right edge, like the rows below.
     private func row(_ t: String, @ViewBuilder _ control: (String) -> some View) -> some View {
-        HStack { Text(t).accessibilityHidden(true); Spacer(); control(t).labelsHidden() }
+        HStack { Text(t).accessibilityHidden(true); Spacer(); control(t).labelsHidden().hand() }
     }
 }

@@ -8,7 +8,7 @@ extension Color {
     }
     static let ink = Color(hex: 0x12161B), teal = Color(hex: 0x0B6B7E), gold = Color(hex: 0xF2B92B), warn = Color(hex: 0xA93A1B)
     static let soft = Color(hex: 0x55626B), rule = Color(hex: 0xD8E0E3), pale = Color(hex: 0xEEF3F4), sky = Color(hex: 0xD5E4EE)
-    static let picked = Color(hex: 0xDCEBEE), pebble = Color(hex: 0x9DB4C0)
+    static let edge = Color(hex: 0x70858E), picked = Color(hex: 0xDCEBEE), pebble = Color(hex: 0x9DB4C0)
     static let old = Color(hex: 0xFBE0D6), new = Color(hex: 0xCDE7EC)
 }
 
@@ -42,30 +42,33 @@ enum Art {
 struct BigButton: ButtonStyle {
     enum Kind { case main, quiet, danger, ink, hint }
     var kind = Kind.quiet
-    var fill = true
+    var fill = true, small = false
 
     func makeBody(configuration: Configuration) -> some View {
         let (back, front, edge): (Color, Color, Color) = switch kind {
         case .main: (.teal, .white, .teal)
-        case .quiet: (.white, .ink, Color(hex: 0x9FB0B7))
+        case .quiet: (.white, .ink, .edge)
         case .danger: (.white, .warn, .warn)
         case .ink: (.ink, .white, .ink)
         case .hint: (.white, .teal, .teal)
         }
         configuration.label
-            .font(.system(size: 13.5, weight: .semibold))
+            .font(.system(size: small ? 12.5 : 13.5, weight: .semibold))
             // Buttons in a row share the space by what their words need, so none is cut off.
             .lineLimit(1).fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, fill ? 8 : 12).frame(maxWidth: fill ? .infinity : nil, minHeight: 36)
+            .padding(.horizontal, fill ? 8 : 12).frame(maxWidth: fill ? .infinity : nil, minHeight: small ? 26 : 36)
             .foregroundStyle(front)
-            .background(back.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 9))
+            .background(back, in: RoundedRectangle(cornerRadius: 9))
             .overlay(RoundedRectangle(cornerRadius: 9).stroke(edge))
             .contentShape(Rectangle())
+            .tinted(pressed: configuration.isPressed, corner: 9)
     }
 }
 
 extension View {
     func big(_ kind: BigButton.Kind = .quiet, fill: Bool = true) -> some View { buttonStyle(BigButton(kind: kind, fill: fill)) }
+    /// For a button at the end of a row, such as in Settings.
+    func little() -> some View { buttonStyle(BigButton(fill: false, small: true)) }
 }
 
 struct Box<Content: View>: View {
@@ -87,7 +90,7 @@ struct Head: View {
         HStack(spacing: 8) {
             if let back {
                 Button(action: back) { Image(systemName: "chevron.left").font(.system(size: 13, weight: .bold)).frame(width: 24, height: 24).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).accessibilityLabel("Back")
+                    .buttonStyle(BareButton()).help("Back").accessibilityLabel("Back")
             }
             // The title stays whole on one line. A long note is cut instead.
             Text(title).font(.heading).lineLimit(1).layoutPriority(1)
@@ -95,7 +98,7 @@ struct Head: View {
             Text(note).font(.small).foregroundStyle(Color.soft).lineLimit(1)
             if let help {
                 Button { s.openManual(help) } label: { Image(systemName: "questionmark.circle").font(.system(size: 15)).foregroundStyle(Color.soft).frame(width: 24, height: 24).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).help("How this works").accessibilityLabel("How this works")
+                    .buttonStyle(BareButton()).help("How this works").accessibilityLabel("How this works")
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 13)

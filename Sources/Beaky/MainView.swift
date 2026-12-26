@@ -66,18 +66,18 @@ struct ListScreen: View {
                 TextField("Search, or describe a copy", text: $s.query)
                     .textFieldStyle(.plain).font(.system(size: 15)).focused($searching)
                     .padding(.horizontal, 12).frame(height: 38)
-                    .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(hex: 0x8FA2AA)))
+                    .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.edge))
                 Menu {
-                    Button("Compare the last two copies") { s.compareLastTwo() }
-                    Button("Copy several, paste in order") { s.startGathering() }
+                    Button("Spot the difference") { s.compareLastTwo() }
+                    Button("Paste in order") { s.startGathering() }
                     Button("Tidy today") { s.openTidy() }
-                    Button("Share with a coding agent") { s.screen = .tray }
+                    Button("Agent tray") { s.screen = .tray }
                     Divider()
                     Button(s.paused ? "Resume" : "Pause remembering") { s.paused.toggle() }
                     Button("Settings") { s.screen = .settings }
                     Button("Manual") { s.openManual(.start) }
                 } label: { Image(systemName: "ellipsis.circle").font(.system(size: 18)) }
-                    .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 28).accessibilityLabel("More")
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 28, height: 28).hand().help("More").accessibilityLabel("More")
             }
             .padding(.horizontal, 16).padding(.top, 14)
 
@@ -89,7 +89,7 @@ struct ListScreen: View {
                             .background(s.filter == f ? Color.ink : .pale, in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(s.filter == f ? Color.white : .ink).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).accessibilityAddTraits(s.filter == f ? .isSelected : [])
+                    .buttonStyle(BareButton(corner: 8)).accessibilityAddTraits(s.filter == f ? .isSelected : [])
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
@@ -99,8 +99,8 @@ struct ListScreen: View {
                 HStack(spacing: 8) {
                     Text("Always clean copies from \(h.route.from) when pasting into \(h.route.to)?").font(.small).lineLimit(2)
                     Spacer(minLength: 0)
-                    Button("Yes") { s.answerHabit(true) }.buttonStyle(.plain).font(.label).foregroundStyle(Color.teal)
-                    Button("No") { s.answerHabit(false) }.buttonStyle(.plain).font(.label)
+                    Button("Yes") { s.answerHabit(true) }.buttonStyle(WordButton())
+                    Button("No") { s.answerHabit(false) }.buttonStyle(WordButton(color: .ink))
                 }
                 .padding(.horizontal, 16).padding(.vertical, 8).background(Color.gold.opacity(0.18))
             }
@@ -115,9 +115,9 @@ struct ListScreen: View {
                     Text(tip == .compare ? "Your last two copies look alike." : "Filling something in? Paste these 3 in order.").font(.small)
                     Spacer(minLength: 0)
                     Button(tip == .compare ? "Spot the difference" : "Pick them") { s.useTip() }
-                        .buttonStyle(.plain).font(.label).foregroundStyle(Color.teal)
-                    Button { s.dismissTip() } label: { Image(systemName: "xmark").font(.system(size: 10)) }
-                        .buttonStyle(.plain).accessibilityLabel("Not now")
+                        .buttonStyle(WordButton())
+                    Button { s.dismissTip() } label: { Image(systemName: "xmark").font(.system(size: 10)).frame(width: 24, height: 24) }
+                        .buttonStyle(BareButton()).help("Not now").accessibilityLabel("Not now")
                 }
                 .padding(.horizontal, 16).padding(.vertical, 8).background(Color.gold.opacity(0.18))
             }
@@ -174,7 +174,7 @@ struct ListScreen: View {
                             default: keyed("Clean", "⇧↩")
                             }
                         }
-                        .big(fits == .cleanLink || fits == .fixLines ? .hint : .quiet).help("Without odd fonts, tracking codes or broken lines")
+                        .big(fits == .cleanLink || fits == .fixLines ? .hint : .quiet).disabled(current?.kind == .image).help("Without odd fonts, tracking codes or broken lines")
                         Button("For AI") { s.openStandIns() }.big(fits == .forAI ? .hint : .quiet).disabled(current?.kind == .image).help("Hide private details before you paste into a chatbot")
                         Button { s.togglePin() } label: { keyed(current?.pinned == true ? "Unpin" : "Pin", "⌘P") }.big().help("Pinned copies stay until you unpin them")
                     }
@@ -241,6 +241,7 @@ struct ClipRow: View {
     let clip: Clip
     let picked: Bool
     var number: Int?
+    @State private var over = false
 
     var body: some View {
         HStack(spacing: 11) {
@@ -264,7 +265,8 @@ struct ClipRow: View {
             }
         }
         .padding(.horizontal, 16).frame(minHeight: 54)
-        .background(picked || s.picks.contains(clip.id) ? Color.picked : .white)
+        .background(picked || s.picks.contains(clip.id) ? Color.picked : over ? .pale : .white)
+        .background(HoverSensor { over = $0 })
         .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
         .contentShape(Rectangle())
         .gesture(TapGesture(count: 2).onEnded { s.paste(clip) })
@@ -288,6 +290,7 @@ struct ClipRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { s.selected = clip.id }
+        .help(s.canPaste ? "Double-click to paste, right-click for more" : "Double-click to copy, right-click for more")
     }
 
     private var meta: String {
@@ -313,10 +316,10 @@ struct GatherPill: View {
         HStack(spacing: 12) {
             Text(words(g)).lineLimit(1)
             if g.current != nil {
-                Button("\(s.pasteWord) next") { s.pasteNextGathered() }.buttonStyle(.plain).foregroundStyle(Color.gold)
+                Button("\(s.pasteWord) next") { s.pasteNextGathered() }.buttonStyle(WordButton(color: .gold))
             }
-            Button("Open", action: open).buttonStyle(.plain)
-            Button("Done") { s.endGathering() }.buttonStyle(.plain)
+            Button("Open", action: open).buttonStyle(WordButton(color: .white))
+            Button("Done") { s.endGathering() }.buttonStyle(WordButton(color: .white))
         }
         .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
         .padding(.horizontal, 14).padding(.vertical, 8).background(Color.ink, in: Capsule())
@@ -339,7 +342,7 @@ struct PointerNote: View {
         HStack(spacing: 10) {
             Text(text).font(.system(size: 13, weight: .semibold)).lineLimit(2).frame(maxWidth: 320, alignment: .leading)
             if let undo {
-                Button(button, action: undo).buttonStyle(.plain).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.gold)
+                Button(button, action: undo).buttonStyle(WordButton(color: .gold, font: .system(size: 13, weight: .bold)))
             }
         }
         .foregroundStyle(.white).padding(.horizontal, 12).padding(.vertical, 7).background(Color.ink, in: Capsule())

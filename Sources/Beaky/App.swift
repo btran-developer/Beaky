@@ -427,6 +427,7 @@ enum Main {
         if CommandLine.arguments.contains("--selftest") { SelfTest.run() }
         if CommandLine.arguments.contains("--reshapetest") { SelfTest.reshape() }
         if CommandLine.arguments.contains("--traytest") { SelfTest.tray() }
+        if CommandLine.arguments.contains("--hovertest") { HoverTest.run() }
         if CommandLine.arguments.contains("--dropsource") { DropTest.source() }
         if CommandLine.arguments.contains("--droptest") { DropTest.run() }
         if let i = CommandLine.arguments.firstIndex(of: "--picture") { Pictures.run(CommandLine.arguments.dropFirst(i + 1).first ?? "") }

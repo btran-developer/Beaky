@@ -558,9 +558,18 @@ final class AppState: ObservableObject {
 
     func forget(_ clip: Clip) {
         if clip.kind == .secret, let s = secretOnBoard, s.id == clip.id { clipboard.clear(ifStill: s.change); secretOnBoard = nil }
+        let picture = clip.imageFile.flatMap(vault.picture)
         history.forget([clip.id])
         say(.perched, "Forgotten.")
         changed()
+        guard clip.kind != .secret else { return }
+        showUndo?("Forgotten.") { [weak self] in
+            // The picture's file goes with the copy, so it is written again.
+            guard let self, clip.imageFile == nil || picture.flatMap(vault.savePicture) != nil else { return }
+            history.restore(clip)
+            changed()
+            say(.perched, "Back where it was.")
+        }
     }
 
     func notSecret(_ clip: Clip) {

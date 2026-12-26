@@ -1,0 +1,41 @@
+import XCTest
+
+/// Rules for the screens that can be checked by reading their source, so they hold for every new one.
+final class InterfaceRulesTests: XCTestCase {
+    private let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Sources/Beaky")
+
+    private func sources() throws -> [(name: String, text: String)] {
+        try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "swift" }
+            .map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8)) }
+    }
+
+    /// The plain and link styles show neither the pointing hand nor a hover look. Use big(), little(), WordButton or BareButton.
+    func testEveryButtonReactsToThePointer() throws {
+        for file in try sources() {
+            for style in [".buttonStyle(.plain)", ".buttonStyle(.link)", ".buttonStyle(.borderless)"] {
+                XCTAssertFalse(file.text.contains(style), "\(file.name) uses \(style)")
+            }
+        }
+    }
+
+    /// Words need 4.5 to 1 against what is behind them, and the edge of a control 3 to 1.
+    func testColorsAreEasyToRead() throws {
+        let style = try XCTUnwrap(sources().first { $0.name == "Style.swift" }).text
+        func color(_ name: String) throws -> Double {
+            let r = try XCTUnwrap(style.range(of: "\(name) = Color(hex: 0x"), name)
+            let hex = try XCTUnwrap(UInt32(style[r.upperBound...].prefix(6), radix: 16))
+            let parts = [16, 8, 0].map { shift -> Double in
+                let c = Double(hex >> UInt32(shift) & 255) / 255
+                return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+        }
+        func ratio(_ a: Double, _ b: Double) -> Double { (max(a, b) + 0.05) / (min(a, b) + 0.05) }
+        for back in ["pale", "picked", "sky"] {
+            for words in ["ink", "soft", "teal"] { XCTAssertGreaterThanOrEqual(ratio(try color(words), try color(back)), 4.5, "\(words) on \(back)") }
+        }
+        for words in ["ink", "soft", "teal", "warn"] { XCTAssertGreaterThanOrEqual(ratio(try color(words), 1), 4.5, "\(words) on white") }
+        XCTAssertGreaterThanOrEqual(ratio(try color("gold"), try color("ink")), 4.5)
+        for back in [1, try color("pale")] { XCTAssertGreaterThanOrEqual(ratio(try color("edge"), back), 3) }
+    }
+}
