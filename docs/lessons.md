@@ -28,6 +28,14 @@ Caught by: nothing. Look at the icon at 16 pixels.
 It has no view to appear. Use a `VStack`.
 Caught by: nothing.
 
+**A tracking area can cover the whole window.**
+Since macOS 14 an `NSView` doesn't clip by default, so an area with `.inVisibleRect` can reach far past its view. Set `clipsToBounds = true`.
+Caught by: `--hovertest`.
+
+**The pointing hand doesn't show over the manual, the paste bar or notes.**
+macOS only shows Beaky's cursor over a window that has the keyboard, and those never take it. They can only show the hover tint.
+Caught by: nothing.
+
 **The AI built into macOS drops facts and mixes up columns.**
 Its text reads well and is wrong. `Grounding` lists what was left out. "Make a table" was removed because no check made it safe.
 Caught by: `GroundingTests`. `--reshapetest` shows real answers.
