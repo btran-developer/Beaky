@@ -104,7 +104,7 @@ enum Pictures {
 
         let host = NSHostingView(rootView: view)
         host.appearance = NSAppearance(named: .aqua)
-        let window = NSWindow(contentRect: .init(origin: .zero, size: host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
+        let window = SharpWindow(contentRect: .init(origin: .zero, size: host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
         window.contentView = host
         for _ in 0..<5 { RunLoop.main.run(until: Date() + 0.1) }
         host.setFrameSize(host.fittingSize)
@@ -118,6 +118,11 @@ enum Pictures {
         FileHandle.standardOutput.write(rep.representation(using: .png, properties: [:]) ?? Data())
         exit(0)
     }
+}
+
+/// Says it is on a Retina display, so text and icons are drawn at double size whatever display the Mac has.
+private final class SharpWindow: NSWindow {
+    override var backingScaleFactor: CGFloat { 2 }
 }
 
 /// Stands in for the updater, so Settings can be drawn the way a released Beaky shows it.
