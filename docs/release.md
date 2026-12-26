@@ -10,10 +10,10 @@ People get Beaky as a free download from GitHub, and it updates itself from ther
 
 ## Once, before the first release
 
-1. Make the public repository for downloads. Use `docs/download-page.md` as its README.
+1. The downloads and the install page are in [beaky-downloads](https://github.com/btran-developer/beaky-downloads). It has to be public before anyone can download or update.
 2. Run `scripts/release.sh --make-key` and put the public key in `scripts/release.conf`, with the repository's name.
 3. Back up two things from this Mac's Keychain. Losing either can't be repaired for people who already have Beaky.
-   - The private key for updates: `.build/artifacts/sparkle/Sparkle/bin/generate_keys -x <file>`. Without it, no copy can be updated again.
+   - The private key for updates: `.build/artifacts/sparkle/Sparkle/bin/generate_keys --account beaky -x <file>`. Without it, no copy can be updated again.
    - The certificate "Beaky Local Signing", exported from Keychain Access with its private key. With another one, everyone has to allow pasting again.
 
    Keep both out of the repository.
