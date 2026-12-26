@@ -286,6 +286,9 @@ struct ClipRow: View {
                     ForEach(Reshape.allCases, id: \.self) { how in Button(how.rawValue) { s.reshape(clip, how) } }
                 }
             }
+            Divider()
+            if clip.kind != .secret, clip.kind != .image { Button("This is a secret") { s.thisIsASecret(clip) } }
+            if let app = clip.source, !s.ignored.ignores(name: app) { Button("Never keep copies from \(app)") { s.ignore(app) } }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)

@@ -26,6 +26,8 @@ public struct History: Sendable {
             c.pasteCount = old.pasteCount
             c.rtf = clip.rtf ?? old.rtf
             c.notSecret = old.notSecret
+            // You called it a secret, so copying it again doesn't make it an ordinary copy.
+            if old.kind == .secret, c.kind != .secret { (c.kind, c.secretLabel) = (.secret, old.secretLabel) }
             if old.notSecret == true { (c.kind, c.secretLabel) = (old.kind, nil) }
         }
         clips.insert(c, at: 0)
@@ -70,6 +72,15 @@ public struct History: Sendable {
         clips[i].kind = Classifier.kind(of: clips[i].text)
         clips[i].secretLabel = nil
         clips[i].notSecret = true
+    }
+
+    /// You said this is a secret. It gets the same minute as one that Beaky recognized. Nil for a picture or a secret.
+    public mutating func markSecret(_ id: UUID, now: Date = Date()) -> Clip? {
+        guard let i = clips.firstIndex(where: { $0.id == id }), clips[i].kind != .secret, clips[i].kind != .image else { return nil }
+        var c = clips.remove(at: i)
+        (c.kind, c.secretLabel, c.notSecret, c.pinned, c.copiedAt) = (.secret, "secret", nil, false, now)
+        clips.insert(c, at: 0)
+        return c
     }
 
     public mutating func setWords(_ id: UUID, _ text: String) {

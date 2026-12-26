@@ -412,6 +412,18 @@ struct SettingsScreen: View {
                 }
                 .fixedSize()
             }
+            row("Only Beaky can paste secrets") { Toggle($0, isOn: $s.strict) }
+            Text("Takes a secret off the clipboard right after you copy it. Command V alone won’t paste it.")
+                .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Text("Never keep copies from"); Spacer()
+                Menu("Add an app") {
+                    ForEach(s.appsToIgnore) { a in Button(a.name) { s.ignore(a) } }
+                    Text("Not listed? Open the app first.")
+                }
+                .fixedSize().hand()
+            }
+            if s.ignored.apps.count > 3 { ScrollView { leftAlone }.frame(height: 90) } else { leftAlone }
             Divider()
             HStack {
                 Text("Pasting for you"); Spacer()
@@ -455,6 +467,15 @@ struct SettingsScreen: View {
             HStack { Text("Version \(version)"); Spacer(); Button("Check now") { u.checkNow() }.little() }
         } else {
             HStack { Text("Version"); Spacer(); Text(version).foregroundStyle(Color.soft) }
+        }
+    }
+    private var leftAlone: some View {
+        ForEach(s.ignored.apps) { a in
+            HStack {
+                Text(a.name).lineLimit(1)
+                Spacer()
+                Button("Remove") { s.stopIgnoring(a) }.little().accessibilityLabel("Remove \(a.name)")
+            }
         }
     }
     private var kept: some View {

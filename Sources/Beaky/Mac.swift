@@ -14,6 +14,11 @@ struct Mac {
         guard let app = NSWorkspace.shared.frontmostApplication, app != .current else { return nil }
         return (app.localizedName, app.bundleIdentifier)
     }
+    /// Apps with a window or a Dock icon, without Beaky.
+    var openApps: () -> [IgnoredApp] = {
+        NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && $0 != .current }
+            .compactMap { app in app.localizedName.map { IgnoredApp(name: $0, bundle: app.bundleIdentifier) } }
+    }
     var inputCount: () -> UInt64 = { Clipboard.inputCount() }
 
     /// Seconds since the last key press or click. It needs no permission.

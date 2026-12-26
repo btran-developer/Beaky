@@ -54,6 +54,10 @@ enum Pictures {
             s.screen = .compare(Comparison(a.text, b.text), a, b); s.say(.curious, "2 changes.")
         case "tidy": s.openTidy()
         case "settings": s.screen = .settings
+        case "settingsapps":
+            s.strict = true
+            s.ignored = IgnoredApps(["Banking", "Passwords"].map { IgnoredApp(name: $0, bundle: nil) })
+            s.screen = .settings
         case "allow": s.canPaste = false
         case "tray", "trayback":
             s.trayClips = [items[2].id, items[3].id, items[6].id]

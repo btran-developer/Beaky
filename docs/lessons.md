@@ -95,6 +95,14 @@ Caught by: nothing.
 
 ## Behavior
 
+**A secret was safe in Beaky and plain on the clipboard.**
+Every app can read the Mac's own clipboard, whatever Beaky does with its copy. Beaky marks a secret private there, or takes it off in strict mode. Anything that writes the clipboard while a secret is on it, such as a test paste, must put it back guarded, or it is never wiped.
+Caught by: the Secrets on the clipboard, Strict mode and Quitting flows. Nothing stops an app that reads the clipboard in the quarter second before Beaky looks.
+
+**Marking a copy meant writing it again.**
+macOS can only limit a copy to this Mac when it is written, so Beaky writes back everything that was there, in the same order. Pictures of it are left out, since fetching them can be slow.
+Caught by: the Secrets on the clipboard flow, for styled text.
+
 **A rule must cover every way out.**
 Pasting one risky command asked first, but pasting it with others or from a stack did not. All of them now go through `asksFirst`.
 Caught by: the Risky command flow.

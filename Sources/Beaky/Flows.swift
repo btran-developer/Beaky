@@ -12,7 +12,7 @@ enum Flows {
     static func run() -> Never {
         let all: [(String, () -> Void)] = [
             ("Copy and paste", copyAndPaste), ("Secrets", secrets), ("Secrets without permission", secretsByHand),
-            ("Not a secret", notASecret), ("Swapped account", swapped), ("Risky command", risky), ("For AI and back", forAI),
+            ("Not a secret", notASecret), ("Secrets on the clipboard", guarded), ("Strict mode", strict), ("This is a secret", thisIsASecret), ("Quitting", quitting), ("Apps left alone", leftAlone), ("Swapped account", swapped), ("Risky command", risky), ("For AI and back", forAI),
             ("Habits", habits), ("Stack", stack), ("Setup", setup), ("Setup on a new Mac", newMac), ("Setup on macOS 27.3", newList), ("Opened from the download", misplaced), ("Restarting to update", updating), ("Allowed later", allowedLater), ("Test paste", testPaste),
             ("Agent tray", agentTray), ("Pause and forget", pauseAndForget), ("Locked history", lockedHistory),
             ("Kept between launches", relaunch), ("Evening tidy", eveningTidy), ("Test settings", testSettings),
@@ -98,6 +98,108 @@ enum Flows {
         w.copy(key, from: "Terminal")
         s.everySecond(at: Date() + 61)
         check("What you said is not a secret stays, also when copied again", s.history.clips.map(\.text) == [key] && w.onBoard == key)
+    }
+
+    private static let marks = ["org.nspasteboard.ConcealedType", "org.nspasteboard.TransientType"]
+
+    private static func guarded() {
+        let w = World(), s = w.launch()
+        w.copy(key, rtf: Data("{\\rtf1 styled}".utf8), from: "Terminal")
+        check("A key is marked private, so other clipboard apps can skip it", Set(marks).isSubset(of: w.types), "\(w.types)")
+        check("Command V still pastes it, with its style", w.onBoard == key && w.board.data(forType: .rtf) == Data("{\\rtf1 styled}".utf8))
+        check("Beaky's own mark does not hide the key from you", { s.clipboard.look(); return s.history.clips.map(\.kind) == [.secret] }())
+        s.tryPaste(); w.runLater()
+        check("A test paste puts it back guarded", w.onBoard == key && Set(marks).isSubset(of: w.types))
+        s.everySecond(at: Date() + 61)
+        check("And it is still wiped after its minute", w.onBoard == nil)
+        w.copy(key, from: "Terminal")
+        s.notSecret(s.history.clips[0])
+        check("Not a secret takes the mark off", w.onBoard == key && Set(marks).isDisjoint(with: w.types), "\(w.types)")
+        w.copy("lunch at noon", from: "Mail")
+        check("An ordinary copy is not marked", Set(marks).isDisjoint(with: w.types))
+    }
+
+    private static func strict() {
+        let w = World(), s = w.launch()
+        check("Strict mode is off until you ask for it", !s.strict)
+        s.strict = true
+        w.copy(key, from: "Terminal")
+        check("A key comes off the clipboard at once, and Beaky says how to paste it", w.onBoard == nil && w.toasts.last?.contains(s.shortcut.words) == true, "\(w.toasts)")
+        s.paste()
+        check("Beaky can still paste it, once", w.pasted == [key] && w.onBoard == nil && s.history.clips.isEmpty)
+        w.copy(key, from: "Terminal")
+        s.notSecret(s.history.clips[0])
+        check("Not a secret puts it back", w.onBoard == key)
+        s.forget(s.history.clips[0])
+        w.copy(key, from: "Terminal")
+        w.copy("lunch at noon", from: "Mail")
+        check("An ordinary copy stays on the clipboard", w.onBoard == "lunch at noon")
+        s.notSecret(s.history.clips.first { $0.kind == .secret } ?? s.history.clips[0])
+        check("Not a secret leaves a newer copy alone", w.onBoard == "lunch at noon")
+
+        // Built from the stand-ins, so the answer holds a key once the real details are back.
+        s.forgetEverything()
+        w.copy("Deploy with \(key) for Dana Okafor.", from: "Terminal")
+        s.notSecret(s.history.clips[0])
+        s.openStandIns(s.history.clips[0]); s.copyForAI()
+        let answer = "Use this: " + (w.onBoard ?? "")
+        w.copy(answer, from: "Claude")
+        check("A key put back into an AI's answer comes off too", w.onBoard == nil && s.history.clips.first?.kind == .secret, w.onBoard ?? "nothing")
+        w.undo?()
+        check("Undo keeps the stand-ins", w.onBoard == answer, w.onBoard ?? "nothing")
+    }
+
+    private static func thisIsASecret() {
+        let w = World(), s = w.launch()
+        s.historyOpened(with: w.key)
+        w.copy("Summer2024!", from: "Safari")
+        check("A short password looks like ordinary text", s.history.clips.first?.kind == .text)
+        s.saveNow(); s.togglePin(); s.putOnTray(s.history.clips[0])
+        s.thisIsASecret(s.history.clips[0])
+        check("Called a secret, it leaves the clipboard and the disk now", w.onBoard == nil && s.vault.load().isEmpty)
+        check("It leaves the nest and the tray too", !s.history.clips[0].pinned && s.onTray.isEmpty && s.trayClips.isEmpty)
+        check("It is hidden", s.history.clips[0].title == "Hidden secret")
+        w.copy("Summer2024!", from: "Safari")
+        check("Copied again, it is still a secret", s.history.clips.map(\.kind) == [.secret])
+        s.paste()
+        check("It pastes once", w.pasted == ["Summer2024!"] && s.history.clips.isEmpty && w.onBoard == nil)
+        w.copy("Summer2024!", from: "Safari")
+        w.copy("lunch at noon", from: "Mail")
+        s.thisIsASecret(s.history.clips[1])
+        check("Hiding an older copy leaves the clipboard alone", w.onBoard == "lunch at noon")
+        s.everySecond(at: Date() + 61)
+        check("It is gone after a minute", s.history.clips.map(\.text) == ["lunch at noon"])
+    }
+
+    private static func quitting() {
+        let w = World(), s = w.launch()
+        w.copy(key, from: "Terminal")
+        s.quitting()
+        check("Quitting wipes a secret that was waiting", w.onBoard == nil)
+        w.allowed = false
+        w.copy(key, from: "Terminal")
+        s.paste()
+        s.quitting()
+        check("Also one that waits for your own ⌘V", w.onBoard == nil)
+        w.copy("lunch at noon", from: "Mail")
+        s.quitting()
+        check("An ordinary copy stays", w.onBoard == "lunch at noon")
+    }
+
+    private static func leftAlone() {
+        let w = World(), s = w.launch()
+        w.open = [IgnoredApp(name: "Safari", bundle: "com.apple.Safari"), IgnoredApp(name: "Notes", bundle: "com.apple.Notes")]
+        w.copy("before", from: "Safari", id: "com.apple.Safari")
+        s.ignore("Safari")
+        w.copy("after", from: "Safari", id: "com.apple.Safari")
+        check("Copies from that app are not kept, and stay on the clipboard", s.history.clips.map(\.text) == ["before"] && w.onBoard == "after")
+        w.copy("a note", from: "Notes", id: "com.apple.Notes")
+        check("Other apps are not affected", s.history.clips.first?.text == "a note")
+        check("Settings offers only apps that are not on the list", s.appsToIgnore.map(\.name) == ["Notes"])
+        check("The list is there after reopening", w.launch().ignored.apps.map(\.name) == ["Safari"])
+        w.undo?()
+        w.copy("again", from: "Safari", id: "com.apple.Safari")
+        check("Undo keeps its copies again", s.history.clips.first?.text == "again")
     }
 
     private static func swapped() {
@@ -382,6 +484,7 @@ private final class World {
     let key = SymmetricKey(size: .bits256)
 
     var front: (name: String?, id: String?)? = ("Notes", "com.apple.Notes")
+    var open: [IgnoredApp] = []
     var inputs: UInt64 = 1
     var allowed: Bool, reopen = false, keyIsNew = false, misplaced = false
     var idle = 0.0, version = OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
@@ -411,6 +514,7 @@ private final class World {
         mac.frontApp = { [unowned self] in front }
         mac.inputCount = { [unowned self] in inputs }
         mac.idle = { [unowned self] in idle }
+        mac.openApps = { [unowned self] in open }
         mac.version = version
         mac.misplaced = { [unowned self] in misplaced }
         mac.keyIsNew = { [unowned self] in keyIsNew }
@@ -441,16 +545,18 @@ private final class World {
     private var look: () -> Void = {}
 
     var onBoard: String? { board.string(forType: .string) }
+    var types: Set<String> { Set((board.types ?? []).map(\.rawValue)) }
     var files: [String] { (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] }
 
     /// `byHand` is false when a program changes the clipboard and nobody touched a key.
-    func copy(_ text: String? = nil, png: Data? = nil, from app: String, id: String? = nil, mark: String? = nil, byHand: Bool = true) {
+    func copy(_ text: String? = nil, rtf: Data? = nil, png: Data? = nil, from app: String, id: String? = nil, mark: String? = nil, byHand: Bool = true) {
         let before = front
         front = (app, id)
         if byHand { inputs += 2 }
         board.clearContents()
         let item = NSPasteboardItem()
         if let text { item.setString(text, forType: .string) }
+        if let rtf { item.setData(rtf, forType: .rtf) }
         if let png { item.setData(png, forType: .png) }
         if let mark { item.setData(Data(), forType: .init(mark)) }
         board.writeObjects([item])

@@ -75,11 +75,14 @@ enum ManualPage: String, CaseIterable, Identifiable {
         case .compare: ["Copy the first text, then the second.", "Open the menu with three dots and choose Spot the difference."]
         case .rework: ["Right-click a copy and choose Shorten or List the dates.", "Check the result before you use it. The AI can leave things out, and Beaky’s warning does not catch everything."]
         case .guards: ["Swapped: an IBAN, a UK account number or a crypto wallet address changed right after you copied it. Other kinds of account number are not checked.", "Risky command: a command you copied could harm your Mac.",
-                       "Secret: a password or key. Beaky keeps it for a minute, never saves it, and forgets it once pasted."]
+                       "Secret: a password or key. Beaky keeps it for a minute, never saves it, and forgets it once pasted.",
+                       "Missed one? A short password can look like ordinary text. Right-click it and choose This is a secret. Beaky then takes it off the clipboard and hides it.",
+                       "Until a secret is pasted or its minute is up, Command V still pastes it and other apps could read it. To take secrets off the clipboard right away, open Settings and switch on Only Beaky can paste secrets."]
         case .nest: ["Pick a copy and press Command P to pin it.", "In Settings, choose how long to keep the rest. Beaky keeps up to 500 of them.", "To sort the day’s copies, open the menu with three dots and choose Tidy today."]
         case .privacy: ["Your history is encrypted. The key is in your Mac’s Keychain.",
                         "Once a week the helper asks GitHub for a new version. GitHub sees your internet address, as with any website, and nothing you copied. You can switch it off in Settings.", "Copies that password managers mark as private are never kept.",
-                        "To stop for a while, right-click Beaky in the menu bar and choose Pause remembering.", "While the agent tray is open, other apps on this Mac could read what is on it. A cloud agent sends what it reads to its own provider."]
+                        "To leave an app alone, right-click a copy from it and choose Never keep copies from it, or add it in Settings. Beaky then doesn’t guard those copies either.",
+                        "To stop for a while, right-click Beaky in the menu bar and choose Pause remembering. Secrets you copy meanwhile are not guarded.", "While the agent tray is open, other apps on this Mac could read what is on it. A cloud agent sends what it reads to its own provider."]
         }
     }
 
