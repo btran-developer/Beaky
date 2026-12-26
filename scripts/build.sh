@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/check.sh --rules
+scripts/test-copy.sh --check
 flags=(-c release)
 # Apple's Command Line Tools alone lack the SwiftUI macros the 27 SDK needs, and their default build engine can fail to start.
 if [[ "$(xcode-select -p)" == */CommandLineTools ]]; then
