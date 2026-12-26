@@ -5,6 +5,7 @@
 | `Sources/BeakyCore` | Every decision: what a copy is, whether to warn, what to paste, what to say | Foundation only |
 | `Sources/Beaky/AppState*.swift` | What Beaky knows now, and carrying the decisions out, one file per subject | BeakyCore, `Mac` |
 | `Sources/Beaky/Mac.swift` | The one door to macOS: clipboard, permission, key presses, Keychain, delays | Everything |
+| `Sources/Beaky/Updates.swift` | The one door to Sparkle, which updates Beaky | Sparkle |
 | Screens and `App.swift` | Drawing, windows and keys. They call `AppState` and decide nothing | AppState |
 | `Sources/BeakyTray` | The helper a coding agent talks to. It sees only the tray | BeakyCore |
 

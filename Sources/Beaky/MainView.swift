@@ -218,13 +218,13 @@ struct PasteSetup: View {
             } else {
                 Text(s.pasteWasAllowed ? "macOS forgot that Beaky may paste" : "Let Beaky paste for you").font(.label)
                 Text(s.sentToSettings
-                     ? "Switch on Beaky in the Accessibility list, then reopen Beaky here. If it is already on, remove it with the minus button and add it again."
+                     ? "In System Settings, add Beaky to \(s.pasteList.name) and allow it. If it is already there, remove it with the minus button first. Then reopen Beaky here."
                      : s.pasteWasAllowed
                      ? "This can happen after an update. In the list, select Beaky, click the minus button, then add it and switch it on again."
                      : "Beaky presses ⌘V in the app you were using. Until you allow it, Beaky copies and you press ⌘V yourself.")
                     .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
-                    Button(s.sentToSettings ? "Open the list" : s.pasteAsked ? "Open Accessibility settings" : "Allow pasting") { s.allowPasting() }
+                    Button(s.sentToSettings ? "Open the list" : s.pasteAsked ? "Open System Settings" : "Allow pasting") { s.allowPasting() }
                         .big(s.sentToSettings ? .quiet : .main, fill: false)
                     if s.sentToSettings { Button("Reopen Beaky") { s.reopen() }.big(.main, fill: false) }
                 }

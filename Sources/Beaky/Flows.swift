@@ -13,7 +13,7 @@ enum Flows {
         let all: [(String, () -> Void)] = [
             ("Copy and paste", copyAndPaste), ("Secrets", secrets), ("Secrets without permission", secretsByHand),
             ("Not a secret", notASecret), ("Swapped account", swapped), ("Risky command", risky), ("For AI and back", forAI),
-            ("Habits", habits), ("Stack", stack), ("Setup", setup), ("Allowed later", allowedLater), ("Test paste", testPaste),
+            ("Habits", habits), ("Stack", stack), ("Setup", setup), ("Setup on a new Mac", newMac), ("Setup on macOS 27.3", newList), ("Opened from the download", misplaced), ("Restarting to update", updating), ("Allowed later", allowedLater), ("Test paste", testPaste),
             ("Agent tray", agentTray), ("Pause and forget", pauseAndForget), ("Locked history", lockedHistory),
             ("Kept between launches", relaunch), ("Evening tidy", eveningTidy), ("Test settings", testSettings),
         ]
@@ -211,6 +211,62 @@ enum Flows {
         check("Setup is not shown again", last.setup == nil)
     }
 
+    private static func newMac() {
+        let w = World(allowed: false)
+        w.keyIsNew = true
+        let s = w.launch()
+        s.beginSetup()
+        check("The history opens without a question", s.safe == .opening && !s.historyAsked)
+        s.historyOpened(with: w.key)
+        check("The first thing asked is pasting", s.setup == .paste && s.setup?.place(historyAsked: s.historyAsked) == "Step 1 of 2")
+        w.keyIsNew = false // the key is there from now on
+        let next = w.launch()
+        next.beginSetup()
+        check("The count stays the same after reopening", next.setup == .paste && !next.historyAsked)
+    }
+
+    private static func newList() {
+        let w = World(allowed: false)
+        w.version = OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
+        let s = w.launch()
+        s.beginSetup(); s.historyOpened(with: w.key); s.allowPasting()
+        check("System Settings opens at once, since macOS may not ask", w.asked == ["macOS", "Settings"], "\(w.asked)")
+        w.allowed = true
+        s.everySecond()
+        check("Allowing it goes on by itself", s.setup == .tryIt)
+    }
+
+    private static func misplaced() {
+        let w = World()
+        w.misplaced = true
+        let s = w.launch()
+        s.start()
+        s.home()
+        check("Asks to be moved, and nothing else", { if case .setup = s.screen { return s.misplaced }; return false }())
+        w.copy("early", from: "Notes")
+        s.saveNow()
+        check("The history stays shut", s.safe == .locked && w.files.isEmpty)
+    }
+
+    private static func updating() {
+        let w = World(), s = w.launch()
+        s.historyOpened(with: w.key)
+        func quiet() -> Bool { s.updateMoment(windowOpen: false).isQuiet }
+        w.idle = 10
+        check("Not while you are at the keyboard", !quiet())
+        w.idle = 600
+        check("A quiet Mac may restart Beaky", quiet())
+        w.copy(key, from: "Terminal")
+        check("Not while it guards a secret", !quiet())
+        s.forget(s.history.clips[0])
+        s.paused = true
+        check("Not while paused, or it would start remembering again", !quiet())
+        s.paused = false
+        w.copy("Dana Okafor was charged twice.", from: "Mail")
+        s.openStandIns(); s.copyForAI()
+        check("Not while an AI's answer is due", !quiet())
+    }
+
     private static func allowedLater() {
         let w = World(allowed: false), s = w.launch()
         s.beginSetup(); s.historyOpened(with: w.key); s.skipPasting()
@@ -327,7 +383,8 @@ private final class World {
 
     var front: (name: String?, id: String?)? = ("Notes", "com.apple.Notes")
     var inputs: UInt64 = 1
-    var allowed: Bool, reopen = false
+    var allowed: Bool, reopen = false, keyIsNew = false, misplaced = false
+    var idle = 0.0, version = OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
     /// What happened, in order.
     private(set) var pasted: [String?] = [], toasts: [String] = [], shows: [Bool] = [], hides = 0, asked: [String] = [], waits: [Double] = []
     private(set) var undo: (() -> Void)?, offer: (() -> Void)?
@@ -353,6 +410,10 @@ private final class World {
         (mac.board, mac.tray, mac.trayBack) = (board, tray, trayBack)
         mac.frontApp = { [unowned self] in front }
         mac.inputCount = { [unowned self] in inputs }
+        mac.idle = { [unowned self] in idle }
+        mac.version = version
+        mac.misplaced = { [unowned self] in misplaced }
+        mac.keyIsNew = { [unowned self] in keyIsNew }
         mac.mayPaste = { [unowned self] in allowed }
         mac.needsReopen = { [unowned self] in reopen }
         mac.askToPaste = { [unowned self] in asked.append("macOS") }

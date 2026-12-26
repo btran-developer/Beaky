@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds dist/Beaky.app, sandboxed and signed for this Mac.
+# Builds dist/Beaky.app, sandboxed and signed for this Mac. scripts/release.sh uses it to make the one other people get.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/check.sh --rules
@@ -10,15 +10,32 @@ if [[ "$(xcode-select -p)" == */CommandLineTools ]]; then
   sdk=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk
   if [[ -z "${SDKROOT:-}" && -d "$sdk" ]]; then export SDKROOT="$sdk"; fi
 fi
-swift build "${flags[@]}" --product Beaky
-swift build "${flags[@]}" --product BeakyTray
+# A release runs on Intel Macs too. Your own build only needs to run here.
+chips=("$(uname -m)")
+if [[ -n "${BEAKY_RELEASE:-}" ]]; then chips=(arm64 x86_64); fi
+apps=() helpers=()
+for chip in "${chips[@]}"; do
+  target=("${flags[@]}" --triple "$chip-apple-macosx14.0")
+  swift build "${target[@]}" --product Beaky
+  swift build "${target[@]}" --product BeakyTray
+  bin="$(swift build "${target[@]}" --show-bin-path)"
+  apps+=("$bin/Beaky") helpers+=("$bin/BeakyTray")
+done
 app=dist/Beaky.app
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources"
-cp "$(swift build "${flags[@]}" --show-bin-path)/Beaky" "$app/Contents/MacOS/"
-cp "$(swift build "${flags[@]}" --show-bin-path)/BeakyTray" "$app/Contents/Helpers/beaky-tray"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources" "$app/Contents/Frameworks"
+lipo -create "${apps[@]}" -output "$app/Contents/MacOS/Beaky"
+lipo -create "${helpers[@]}" -output "$app/Contents/Helpers/beaky-tray"
 cp scripts/Info.plist "$app/Contents/Info.plist"
 cp assets/Beaky.icns "$app/Contents/Resources/"
+ditto .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework "$app/Contents/Frameworks/Sparkle.framework"
+cp .build/checkouts/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-License.txt"
+# Without an address for updates, the updater never starts, so your own build is not replaced by a released one.
+if [[ -n "${BEAKY_FEED:-}" ]]; then
+  plutil -insert SUFeedURL -string "$BEAKY_FEED" "$app/Contents/Info.plist"
+  plutil -insert SUPublicEDKey -string "$BEAKY_PUBLIC_KEY" "$app/Contents/Info.plist"
+fi
+
 # A signing identity keeps your permissions between builds. Without one, macOS asks again each time.
 # Uses BEAKY_SIGN if set, then a certificate named "Beaky Local Signing" in your Keychain if there is one.
 identity="${BEAKY_SIGN:-$(security find-identity -p codesigning | awk '/"Beaky Local Signing"/ { print $2; exit }')}"
@@ -26,9 +43,21 @@ identity="${identity:--}"
 if [[ "$identity" == "-" ]]; then
   echo "Note: there is no signing identity, so macOS may forget that Beaky can paste. Beaky will show how to allow it again." >&2
 fi
+sign=(codesign --force --options runtime --sign "$identity")
+# macOS only loads the updater next to Beaky when Apple vouches for both. Beaky's own certificate needs this exception.
+entitlements=dist/Beaky.entitlements
+cp scripts/Beaky.entitlements "$entitlements"
+/usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$entitlements"
 helper="$app/Contents/Helpers/beaky-tray"
-codesign --force --options runtime --identifier app.beaky.tray --entitlements scripts/Beaky.entitlements --sign "$identity" "$helper"
-codesign --force --options runtime --entitlements scripts/Beaky.entitlements --sign "$identity" "$app"
+updater="$app/Contents/Frameworks/Sparkle.framework"
+"${sign[@]}" "$updater/Versions/B/XPCServices/Installer.xpc"
+"${sign[@]}" --preserve-metadata=entitlements "$updater/Versions/B/XPCServices/Downloader.xpc"
+"${sign[@]}" "$updater/Versions/B/Autoupdate"
+"${sign[@]}" "$updater/Versions/B/Updater.app"
+"${sign[@]}" "$updater"
+"${sign[@]}" --identifier app.beaky.tray --entitlements scripts/Tray.entitlements "$helper"
+"${sign[@]}" --entitlements "$entitlements" "$app"
+codesign --verify --deep --strict "$app"
 for part in "$app" "$helper"; do
   codesign --display --entitlements - "$part" 2>/dev/null | grep -q app-sandbox
   if codesign --display --entitlements - "$part" 2>/dev/null | grep -q network; then

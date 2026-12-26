@@ -16,6 +16,15 @@ struct Mac {
     }
     var inputCount: () -> UInt64 = { Clipboard.inputCount() }
 
+    /// Seconds since the last key press or click. It needs no permission.
+    var idle: () -> Double = { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!) }
+    var version = ProcessInfo.processInfo.operatingSystemVersion
+    /// Opened straight from the download, instead of from Applications.
+    var misplaced: () -> Bool = {
+        let url = Bundle.main.bundleURL
+        return InstallPlace.isTemporary(url.path, readOnly: (try? url.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly ?? false)
+    }
+
     var mayPaste: () -> Bool = { Paster.allowed }
     var needsReopen: () -> Bool = { Paster.needsReopen }
     var askToPaste: () -> Void = { Paster.ask() }
@@ -23,6 +32,8 @@ struct Mac {
     /// Presses ⌘V, then runs what it is given once the app has had time to take the paste.
     var pressPaste: ((() -> Void)?) -> Void = { Paster.pressPasteWhenKeysUp(then: $0) }
 
+    /// True on a Mac that never had Beaky. macOS then has no question to ask about the key.
+    var keyIsNew: () -> Bool = { Keychain.isNew }
     /// May wait for you to answer macOS, so call it away from the main thread.
     var key: @Sendable () -> SymmetricKey? = { Keychain.key() }
     var after: (_ seconds: Double, _ work: @escaping () -> Void) -> Void = { DispatchQueue.main.asyncAfter(deadline: .now() + $0, execute: $1) }

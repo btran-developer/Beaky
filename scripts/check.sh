@@ -14,7 +14,8 @@ never() {
 }
 none='-'
 
-# The planned weekly update check is the one exception agreed. Allow its file here when it is written, and nothing wider.
+# The weekly update check is the one exception agreed. Sparkle does it, from one file, and Beaky's own code still has none.
+never "Only Updates.swift reaches the updater." 'import Sparkle|SPU[A-Z]' 'Updates' Sources
 never "Beaky does not use the internet." \
   'URLSession|URLRequest|NWConnection|NWPathMonitor|import (Network|WebKit|CloudKit|MultipeerConnectivity)|WKWebView|NSUbiquitous|CFStream|AsyncImage' "$none" Sources
 never "Only the self test opens a socket, to prove that macOS refuses it." '[^a-zA-Z.]socket\(' 'SelfTest' Sources
@@ -33,9 +34,19 @@ for switch in $(grep -oE 'arguments\.(contains\(|firstIndex\(of: )"--[a-z]+"' So
   grep -q "testSwitches.*\"$switch\"" Sources/Beaky/Mac.swift || { failed=1; echo "FAIL  Add $switch to Preferences.testSwitches in Mac.swift, or it runs with your own settings."; }
 done
 
-# The sandbox is the only permission Beaky ever asks for in its signature.
-if [[ "$(grep -oE '<key>[^<]+</key>' scripts/Beaky.entitlements)" != "<key>com.apple.security.app-sandbox</key>" ]]; then
-  failed=1; echo "FAIL  scripts/Beaky.entitlements must hold the app sandbox and nothing else."
+# The sandbox is the only permission in Beaky's signature, plus the two names it needs to hand an update to its installer.
+keys() { grep -oE '<(key|string)>[^<]+' "$1" | sed 's/.*>//' | tr '\n' ' '; }
+if [[ "$(keys scripts/Tray.entitlements)" != "com.apple.security.app-sandbox " ]]; then
+  failed=1; echo "FAIL  scripts/Tray.entitlements must hold the app sandbox and nothing else."
+fi
+if [[ "$(keys scripts/Beaky.entitlements)" != "com.apple.security.app-sandbox com.apple.security.temporary-exception.mach-lookup.global-name app.beaky.Beaky-spks app.beaky.Beaky-spki " ]]; then
+  failed=1; echo "FAIL  scripts/Beaky.entitlements must hold the app sandbox and the two update names, and nothing else."
+fi
+
+# People, the updater and agents all read the version, so there is only one.
+versions=$(grep -hoE '<key>CFBundle(ShortVersionString|Version)</key><string>[^<]+' scripts/Info.plist scripts/Tray-Info.plist | sed 's/.*>//')
+if [[ "$(wc -l <<< "$versions")" -ne 4 || "$(sort -u <<< "$versions" | wc -l)" -ne 1 ]]; then
+  failed=1; echo "FAIL  scripts/Info.plist and scripts/Tray-Info.plist must all give the same version."
 fi
 
 # A file this long does several jobs. Split it by subject, the way AppState is.

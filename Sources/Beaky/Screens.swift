@@ -47,8 +47,26 @@ struct SetupScreen: View {
     @FocusState private var trying: Bool
 
     var body: some View {
+        if s.misplaced { move } else { steps }
+    }
+
+    /// Opened from the download. Everything else waits until Beaky is where it can stay.
+    @ViewBuilder private var move: some View {
+        Head(title: "Put Beaky in Applications")
+        Padded {
+            words("You opened Beaky straight from its download. Move it first, so that macOS remembers what you allow and Beaky can update itself.")
+            Bullets(items: ["Drag Beaky onto the Applications folder.", "Quit this one, then open Beaky from Applications."])
+            HStack {
+                Button("Quit Beaky") { NSApp.terminate(nil) }.big(.main).keyboardShortcut(.defaultAction)
+                Button("Open Applications") { NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications")) }.big()
+            }
+        }
+        Foot("Nothing is remembered yet.")
+    }
+
+    @ViewBuilder private var steps: some View {
         let step = s.setup ?? .tryIt
-        Head(title: "Set up Beaky", note: "Step \(step.rawValue) of 3")
+        Head(title: "Set up Beaky", note: step.place(historyAsked: s.historyAsked))
         Padded {
             switch step {
             case .history: history
@@ -83,16 +101,15 @@ struct SetupScreen: View {
             words("Beaky has to reopen once before macOS lets it paste. It comes straight back to the last step.")
             Button("Reopen Beaky") { s.reopen() }.big(.main)
         } else if s.sentToSettings {
-            Bullets(items: ["In System Settings, open Privacy & Security, then Accessibility.",
-                            "Switch on Beaky. If it is already on, remove it with the minus button and add it again.",
-                            "Come back here and reopen Beaky."])
+            Bullets(items: s.pasteList.steps)
+            if let comfort = s.pasteList.comfort { words(comfort) }
             HStack {
                 Button("Reopen Beaky") { s.reopen() }.big(.main)
                 Button("Open the list") { s.allowPasting() }.big()
             }
             skip
         } else {
-            words("Beaky presses Command V in the app you were using. macOS calls this Accessibility and asks you to switch it on. Beaky reopens once afterwards.")
+            words("Beaky presses Command V in the app you were using. macOS asks you to allow this in System Settings, under \(s.pasteList.name).")
             Button("Allow pasting") { s.allowPasting() }.big(.main).keyboardShortcut(.defaultAction)
             skip
         }
@@ -415,7 +432,8 @@ struct SettingsScreen: View {
                 HStack { Text("Habits, none yet"); Spacer(); Button("How to start one") { s.openManual(.habits) }.little() }
             }
             if s.habits.kept.count > 3 { ScrollView { kept }.frame(height: 120) } else { kept }
-            HStack { Text("Internet"); Spacer(); Text("Blocked by macOS").foregroundStyle(Color.teal) }
+            HStack { Text("Internet"); Spacer(); Text(s.updater == nil ? "Blocked by macOS" : "Only to look for updates").foregroundStyle(Color.teal) }
+            updates
             Divider()
             if sure {
                 HStack {
@@ -427,7 +445,17 @@ struct SettingsScreen: View {
             }
         }
         .font(.main).toggleStyle(.switch).controlSize(.small)
-        Foot("The weekly update check is not in this test build, so it makes no connections at all.")
+        Foot(s.updater == nil ? "This copy does not update itself, so it makes no connections at all."
+             : "Once a week, a separate helper asks GitHub for a new version. Nothing you copy is sent.")
+    }
+    @ViewBuilder private var updates: some View {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        if let u = s.updater {
+            row("Keep Beaky up to date") { Toggle($0, isOn: Binding(get: { u.isOn }, set: { u.isOn = $0; s.objectWillChange.send() })) }
+            HStack { Text("Version \(version)"); Spacer(); Button("Check now") { u.checkNow() }.little() }
+        } else {
+            HStack { Text("Version"); Spacer(); Text(version).foregroundStyle(Color.soft) }
+        }
     }
     private var kept: some View {
         ForEach(s.habits.kept) { h in

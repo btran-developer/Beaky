@@ -64,6 +64,7 @@ enum Pictures {
         case "trayclosed": s.screen = .tray
         case "ask": s.query = "the address from notes"
         case "habit": s.habitOffer = Habit(route: Route(from: "Numbers", to: "Mail", kind: .text)); s.say(.curious, "I noticed something.")
+        case "settingsupdates": s.updater = PictureUpdater(); s.screen = .settings
         case "habits":
             s.habits.accept(Habit(route: Route(from: "Numbers", to: "Mail", kind: .text)))
             s.screen = .settings
@@ -75,6 +76,7 @@ enum Pictures {
             s.manualPage = ManualPage.allCases[min(Int(page.dropFirst(6)) ?? 0, ManualPage.allCases.count - 1)]
             view = AnyView(ManualView().environmentObject(s))
         case "drop": s.dropReady = true
+        case "move": s.misplaced = true; s.home()
         case "setup1": s.setup = .history; s.safe = .locked; s.home()
         case "setup1wait": s.setup = .history; s.safe = .opening; s.home()
         case "setup1no": s.setup = .history; s.safe = .refused; s.home()
@@ -111,4 +113,10 @@ enum Pictures {
         FileHandle.standardOutput.write(rep.representation(using: .png, properties: [:]) ?? Data())
         exit(0)
     }
+}
+
+/// Stands in for the updater, so Settings can be drawn the way a released Beaky shows it.
+@MainActor private final class PictureUpdater: Updating {
+    var isOn = true
+    func checkNow() {}
 }

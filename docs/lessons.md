@@ -40,7 +40,23 @@ Caught by: nothing.
 Its text reads well and is wrong. `Grounding` lists what was left out. "Make a table" was removed because no check made it safe.
 Caught by: `GroundingTests`. `--reshapetest` shows real answers.
 
+**The paste permission has three names.**
+It is Accessibility up to macOS 26, Device Control and Data Access from 27, and System & App Protection Override from 27.3. From 27.3, developers report that macOS no longer asks by itself, and one test found that the narrower "Choose Apps" lets no key presses through.
+Caught by: `InstallTests` for the names. Nothing catches the next change.
+
+**An app opened from its download forgets everything.**
+macOS runs it from a read-only place that changes. It can't update itself or open at login there, so Beaky asks to be moved first.
+Caught by: the Opened from the download flow.
+
+**Pausing is not saved.**
+A restart starts remembering again, so an update must not restart a paused Beaky.
+Caught by: the Restarting to update flow.
+
 ## Building and testing
+
+**An app signed with your own certificate can't load a framework.**
+The hardened runtime only accepts one from the same Apple team, and your own certificate has no team. `build.sh` adds `disable-library-validation`, which a certificate from Apple would make unnecessary.
+Caught by: the flows, which can't start without it.
 
 **The app only compiles on a Mac.** Linux can check spelling with `swiftc -frontend -parse` and run the BeakyCore tests. The image `swift:6.1-noble` has all it needs.
 
