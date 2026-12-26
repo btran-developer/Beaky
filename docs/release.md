@@ -33,9 +33,9 @@ People get Beaky as a free download from GitHub, and it updates itself from ther
 Once a week Sparkle's downloader reads `appcast.xml` from the latest release. The feed and the download must both carry the maker's signature.
 `UpdateMoment` then waits for a quiet moment: two minutes without a key or click, and nothing in memory that a restart would lose.
 Beaky restarts without opening its window.
+A real one worked on 26 December 2026: a copy relabelled 1.9, in Applications, fetched 2.0 from GitHub and could still paste.
 
 ## What has not been checked
 
-- An update fetched from GitHub, or installed over a Beaky in Applications. The rehearsal fetches it from this Mac and runs in the build folder.
 - A changed download behind a genuine feed. The rehearsal's stranger is already refused at the feed.
 - The setup steps on macOS 27.3, which moved the paste permission. They follow other apps' published instructions.

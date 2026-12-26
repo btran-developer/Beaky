@@ -27,6 +27,8 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources" "$app/Contents/Frameworks"
 lipo -create "${apps[@]}" -output "$app/Contents/MacOS/Beaky"
 lipo -create "${helpers[@]}" -output "$app/Contents/Helpers/beaky-tray"
+# Debugging notes name the folders this was built in, and with them the person who built it.
+strip -S "$app/Contents/MacOS/Beaky" "$app/Contents/Helpers/beaky-tray"
 cp scripts/Info.plist "$app/Contents/Info.plist"
 cp assets/Beaky.icns "$app/Contents/Resources/"
 ditto .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework "$app/Contents/Frameworks/Sparkle.framework"
@@ -59,6 +61,7 @@ updater="$app/Contents/Frameworks/Sparkle.framework"
 "${sign[@]}" --identifier app.beaky.tray --entitlements scripts/Tray.entitlements "$helper"
 "${sign[@]}" --entitlements "$entitlements" "$app"
 codesign --verify --deep --strict "$app"
+if grep -rqF "$HOME/" "$app"; then echo "The app names your home folder, which would tell everyone your user name:" >&2; grep -rlF "$HOME/" "$app" >&2; exit 1; fi
 for part in "$app" "$helper"; do
   codesign --display --entitlements - "$part" 2>/dev/null | grep -q app-sandbox
   if codesign --display --entitlements - "$part" 2>/dev/null | grep -q network; then

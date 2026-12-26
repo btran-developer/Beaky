@@ -74,6 +74,9 @@ Caught by: nothing. `release.sh` prints a note.
 **`python3 -m http.server` hangs, and macOS asks about the local network.** It looks up the Mac's name before it listens, even for `localhost`. `rehearse.sh` starts a small server on 127.0.0.1 instead.
 Caught by: `rehearse.sh`, which waits for its feed to answer.
 
+**Beaky 2.0 carried the Mac's user name.** The linker leaves debugging notes with full folder paths in a finished program. `build.sh` strips them.
+Caught by: `build.sh`, which looks for your home folder in the app.
+
 **A test or drawing used your real settings.** `--picture` ran with them, so drawing a screen could change them. `Preferences.store` now gives every test switch an empty store.
 Caught by: `check.sh`, and the Test settings flow.
 
