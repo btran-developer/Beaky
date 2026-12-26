@@ -1,3 +1,5 @@
 .build/
 dist/
 .DS_Store
+# Package.swift already names the exact commit, and Swift on Linux deletes this file.
+Package.resolved

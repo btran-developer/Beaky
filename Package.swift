@@ -7,8 +7,8 @@ var targets: [Target] = [
     .testTarget(name: "BeakyCoreTests", dependencies: ["BeakyCore"], exclude: ["Saved"]),
 ]
 #if os(macOS)
-// The only outside code in Beaky. One exact version, so a build never picks up something nobody looked at.
-dependencies.append(.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.1"))
+// The only outside code in Beaky. This is version 2.11.1, named by its commit, so a build can never pick up anything else.
+dependencies.append(.package(url: "https://github.com/sparkle-project/Sparkle", revision: "7653e0fd5fedeac1951de8059ca891396f8b808c"))
 targets.append(.executableTarget(name: "Beaky", dependencies: ["BeakyCore", .product(name: "Sparkle", package: "Sparkle")], linkerSettings: [
     .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@loader_path/../Frameworks"]),
 ]))
