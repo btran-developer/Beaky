@@ -108,7 +108,12 @@ enum Pictures {
         window.contentView = host
         for _ in 0..<5 { RunLoop.main.run(until: Date() + 0.1) }
         host.setFrameSize(host.fittingSize)
-        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(1) }
+        // Two pixels for each point, so it is sharp whatever display the Mac has.
+        let size = host.bounds.size
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
+                                         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)?.retagging(with: .sRGB) else { exit(1) }
+        rep.size = size
         host.cacheDisplay(in: host.bounds, to: rep)
         FileHandle.standardOutput.write(rep.representation(using: .png, properties: [:]) ?? Data())
         exit(0)
