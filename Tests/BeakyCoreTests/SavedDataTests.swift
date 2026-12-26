@@ -34,6 +34,11 @@ final class SavedDataTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(Clip.self, from: data), c)
         XCTAssertEqual((try JSONSerialization.jsonObject(with: data) as? [String: Any])?.count, Mirror(reflecting: c).children.count, "give the new field a value above")
     }
+    func testAppsLeftAloneFrom21() throws {
+        let apps = IgnoredApps(saved: String(decoding: try saved("ignored-2.1.json"), as: UTF8.self))
+        XCTAssertEqual(apps.apps, [IgnoredApp(name: "Passwords", bundle: "com.apple.Passwords"), IgnoredApp(name: "Old Terminal", bundle: nil)])
+    }
+
     func testNamesThatAreSaved() {
         XCTAssertEqual([ClipKind.text, .link, .image, .code, .secret].map(\.rawValue), ["text", "link", "image", "code", "secret"])
         XCTAssertEqual([SetupStep.history, .paste, .tryIt].map(\.rawValue) + [SetupStep.done], [1, 2, 3, 4])
