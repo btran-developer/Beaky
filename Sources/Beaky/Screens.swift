@@ -392,7 +392,7 @@ struct SettingsScreen: View {
     @EnvironmentObject var s: AppState
     @State private var sure = false
     var body: some View {
-        Head(title: "Settings", help: .start, back: s.home)
+        Head(title: "Settings", help: .settings, back: s.home)
         // It scrolls so that the window fits a small screen. A drawing shows all of it.
         if s.drawing { rows } else { ScrollView { rows }.frame(height: 540) }
         Foot(s.updater == nil ? "This copy does not update itself, so it makes no connections at all."

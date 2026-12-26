@@ -18,17 +18,19 @@ A paste: `PastePlan` says what to do, `AppState+Pasting` writes the clipboard, a
 2. Test it, with the case where it must stay quiet as well as the case where it acts.
 3. Carry it out in the `AppState+` file for its subject, or in a new one.
 4. Add a flow to `Flows.swift` that goes from what the person does to what they get.
-5. If it saves something, make new fields optional and add a file from the release to `Tests/BeakyCoreTests/Saved`.
+5. Write it in the manual, `BeakyCore/Manual.swift`: names from the screen between `**two stars**`, and numbers taken from the rules. Give the new flow its page and words from that page.
+6. If it saves something, make new fields optional and add a file from the release to `Tests/BeakyCoreTests/Saved`.
 
 ## What checks what
 
 | Check | Runs | Catches |
 | --- | --- | --- |
 | `scripts/check.sh --rules` | Everywhere, and before each build | Network code, a second door to macOS, logging, files that grew too long |
-| `swift test` | Linux, Xcode, and GitHub on every pull request | A wrong decision, a leaked secret, a history that no longer opens, plain buttons, low contrast |
+| `swift test` | Linux, Xcode, and GitHub on every pull request | A wrong decision, a leaked secret, a history that no longer opens, plain buttons, low contrast, a manual that is missing something or names something that is gone |
 | `Beaky --flowtest` | At the end of each build | Parts that are each right but wired together wrongly |
 | `scripts/rehearse.sh` | By hand on a Mac, before a release | An update that is not found, not installed, or accepted from a stranger |
 | `Beaky --selftest` | By hand on a Mac | The sandbox, encryption and the real Keychain |
 | `--droptest`, `--hovertest` | By hand, with the Mac idle | Dragging and the pointing hand, with the real pointer |
 
+Nothing here knows whether a sentence in the manual is still true. Read the page of anything you change.
 Nothing here judges how a screen looks. Draw it with `--picture <screen>` and look at it.

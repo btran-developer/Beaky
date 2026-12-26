@@ -1,0 +1,100 @@
+import AppKit
+import CryptoKit
+import BeakyCore
+
+/// A made-up Mac: its own clipboards, folder and key, with a person who only copies and pastes what a flow says.
+@MainActor
+final class World {
+    let board = NSPasteboard(name: .init("beaky-flow-\(UUID())"))
+    let tray = NSPasteboard(name: .init("beaky-flow-tray-\(UUID())")), trayBack = NSPasteboard(name: .init("beaky-flow-back-\(UUID())"))
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("beaky-flow-\(UUID())")
+    let key = SymmetricKey(size: .bits256)
+
+    var front: (name: String?, id: String?)? = ("Notes", "com.apple.Notes")
+    var open: [IgnoredApp] = []
+    var inputs: UInt64 = 1
+    var allowed: Bool, reopen = false, keyIsNew = false, misplaced = false
+    var idle = 0.0, version = OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
+    /// What happened, in order.
+    private(set) var pasted: [String?] = [], toasts: [String] = [], shows: [Bool] = [], hides = 0, asked: [String] = [], waits: [Double] = []
+    private(set) var undo: (() -> Void)?, offer: (() -> Void)?
+    var onPaste: ((String?) -> Void)?
+    private var later: [() -> Void] = []
+
+    /// Kept until the next flow, because Beaky's side only holds them loosely.
+    static var all: [World] = []
+
+    init(allowed: Bool = true) {
+        self.allowed = allowed
+        Self.all.append(self)
+    }
+
+    deinit {
+        for b in [board, tray, trayBack] { b.releaseGlobally() }
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Opens Beaky. Doing it again is a second launch with the same files and settings.
+    func launch() -> AppState {
+        var mac = Mac()
+        (mac.board, mac.tray, mac.trayBack) = (board, tray, trayBack)
+        mac.frontApp = { [unowned self] in front }
+        mac.inputCount = { [unowned self] in inputs }
+        mac.idle = { [unowned self] in idle }
+        mac.openApps = { [unowned self] in open }
+        mac.version = version
+        mac.misplaced = { [unowned self] in misplaced }
+        mac.keyIsNew = { [unowned self] in keyIsNew }
+        mac.mayPaste = { [unowned self] in allowed }
+        mac.needsReopen = { [unowned self] in reopen }
+        mac.askToPaste = { [unowned self] in asked.append("macOS") }
+        mac.openPasteSettings = { [unowned self] in asked.append("Settings") }
+        mac.pressPaste = { [unowned self] done in
+            pasted.append(onBoard)
+            onPaste?(onBoard)
+            done?()
+        }
+        let key = key
+        mac.key = { key }
+        mac.after = { [unowned self] seconds, work in waits.append(seconds); later.append(work) }
+        mac.names = { $0.contains("Dana Okafor") ? ["Dana Okafor"] : [] }
+        mac.near = { _ in [] }
+        mac.words = { _ in "" }
+        let s = AppState(vault: Vault(folder: folder, key: nil), mac: mac)
+        s.showToast = { [unowned self] in toasts.append($0) }
+        s.showUndo = { [unowned self] in undo = $1 }
+        s.showOffer = { [unowned self] in offer = $1 }
+        s.showPanel = { [unowned self] in shows.append($0) }
+        s.hidePanel = { [unowned self] in hides += 1 }
+        look = { [weak s] in s?.clipboard.look() }
+        return s
+    }
+    private var look: () -> Void = {}
+
+    var onBoard: String? { board.string(forType: .string) }
+    var types: Set<String> { Set((board.types ?? []).map(\.rawValue)) }
+    var files: [String] { (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] }
+
+    /// `byHand` is false when a program changes the clipboard and nobody touched a key.
+    func copy(_ text: String? = nil, rtf: Data? = nil, png: Data? = nil, from app: String, id: String? = nil, mark: String? = nil, byHand: Bool = true) {
+        let before = front
+        front = (app, id)
+        if byHand { inputs += 2 }
+        board.clearContents()
+        let item = NSPasteboardItem()
+        if let text { item.setString(text, forType: .string) }
+        if let rtf { item.setData(rtf, forType: .rtf) }
+        if let png { item.setData(png, forType: .png) }
+        if let mark { item.setData(Data(), forType: .init(mark)) }
+        board.writeObjects([item])
+        look()
+        front = before
+    }
+
+    /// Lets the waiting time pass for everything that asked to run later.
+    func runLater() {
+        let now = later
+        later = []
+        now.forEach { $0() }
+    }
+}

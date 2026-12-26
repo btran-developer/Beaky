@@ -22,7 +22,7 @@ struct TrayScreen: View {
             if s.trayCloses == nil {
                 Text("Share a few copies with a coding agent such as Claude Code. It reads them itself, and sees only what you put here until the tray closes. For a chatbot you paste into, use For AI instead.")
                     .font(.main).fixedSize(horizontal: false, vertical: true)
-                Button("Open the tray for an hour") { s.openTray(forMinutes: 60) }.big(.main)
+                Button("Open the tray for an hour") { s.openTray() }.big(.main)
             } else {
                 Text(s.onTray.isEmpty ? "Nothing on the tray yet. Right-click a copy in the list and choose “Put on the agent tray”." : "On the tray")
                     .font(.label).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
@@ -37,7 +37,7 @@ struct TrayScreen: View {
                 if s.onTray.count > 6 { Text("and \(s.onTray.count - 6) more").font(.small).foregroundStyle(Color.soft) }
                 HStack {
                     Button("Close the tray") { s.closeTray() }.big(.danger)
-                    Button("One more hour") { s.openTray(forMinutes: 60) }.big()
+                    Button("One more hour") { s.openTray() }.big()
                 }
             }
             ForEach(s.handedBack.suffix(3)) { e in back(e) }

@@ -114,4 +114,9 @@ Caught by: the Risky command flow.
 Only clean pastes count, so pasting the same thing three times offers nothing. Try the steps before giving them to someone.
 Caught by: the Habits flow, for the feature. Nothing catches wrong instructions.
 
+**The manual left out things that Beaky does.**
+Nobody decided to skip them: the keys, most settings, the filters and "Not a secret" were each added without a thought for the manual. Nothing in it was tied to the app. Its words are now in BeakyCore, and tests compare them with the screens' source.
+Caught by: `ManualTests`, for whatever has a name, a key or a flow. Nothing catches a sentence that is no longer true.
+
 **⌃ was read as Shift.** Write "Control Command V" in words.
+Caught by: `ManualTests`, in the manual.
