@@ -23,8 +23,8 @@ People get Beaky as a free download from GitHub, and it updates itself from ther
 1. Raise the version in `scripts/Info.plist` and `scripts/Tray-Info.plist`. If what is saved changed, add a file to `Tests/BeakyCoreTests/Saved`.
 2. If `Updates.swift`, the signing or Sparkle's version changed, run `scripts/build.sh` and then `scripts/rehearse.sh`. It updates a made-up old Beaky for real, from this Mac, and offers one made by a stranger.
 3. Run `scripts/release.sh`. It builds for both kinds of Mac, runs the flows, and makes `Beaky.dmg` and the signed feed.
-4. Install that `Beaky.dmg` on a Mac or a user account that never had Beaky.
-5. Publish it with the commands the script prints.
+4. Follow the steps the script prints: save the three files as a draft release on GitHub, and install `Beaky.dmg` from there on a Mac or a user account that never had Beaky. A browser download is what makes macOS show its warning.
+5. Publish the draft, and tag the code.
 
 `scripts/release.sh --trial` does the building without a key, to see that it works.
 
