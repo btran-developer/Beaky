@@ -13,6 +13,10 @@ struct HoverSensor: NSViewRepresentable {
         var on: ((Bool) -> Void)?
         private(set) var inside = false
 
+        // Since macOS 14 a view's visible part can reach past its edges, so without this every sensor would cover the whole window.
+        override init(frame: NSRect) { super.init(frame: frame); clipsToBounds = true }
+        required init?(coder: NSCoder) { nil }
+
         // Clicks go to the control itself.
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
@@ -72,12 +76,13 @@ struct BareButton: ButtonStyle {
     }
 }
 
-/// Words that act like a button, inside a line of text or a row.
+/// Words that act like a button, inside a line of text or a row. The tint reaches past the words, so they still line up with what is around them.
 struct WordButton: ButtonStyle {
     var color = Color.teal, font = Font.label
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(font).foregroundStyle(color)
             .padding(.horizontal, 6).frame(minHeight: 24).contentShape(Rectangle())
             .tinted(pressed: configuration.isPressed, corner: 6)
+            .padding(.horizontal, -6)
     }
 }

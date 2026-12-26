@@ -96,7 +96,7 @@ struct ListScreen: View {
             .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
 
             if let h = s.habitOffer {
-                HStack(spacing: 8) {
+                HStack(spacing: 14) {
                     Text("Always clean copies from \(h.route.from) when pasting into \(h.route.to)?").font(.small).lineLimit(2)
                     Spacer(minLength: 0)
                     Button("Yes") { s.answerHabit(true) }.buttonStyle(WordButton())
@@ -313,7 +313,7 @@ struct GatherPill: View {
 
     var body: some View {
         let g = s.gathering ?? Gathering()
-        HStack(spacing: 12) {
+        HStack(spacing: 14) {
             Text(words(g)).lineLimit(1)
             if g.current != nil {
                 Button("\(s.pasteWord) next") { s.pasteNextGathered() }.buttonStyle(WordButton(color: .gold))
