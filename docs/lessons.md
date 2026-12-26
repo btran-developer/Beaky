@@ -77,6 +77,9 @@ Caught by: `rehearse.sh`, which waits for its feed to answer.
 **A test or drawing used your real settings.** `--picture` ran with them, so drawing a screen could change them. `Preferences.store` now gives every test switch an empty store.
 Caught by: `check.sh`, and the Test settings flow.
 
+**Pictures of the screens came out blurry.** `--picture` drew at the scale of the Mac's display, so a plain external monitor gave half the pixels. A bigger bitmap alone only enlarges the text, because SwiftUI takes its scale from the window. `SharpWindow` says 2.
+Caught by: nothing. Zoom in on the text.
+
 **`--traytest` and an open Beaky share one tray.** Quit Beaky first. `--flowtest` has a tray of its own.
 
 ## Saved data
