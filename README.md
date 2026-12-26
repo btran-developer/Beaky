@@ -4,6 +4,7 @@ A Mac clipboard manager that remembers what you copy, tidies it, and guards anyt
 No accounts and no cloud. Beaky itself has no network permission; a separate helper looks for updates once a week.
 
 - Build: `scripts/build.sh`, then open `dist/Beaky.app`
+- Try a version beside your own: `scripts/test-copy.sh <name> [branch]` puts it in `beaky-tests`. Without a name, it lists the ones you have
 - Check it on this Mac: `scripts/selftest.sh`
 - Check the code: `scripts/check.sh` runs the rules anywhere, and the tests with Xcode or Swift on Linux
 - Release it: [how](docs/release.md)
