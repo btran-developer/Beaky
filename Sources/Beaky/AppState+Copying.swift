@@ -1,0 +1,122 @@
+import Foundation
+import BeakyCore
+
+/// What happens when something is copied, and the warnings that can follow.
+extension AppState {
+    func copied(_ copy: Copy) {
+        guard !paused else { return }
+        if let png = copy.png { return addPicture(png, from: copy) }
+        guard let text = copy.text,
+              let arrival = intake.read(text, inputCount: copy.inputCount, fromOtherDevice: copy.fromOtherDevice) else { return }
+        switch arrival {
+        case .swapped(let alarm):
+            screen = .swap(alarm)
+            say(.alarm, "That is not what you copied.")
+            showPanel?(true)
+        case .answer(let real, let put):
+            putBack(real, put, for: text, from: copy)
+        case .secret(let label):
+            let c = history.add(Clip(kind: .secret, text: text, source: copy.source, secretLabel: label))
+            if c.kind == .secret { secretOnBoard = (c.id, clipboard.changeCount) }
+            changed() // an ordinary copy with the same words leaves the disk now
+            if case .list = screen { c.kind == .secret ? say(.guarding, "Nobody gets past me.") : greet() }
+        case .ordinary(let kind):
+            let clip = history.add(Clip(kind: kind, text: text, rtf: copy.rtf, source: copy.source))
+            if gathering?.add(clip) == true { say(.carry, "Got it. \(gathering!.items.count) so far.") }
+            changed()
+            offerTip()
+            warnIfRisky(text, from: copy)
+        }
+    }
+
+    func warnIfRisky(_ text: String, from copy: Copy) {
+        guard !PasteGuard.writesCommands.contains(copy.sourceID ?? ""), asksFirst(text, from: copy.source) else { return }
+        showPanel?(true)
+    }
+
+    /// True when the text is risky and you have not said that you trust it. The warning is then on screen.
+    func asksFirst(_ text: String, from source: String?) -> Bool {
+        guard !trusted.contains(text), let risk = PasteGuard.check(text) else { return false }
+        screen = .careful(text, risk, source: source)
+        say(.alarm, "Wait. Read it again.")
+        return true
+    }
+
+    private func addPicture(_ png: Data, from copy: Copy) { addPicture(png, source: copy.source) }
+
+    private func addPicture(_ png: Data, source: String?) {
+        // Before the Keychain answers, hold a few in memory.
+        if safe == .locked || safe == .opening {
+            waitingPictures = Array((waitingPictures + [(png, source, Date())]).suffix(10))
+            return
+        }
+        keepPicture(png, source: source, at: Date())
+    }
+
+    func keepPicture(_ png: Data, source: String?, at: Date) {
+        guard let file = vault.savePicture(png) else { return }
+        let clip = history.add(Clip(kind: .image, text: "", imageFile: file, source: source, copiedAt: at))
+        changed()
+        Task {
+            let words = await mac.words(png)
+            history.setWords(clip.id, words)
+            changed()
+        }
+    }
+
+    /// A picture dragged onto Beaky. You put it there on purpose, so it counts even while paused.
+    func dropped(_ png: Data) {
+        guard safe != .refused else { showToast?("I can’t keep pictures without the Keychain."); return }
+        addPicture(png, source: nil)
+        say(.carry, "Got it. I will read the words in it.")
+        showToast?("Beaky has your picture.")
+    }
+
+    // MARK: Warnings
+
+    func clearRisky(_ text: String) {
+        if clipboard.board.string(forType: .string) == text { clipboard.clear(ifStill: clipboard.changeCount) }
+        history.forget(Set(history.clips.filter { $0.text == text }.map(\.id)))
+        for c in gathering?.items ?? [] where c.text == text { gathering?.remove(c.id) }
+        changed()
+        home()
+        say(.perched, "Gone. Good call.")
+    }
+
+    func trust(_ text: String) { trusted.insert(text); home() }
+
+    func putMineBack(_ alarm: SwapAlarm) {
+        clipboard.write(text: alarm.original)
+        intake.watcher.accept(alarm.original, inputCount: mac.inputCount())
+        home()
+        say(.guarding, "Yours is back. Check it once more when you paste.")
+    }
+
+    func keepNew(_ alarm: SwapAlarm) {
+        intake.watcher.accept(alarm.replacement, inputCount: mac.inputCount())
+        history.add(Clip(kind: .text, text: alarm.replacement))
+        changed()
+        home()
+    }
+
+    // MARK: Tips
+
+    private func offerTip() {
+        guard gathering == nil else { return }
+        tip = Suggest.tip(for: history.clips, shown: Set(tipsShown.split(separator: ",").compactMap { Tip(rawValue: String($0)) }))
+    }
+
+    func useTip() {
+        guard let t = tip else { return }
+        dismissTip()
+        switch t {
+        case .compare: compareLastTwo()
+        case .gather: picks = history.clips.prefix(3).reversed().map(\.id)
+        }
+    }
+
+    func dismissTip() {
+        if let t = tip { tipsShown += t.rawValue + "," }
+        tip = nil
+    }
+}

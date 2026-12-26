@@ -1,0 +1,83 @@
+import Foundation
+import BeakyCore
+
+/// Things done with more than one copy: compare, gather and tidy.
+extension AppState {
+    func compareLastTwo() {
+        let texts = history.clips.filter { $0.kind != .secret && $0.kind != .image }.prefix(2)
+        guard texts.count == 2 else { screen = .list; return say(.curious, "I need two copies to compare.") }
+        let (new, old) = (texts[0], texts[1])
+        let c = Comparison(old.text, new.text)
+        screen = .compare(c, old, new)
+        say(.curious, c.changeCount == 0 ? "No difference at all." : c.changeCount == 1 ? "One change." : "\(c.changeCount) changes.")
+    }
+
+    func startGathering() {
+        gathering = Gathering()
+        stackLoaded = false
+        screen = .gather
+        say(.carry, "Copy away. I will carry them.")
+    }
+
+    func endGathering() {
+        gathering = nil
+        stackLoaded = false
+        home()
+    }
+
+    var pickedClips: [Clip] { picks.compactMap { id in history.clips.first { $0.id == id } } }
+
+    /// ⌘-click adds or removes a row. ⇧-click picks every row from the selected one to this one.
+    func pick(_ clip: Clip, range: Bool) {
+        picks = Picks.after(clicking: clip.id, range: range, in: shown.map(\.id), picks: picks, current: current?.id)
+        selected = clip.id
+    }
+
+    /// The picked rows become a stack: the first pastes now, and the shortcut pastes each next one.
+    func pastePickedInOrder() {
+        gathering = Gathering(items: pickedClips)
+        picks = []
+        stackLoaded = true
+        pasteNextGathered()
+    }
+
+    func pastePicked(asRow: Bool) {
+        let g = Gathering(items: pickedClips), text = asRow ? g.asRow : g.asList
+        guard !asksFirst(text, from: nil) else { return }
+        picks = []
+        paste(plain: text)
+    }
+
+    func pasteNextGathered() {
+        guard var g = gathering, let c = g.advance() else { return say(.carry, "That was the last one.") }
+        // The shortcut can get here with the window closed.
+        if asksFirst(c.text, from: c.source) { showPanel?(true); return }
+        gathering = g
+        stackLoaded = true
+        clipboard.write(text: c.text)
+        history.pasted(c.id)
+        let left = g.items.count - g.next
+        deliver(left == 0 ? "That was the last one." : "\(left) to go.")
+        screen = .gather
+        // The stack ends by itself once everything is pasted.
+        if left == 0 {
+            if canPaste { showToast?("That was the last one.") }
+            gathering = nil
+            stackLoaded = false
+            screen = .list
+        }
+    }
+
+    func openTidy() {
+        tidyRows = history.tidyRows(since: Calendar.current.startOfDay(for: Date()))
+        screen = .tidy
+        say(.pebble, tidyRows.isEmpty ? "Nothing to tidy." : "Worth a pebble?")
+    }
+
+    func finishTidy(keepAll: Bool = false) {
+        if !keepAll { history.tidy(tidyRows); changed() }
+        lastTidy = Date().timeIntervalSince1970
+        home()
+        say(.sleep, "All tidy.")
+    }
+}

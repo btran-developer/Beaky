@@ -1,0 +1,81 @@
+# Lessons learned
+
+What surprised us, why it happens, and what now catches it. Newest at the end of each part.
+
+## macOS
+
+**The paste permission seems not to work after it is switched on.**
+`CGPreflightPostEventAccess` repeats its first answer until the app restarts. `AXIsProcessTrusted` sees the change at once, so Beaky compares the two and offers to reopen.
+Caught by: the Setup flow.
+
+**The permission is forgotten after a rebuild.**
+macOS ties it to the signature. An unsigned or ad hoc build is a new app each time. `build.sh` signs with "Beaky Local Signing" when it is there. The Keychain question can still come back once after a rebuild.
+Caught by: nothing. `build.sh` prints a note.
+
+**Clicking another app closes Beaky before a drag can finish.**
+The click takes the keyboard away, and the window closes when it loses the keyboard. For a minute after that, the start of a drag brings it back.
+Caught by: `--droptest`, started through `open -n` so that Beaky's own permission counts.
+
+**⌘V arrives as ⌃⌘V.**
+The shortcut's keys are still down when Beaky presses paste, so it waits until they are up. Key 9 is V only on some keyboards, so the key is looked up.
+Caught by: nothing.
+
+**Small icons turn to colored noise.**
+PNG data in the `icp4` and `icp5` slots of an `.icns` shows as noise at 16 and 32 pixels inside an app. ARGB data in `ic04` and `ic05` is right.
+Caught by: nothing. Look at the icon at 16 pixels.
+
+**An empty SwiftUI `Group` never gets `onAppear`.**
+It has no view to appear. Use a `VStack`.
+Caught by: nothing.
+
+**A tracking area can cover the whole window.**
+Since macOS 14 an `NSView` doesn't clip by default, so an area with `.inVisibleRect` can reach far past its view. Set `clipsToBounds = true`.
+Caught by: `--hovertest`.
+
+**The pointing hand doesn't show over the manual, the paste bar or notes.**
+macOS only shows Beaky's cursor over a window that has the keyboard, and those never take it. They can only show the hover tint.
+Caught by: nothing.
+
+**The AI built into macOS drops facts and mixes up columns.**
+Its text reads well and is wrong. `Grounding` lists what was left out. "Make a table" was removed because no check made it safe.
+Caught by: `GroundingTests`. `--reshapetest` shows real answers.
+
+## Building and testing
+
+**The app only compiles on a Mac.** Linux can check spelling with `swiftc -frontend -parse` and run the BeakyCore tests. The image `swift:6.1-noble` has all it needs.
+
+**A Mac without Xcode can't run `swift test`.** Apple's Command Line Tools have no XCTest. That is why the flows are part of the app and not a test target.
+
+**The Command Line Tools need help to build.** Their default build engine fails even on an empty package, and the 27 SDK lacks a SwiftUI plugin. `build.sh` uses the `native` engine with the 26 SDK. Swift warns that `native` will be removed, so a later Swift will need another way.
+Caught by: nothing until then. The build will fail.
+
+**A test or drawing used your real settings.** `--picture` ran with them, so drawing a screen could change them. `Preferences.store` now gives every test switch an empty store.
+Caught by: `check.sh`, and the Test settings flow.
+
+**`--traytest` and an open Beaky share one tray.** Quit Beaky first. `--flowtest` has a tray of its own.
+
+## Saved data
+
+**A new field can make the whole history unreadable.**
+Swift's generated decoder ignores default values, so `var pinned = false` still fails on a file without `pinned`. One failure sets the whole history aside. `Clip` reads its fields itself, and new ones need a fallback.
+Caught by: `SavedDataTests`, with files written by version 0.5.
+
+**A copy you said was not a secret vanished.**
+Copying it again made it a secret again, and it was gone a minute later, even from the nest. Your answer is now saved with the copy.
+Caught by: `SecretPromiseTests`, and the Not a secret flow.
+
+**Forgetting only happened in memory.**
+A copy past its time stayed in the encrypted file until the next change. Whatever forgets a copy must also call `changed()`.
+Caught by: nothing.
+
+## Behavior
+
+**A rule must cover every way out.**
+Pasting one risky command asked first, but pasting it with others or from a stack did not. All of them now go through `asksFirst`.
+Caught by: the Risky command flow.
+
+**Steps we gave for habits did not work.**
+Only clean pastes count, so pasting the same thing three times offers nothing. Try the steps before giving them to someone.
+Caught by: the Habits flow, for the feature. Nothing catches wrong instructions.
+
+**⌃ was read as Shift.** Write "Control Command V" in words.

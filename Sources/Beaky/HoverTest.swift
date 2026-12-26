@@ -58,7 +58,7 @@ enum HoverTest {
     }
 
     private static func check(_ name: String, in window: NSWindow) async -> Bool {
-        var wrong: [String] = []
+        var wrong: [String] = [], handChecked = true
         let all = sensors(in: window.contentView).filter { !$0.visibleRect.isEmpty }
         for v in all {
             let r = window.convertToScreen(v.convert(v.visibleRect, to: nil))
@@ -67,9 +67,10 @@ enum HoverTest {
             move(NSPoint(x: r.midX, y: r.midY)); try? await Task.sleep(for: .milliseconds(140))
             let hand = NSCursor.currentSystem.map { $0.hotSpot == NSCursor.pointingHand.hotSpot && $0.image.size == NSCursor.pointingHand.image.size } ?? false
             // macOS shows another app's cursor over a window that doesn't have the keyboard, so there only the tint can answer.
+            handChecked = handChecked && window.isKeyWindow
             if !v.inside || (window.isKeyWindow && !hand) { wrong.append("\(Int(r.midX)),\(Int(r.midY)) \(Int(r.width))x\(Int(r.height)) over: \(v.inside), hand: \(hand), \(seen(r, in: window))") }
         }
-        print("\(wrong.isEmpty && !all.isEmpty ? "PASS" : "FAIL")  \(name): \(all.count) controls\(wrong.isEmpty ? "" : "\n  " + wrong.joined(separator: "\n  "))")
+        print("\(wrong.isEmpty && !all.isEmpty ? "PASS" : "FAIL")  \(name): \(all.count) controls, hand \(handChecked ? "checked" : "not checked")\(wrong.isEmpty ? "" : "\n  " + wrong.joined(separator: "\n  "))")
         // Off everything, the hand must go.
         move(NSPoint(x: window.frame.minX + 3, y: window.frame.minY + 3)); try? await Task.sleep(for: .milliseconds(200))
         let stuck = all.contains { $0.inside }

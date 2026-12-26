@@ -55,6 +55,12 @@ public enum PasteGuard {
         return reasons.isEmpty ? nil : Risk(reasons: reasons)
     }
 
+    /// Where people write their own commands, so a warning on copying would only nag. Pasting one still asks.
+    public static let writesCommands: Set<String> = [
+        "com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty", "net.kovidgoyal.kitty",
+        "com.microsoft.VSCode", "com.apple.dt.Xcode", "dev.zed.Zed", "com.todesktop.230313mzl4w4u92",
+    ]
+
     /// The same command without its final line breaks, so pasting cannot run it.
     public static func withoutRunning(_ text: String) -> String { text.trimmed }
 }
