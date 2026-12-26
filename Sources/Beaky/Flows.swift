@@ -10,14 +10,38 @@ import BeakyCore
 @MainActor
 enum Flows {
     static func run() -> Never {
-        let all: [(String, () -> Void)] = [
-            ("Copy and paste", copyAndPaste), ("Secrets", secrets), ("Secrets without permission", secretsByHand),
-            ("Not a secret", notASecret), ("Secrets on the clipboard", guarded), ("Strict mode", strict), ("This is a secret", thisIsASecret), ("Quitting", quitting), ("Apps left alone", leftAlone), ("Swapped account", swapped), ("Risky command", risky), ("For AI and back", forAI),
-            ("Habits", habits), ("Stack", stack), ("Setup", setup), ("Setup on a new Mac", newMac), ("Setup on macOS 27.3", newList), ("Opened from the download", misplaced), ("Restarting to update", updating), ("Allowed later", allowedLater), ("Test paste", testPaste),
-            ("Agent tray", agentTray), ("Pause and forget", pauseAndForget), ("Locked history", lockedHistory),
-            ("Kept between launches", relaunch), ("Evening tidy", eveningTidy), ("Test settings", testSettings),
+        // Each flow names the manual page that tells people about it, and words from that page. `ManualTests` looks them up.
+        // Without a page, the words say why people don't need one.
+        let all: [(String, ManualPage?, String, () -> Void)] = [
+            ("Copy and paste", .start, "paste something from earlier", copyAndPaste),
+            ("Secrets", .guards, "forgets it once pasted", secrets),
+            ("Secrets without permission", .settings, "you have to press Command V", secretsByHand),
+            ("Not a secret", .guards, "If it is none, click Not a secret", notASecret),
+            ("Secrets on the clipboard", .guards, "Command V still pastes it", guarded),
+            ("Strict mode", .guards, "switch on Only Beaky can paste secrets", strict),
+            ("This is a secret", .guards, "takes it off the clipboard and hides it", thisIsASecret),
+            ("Quitting", nil, "Beaky cleans up by itself, with nothing to choose", quitting),
+            ("Apps left alone", .privacy, "To leave an app alone", leftAlone),
+            ("Swapped account", .guards, "changed right after you copied it", swapped),
+            ("Risky command", .guards, "a command you copied could harm your Mac", risky),
+            ("For AI and back", .forAI, "The real details go back in by themselves", forAI),
+            ("Habits", .habits, "Beaky then asks whether to always do it", habits),
+            ("Stack", .order, "Secrets and pictures are left out", stack),
+            ("Setup", nil, "Setup explains itself as you go", setup),
+            ("Setup on a new Mac", nil, "Setup explains itself as you go", newMac),
+            ("Setup on macOS 27.3", nil, "Setup explains itself as you go", newList),
+            ("Opened from the download", nil, "Setup explains itself as you go", misplaced),
+            ("Restarting to update", .settings, "installs new versions by itself", updating),
+            ("Allowed later", nil, "Setup explains itself as you go", allowedLater),
+            ("Test paste", nil, "Setup explains itself as you go", testPaste),
+            ("Agent tray", .tray, "The tray closes after an hour", agentTray),
+            ("Pause and forget", .privacy, "choose Pause remembering", pauseAndForget),
+            ("Locked history", .privacy, "The key is in your Mac’s Keychain", lockedHistory),
+            ("Kept between launches", .nest, "Pinned copies stay in the nest", relaunch),
+            ("Evening tidy", .nest, "To be asked each evening", eveningTidy),
+            ("Test settings", nil, "Only for testing Beaky", testSettings),
         ]
-        for (name, flow) in all {
+        for (name, _, _, flow) in all {
             print("— \(name)")
             Preferences.clear()
             World.all = []
@@ -474,102 +498,5 @@ enum Flows {
 
     private static func testSettings() {
         check("Tests use settings of their own", Preferences.testing && Preferences.store !== UserDefaults.standard)
-    }
-}
-
-/// A made-up Mac: its own clipboards, folder and key, with a person who only copies and pastes what a flow says.
-@MainActor
-private final class World {
-    let board = NSPasteboard(name: .init("beaky-flow-\(UUID())"))
-    let tray = NSPasteboard(name: .init("beaky-flow-tray-\(UUID())")), trayBack = NSPasteboard(name: .init("beaky-flow-back-\(UUID())"))
-    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("beaky-flow-\(UUID())")
-    let key = SymmetricKey(size: .bits256)
-
-    var front: (name: String?, id: String?)? = ("Notes", "com.apple.Notes")
-    var open: [IgnoredApp] = []
-    var inputs: UInt64 = 1
-    var allowed: Bool, reopen = false, keyIsNew = false, misplaced = false
-    var idle = 0.0, version = OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
-    /// What happened, in order.
-    private(set) var pasted: [String?] = [], toasts: [String] = [], shows: [Bool] = [], hides = 0, asked: [String] = [], waits: [Double] = []
-    private(set) var undo: (() -> Void)?, offer: (() -> Void)?
-    var onPaste: ((String?) -> Void)?
-    private var later: [() -> Void] = []
-
-    /// Kept until the next flow, because Beaky's side only holds them loosely.
-    static var all: [World] = []
-
-    init(allowed: Bool = true) {
-        self.allowed = allowed
-        Self.all.append(self)
-    }
-
-    deinit {
-        for b in [board, tray, trayBack] { b.releaseGlobally() }
-        try? FileManager.default.removeItem(at: folder)
-    }
-
-    /// Opens Beaky. Doing it again is a second launch with the same files and settings.
-    func launch() -> AppState {
-        var mac = Mac()
-        (mac.board, mac.tray, mac.trayBack) = (board, tray, trayBack)
-        mac.frontApp = { [unowned self] in front }
-        mac.inputCount = { [unowned self] in inputs }
-        mac.idle = { [unowned self] in idle }
-        mac.openApps = { [unowned self] in open }
-        mac.version = version
-        mac.misplaced = { [unowned self] in misplaced }
-        mac.keyIsNew = { [unowned self] in keyIsNew }
-        mac.mayPaste = { [unowned self] in allowed }
-        mac.needsReopen = { [unowned self] in reopen }
-        mac.askToPaste = { [unowned self] in asked.append("macOS") }
-        mac.openPasteSettings = { [unowned self] in asked.append("Settings") }
-        mac.pressPaste = { [unowned self] done in
-            pasted.append(onBoard)
-            onPaste?(onBoard)
-            done?()
-        }
-        let key = key
-        mac.key = { key }
-        mac.after = { [unowned self] seconds, work in waits.append(seconds); later.append(work) }
-        mac.names = { $0.contains("Dana Okafor") ? ["Dana Okafor"] : [] }
-        mac.near = { _ in [] }
-        mac.words = { _ in "" }
-        let s = AppState(vault: Vault(folder: folder, key: nil), mac: mac)
-        s.showToast = { [unowned self] in toasts.append($0) }
-        s.showUndo = { [unowned self] in undo = $1 }
-        s.showOffer = { [unowned self] in offer = $1 }
-        s.showPanel = { [unowned self] in shows.append($0) }
-        s.hidePanel = { [unowned self] in hides += 1 }
-        look = { [weak s] in s?.clipboard.look() }
-        return s
-    }
-    private var look: () -> Void = {}
-
-    var onBoard: String? { board.string(forType: .string) }
-    var types: Set<String> { Set((board.types ?? []).map(\.rawValue)) }
-    var files: [String] { (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] }
-
-    /// `byHand` is false when a program changes the clipboard and nobody touched a key.
-    func copy(_ text: String? = nil, rtf: Data? = nil, png: Data? = nil, from app: String, id: String? = nil, mark: String? = nil, byHand: Bool = true) {
-        let before = front
-        front = (app, id)
-        if byHand { inputs += 2 }
-        board.clearContents()
-        let item = NSPasteboardItem()
-        if let text { item.setString(text, forType: .string) }
-        if let rtf { item.setData(rtf, forType: .rtf) }
-        if let png { item.setData(png, forType: .png) }
-        if let mark { item.setData(Data(), forType: .init(mark)) }
-        board.writeObjects([item])
-        look()
-        front = before
-    }
-
-    /// Lets the waiting time pass for everything that asked to run later.
-    func runLater() {
-        let now = later
-        later = []
-        now.forEach { $0() }
     }
 }

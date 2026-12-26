@@ -8,6 +8,8 @@ public struct Tray: Codable, Equatable, Sendable {
             (self.id, self.kind, self.title, self.text, self.source, self.png) = (id, kind, title, text, source, png)
         }
     }
+    /// How long it stays open before it closes by itself.
+    public static let openFor: TimeInterval = 3_600
     public var closes: Date
     public var items: [Item]
     public init(closes: Date, items: [Item]) { (self.closes, self.items) = (closes, items) }

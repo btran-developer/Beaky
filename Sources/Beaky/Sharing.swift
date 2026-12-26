@@ -12,7 +12,7 @@ extension AppState {
     func putOnTray(_ clip: Clip) {
         guard clip.kind != .secret else { return say(.guarding, "Not that one. Secrets never go on the tray.") }
         if !trayClips.contains(clip.id) { trayClips.append(clip.id) }
-        if trayCloses == nil { trayCloses = Date() + 3_600 }
+        if trayCloses == nil { trayCloses = Date() + Tray.openFor }
         publishTray()
         screen = .tray
         say(.carry, "I only share what is on the tray.")
@@ -20,7 +20,7 @@ extension AppState {
 
     func takeOffTray(_ id: UUID) { trayClips.removeAll { $0 == id }; publishTray() }
 
-    func openTray(forMinutes m: Int) { trayCloses = Date() + Double(m) * 60; publishTray() }
+    func openTray() { trayCloses = Date() + Tray.openFor; publishTray() }
 
     func closeTray() {
         trayCloses = nil
