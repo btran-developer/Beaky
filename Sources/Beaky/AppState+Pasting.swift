@@ -77,18 +77,18 @@ extension AppState {
                 self?.showToast?("Pasted, then wiped from the clipboard.")
             }
         } else {
-            deliver("", toast: "Copied. Press ⌘V within 10 seconds.")
+            deliver("", toast: "Copied. Press Command V within 10 seconds.")
             mac.after(10) { [clipboard] in clipboard.clear(ifStill: change) }
         }
     }
 
     /// Hands the clipboard over: presses ⌘V once your fingers are off the keys, or says plainly that it only copied.
-    func deliver(_ words: String, toast: String = "Copied. Press ⌘V to paste.", then done: (() -> Void)? = nil) {
+    func deliver(_ words: String, toast: String = "Copied. Press Command V to paste.", then done: (() -> Void)? = nil) {
         if let t = clipboard.board.string(forType: .string) { intake.watcher.accept(t, inputCount: mac.inputCount()) }
         screen = .list
         hidePanel?()
         guard canPasteNow() else {
-            say(.perched, "It is on your clipboard. Press ⌘V to paste.")
+            say(.perched, "It is on your clipboard. Press Command V to paste.")
             showToast?(toast)
             return
         }

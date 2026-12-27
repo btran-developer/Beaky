@@ -389,7 +389,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
     @objc private func readManual() { state.openManual(.start) }
     @objc private func pause() { state.paused.toggle() }
-    @objc private func settings() { state.screen = .settings; show(quietly: false) }
+    @objc private func settings() { state.openSettings(); show(quietly: false) }
 
     /// Letting go of the shortcut's keys after stepping pastes the highlighted copy.
     private func letGo(_ e: NSEvent) {

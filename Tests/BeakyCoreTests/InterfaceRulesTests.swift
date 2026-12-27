@@ -27,6 +27,27 @@ final class InterfaceRulesTests: XCTestCase {
         XCTAssertTrue(small.contains { $0.hasPrefix("if let note") } && small.contains { $0.hasPrefix("Text(why)") }, "\(small)")
     }
 
+    /// Not every keyboard shows the symbols, and ⌃ was read as Shift. They stay beside a button's name, as a hint.
+    func testSentencesSpellOutKeys() throws {
+        let words = try NSRegularExpression(pattern: #""[^"\n]*[⌃⌥⇧⌘][^"\n]*""#), filled = #"\\\([^)]*\)"#
+        for file in try sources() where !file.name.hasSuffix("Test.swift") && !file.name.hasPrefix("Flow") {
+            for r in words.matches(in: file.text, range: NSRange(file.text.startIndex..., in: file.text)) {
+                let said = file.text[Range(r.range, in: file.text)!].replacingOccurrences(of: filled, with: "", options: .regularExpression)
+                XCTAssertNil(said.range(of: "[a-z]{2}", options: .regularExpression), "\(file.name): use Command V, or Cmd V where space is tight, in \(said)")
+            }
+            // Settings shows the symbols beside the words.
+            let symbols = file.text.components(separatedBy: "\n").filter { $0.contains("hortcut.rawValue") }
+            XCTAssertEqual(symbols, [], "\(file.name): use shortcut.words or shortcut.short")
+        }
+    }
+
+    /// Beaky's line about it is replaced by the next one, and in Quiet there is none.
+    func testTheListSaysThatItIsPaused() throws {
+        let main = try XCTUnwrap(sources().first { $0.name == "MainView.swift" }).text
+        let list = try XCTUnwrap(main.components(separatedBy: "struct ListScreen").last?.components(separatedBy: "ForEach(Array(shown").first)
+        XCTAssertTrue(list.contains("if s.paused {\n                Notice {") && list.contains("Button(\"Resume\") { s.paused = false }"))
+    }
+
     /// Words need 4.5 to 1 against what is behind them, and the edge of a control 3 to 1.
     func testColorsAreEasyToRead() throws {
         let style = try XCTUnwrap(sources().first { $0.name == "Style.swift" }).text

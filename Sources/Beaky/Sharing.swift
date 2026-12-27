@@ -14,13 +14,17 @@ extension AppState {
         if !trayClips.contains(clip.id) { trayClips.append(clip.id) }
         if trayCloses == nil { trayCloses = Date() + Tray.openFor }
         publishTray()
+        showTray()
+    }
+
+    func showTray() {
         screen = .tray
-        say(.carry, "I only share what is on the tray.")
+        trayCloses == nil ? say(.curious, "Something for your agent?") : say(.carry, handedBack.isEmpty ? "I only share what is on the tray." : "Your agent left something.")
     }
 
     func takeOffTray(_ id: UUID) { trayClips.removeAll { $0 == id }; publishTray() }
 
-    func openTray() { trayCloses = Date() + Tray.openFor; publishTray() }
+    func openTray() { trayCloses = Date() + Tray.openFor; publishTray(); showTray() }
 
     func closeTray() {
         trayCloses = nil
@@ -49,6 +53,7 @@ extension AppState {
         backSeen = backBoard.clearContents()
         // A closed tray takes nothing in.
         guard trayCloses != nil else { return }
+        if !events.isEmpty { agentConnected = true }
         var titles: [String] = []
         for e in events {
             if case .gave(let title, _) = e.what {

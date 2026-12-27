@@ -19,7 +19,9 @@ extension Pictures {
         case "empty": s.history = History(); s.greet()
         case "nothingfound": s.query = "zebra passport"; s.selected = nil
         case "imagesempty": s.filter = .images; s.history = History(clips: [long])
-        case "nestempty": s.filter = .nest; s.history = History(clips: [long])
+        case "nestempty": s.filter = .pinned; s.history = History(clips: [long])
+        case "codeempty": s.filter = .code; s.history = History(clips: [long])
+        case "pausedempty": s.history = History(); s.paused = true
         case "linksempty": s.filter = .links; s.history = History(clips: [long])
         case "crowded":
             var h = History(clips: [clip("   ", "Notes"), clip("👩‍👩‍👧‍👦🎉🎉🎉", nil), clip("invoice total", nil, .image), clip("", app, .image)] + many + [link, code, long])
@@ -29,8 +31,8 @@ extension Pictures {
         case "habitlong": s.habitOffer = habit; s.say(.curious, "I noticed something.")
         case "habitslong":
             s.habits.accept(habit); s.habits.accept(Habit(route: Route(from: "Numbers", to: "Mail", kind: .link)))
-            s.screen = .settings
-        case "settingsscroll": s.drawing = false; s.screen = .settings
+            s.openSettings()
+        case "settingsscroll": s.drawing = false; s.openSettings()
         case "cleanlong": s.screen = .clean(long, CleanPaste.clean(link.text + "\n\n\n\n" + long.text + "\u{200B}")); s.say(.curious, "This had bits stuck to it.")
         case "cleansame": s.screen = .clean(clip("Hello", "Notes"), CleanPaste.clean("Hello")); s.say(.curious, "This had bits stuck to it.")
         case "gatherempty": s.startGathering()
@@ -54,20 +56,20 @@ extension Pictures {
             s.screen = .compare(Comparison(a.text, b.text), a, b); s.say(.curious, "No difference at all.")
         case "tidyempty": s.tidyRows = []; s.screen = .tidy; s.say(.pebble, "Nothing to tidy.")
         case "tidylong": s.tidyRows = History(clips: many).tidyRows(since: .distantPast).map { var row = $0; row.keep = row.clip.copiedAt > now - 200; return row }; s.screen = .tidy; s.say(.pebble, "Worth a pebble?")
-        case "trayempty": s.trayCloses = now + 3_600; s.screen = .tray; s.say(.carry, "I only share what is on the tray.")
+        case "trayempty": s.trayCloses = now + 3_600; s.showTray()
         case "traylong":
             s.history = History(clips: many); s.trayClips = many.map(\.id); s.trayCloses = now + 3_600
             let agent = "claude-code-with-a-long-custom-name"
             s.trayLog = many.prefix(4).map { TrayEvent(at: now - 60, agent: agent, what: .read(title: $0.title)) }
             s.handedBack = (1...3).map { TrayEvent(at: now, agent: agent, what: .gave(title: "\($0). " + words, text: words)) }
-            s.screen = .tray; s.say(.carry, "I only share what is on the tray.")
+            s.showTray()
         case "reshapewait": s.screen = .reshape(long, .shorten, nil); s.say(.carry, "Reading.")
         case "reshapeempty": s.screen = .reshape(long, .shorten, ""); s.say(.curious, "Hmm.")
         case "reshapelong": s.screen = .reshape(long, .shorten, String(repeating: words, count: 6)); s.say(.carry, "Here. Check it before you use it.")
         case "quietlist": s.quiet = true
         case "quietclean": s.quiet = true; s.clean(link)
         case "paused": s.paused = true
-        case "copied": s.canPaste = false; s.pasteSkipped = true; s.say(.perched, "It is on your clipboard. Press ⌘V to paste.")
+        case "copied": s.canPaste = false; s.pasteSkipped = true; s.say(.perched, "It is on your clipboard. Press Command V to paste.")
         case "forgotpaste": s.canPaste = false; s.pasteWasAllowed = true
         case "opening": s.history = History(); s.safe = .opening; s.greet()
         case "trayoffer": s.habitOffer = habit; s.tip = .compare; s.query = "the address from notes"; s.canPaste = false
@@ -81,7 +83,7 @@ extension Pictures {
             let put = StandInTable.hide(in: "Alexandria.Featherstonehaugh-Montgomery@international-harbour-logistics.example, dana@harbour.example, INV-100200, INV-100201").table.swaps
             return AnyView(SpeechBubble(message: .putBack(put, secretKeys: s.shortcut.words), act: {}, still: true))
         case "undolong": return AnyView(PointerNote(text: "I will leave \(app) alone. Earlier copies stay.") {})
-        case "notehabit": return AnyView(PointerNote(text: "\(Message.habit(habit.route).title) \(Message.habit(habit.route).words)", button: "Yes", beaky: false) {})
+        case "notehabit": return AnyView(PointerNote(text: "\(Message.habit(habit.route).title) \(Message.habit(habit.route).words)", button: "Yes, always", beaky: false) {})
         default: return nil
         }
         return root

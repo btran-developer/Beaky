@@ -45,7 +45,7 @@ final class AppState: ObservableObject {
     /// Rows picked with ⌘-click or ⇧-click, in the order picked.
     @Published var picks: [UUID] = []
     @Published var tidyRows: [History.TidyRow] = []
-    @Published var paused = false { didSet { if paused { say(.sleep, "Paused. Still cozy.") } else { greet() } } }
+    @Published var paused = false { didSet { greet() } }
     @Published var canPaste: Bool
     /// Set when pasting starts working while Beaky is open, so the setup card can show it working.
     @Published var justAllowed = false
@@ -75,6 +75,8 @@ final class AppState: ObservableObject {
     func openManual(_ page: ManualPage) { manualPage = page; showManual?() }
     /// Pasting worked on this Mac before. If it stops, macOS most likely forgot after a rebuild.
     @AppStorage("pasteWasAllowed", store: Preferences.store) var pasteWasAllowed = false
+    /// An agent has used the tray before, so how to connect one is folded away.
+    @AppStorage("agentConnected", store: Preferences.store) var agentConnected = false
     @AppStorage("pasteAsked", store: Preferences.store) var pasteAsked = false
     @Published var now = Date()
 
@@ -186,7 +188,7 @@ final class AppState: ObservableObject {
     func say(_ m: Mood, _ words: String) { mood = m; line = words }
 
     func greet() {
-        guard !paused else { return }
+        if paused { return say(.sleep, "Paused. Still cozy.") }
         if misplaced { return say(.carry, "Almost there. Carry me home?") }
         if case .setup = screen, let setup {
             switch setup {
@@ -226,6 +228,11 @@ final class AppState: ObservableObject {
     }
 
     func home() { screen = setup == nil && !misplaced ? .list : .setup; greet() }
+
+    func openSettings() {
+        screen = .settings
+        say(.perched, "Make yourself at home.")
+    }
 
     func forgetEverything() {
         history.forget(Set(history.clips.filter { !$0.pinned }.map(\.id)))

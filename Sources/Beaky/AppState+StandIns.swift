@@ -8,18 +8,18 @@ extension AppState {
         alsoHide = []; leaveAlone = []
         screen = .standIns(c)
         redoStandIns(c)
-        say(.perched, "The AI gets the story, not the names.")
     }
 
     func redoStandIns(_ c: Clip) {
         (aiText, aiTable) = StandInTable.hide(in: c.text, names: mac.names(c.text), others: alsoHide, except: leaveAlone)
+        aiTable.swaps.isEmpty ? say(.curious, "Nothing to hide?") : say(.perched, "The AI gets the story, not the names.")
     }
 
     func copyForAI() {
         clipboard.write(text: aiText)
         intake.answers.sent(aiText, with: aiTable)
         home()
-        say(.perched, "Ready. Copy the answer and the real details come back.")
+        say(.perched, aiTable.swaps.isEmpty ? "Copied as it is. Nothing in it is hidden." : "Ready. Copy the answer and the real details come back.")
     }
 
     // MARK: Answers that come back

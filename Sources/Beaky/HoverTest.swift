@@ -22,7 +22,7 @@ enum HoverTest {
             var failed = false
             let link = state.history.clips[1], person = state.history.clips[0]
             let screens: [(String, () -> Void)] = [("list", {}), ("clean", { state.clean(link) }), ("for AI", { state.openStandIns(person) }),
-                                                   ("tray", { state.screen = .tray }), ("tidy", { state.openTidy() }), ("settings", { state.screen = .settings })]
+                                                   ("tray", { state.showTray() }), ("tidy", { state.openTidy() }), ("settings", { state.openSettings() })]
             for (name, open) in screens {
                 open()
                 try? await Task.sleep(for: .seconds(0.6))

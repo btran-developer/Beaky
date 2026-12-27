@@ -9,13 +9,13 @@ final class ManualTests: XCTestCase {
     /// screen has to be in the manual. Add a name here only when its own screen says all there is to say.
     private static let explainedOnScreen: Set<String> = [
         // Setup, which walks through itself.
-        "Quit Beaky", "Open Applications", "Try again", "Go on without saving", "Keep my history", "Reopen Beaky", "Open the list", "Open System Settings",
+        "Quit Beaky", "Open Applications", "Try again", "Go on without saving", "Keep my history", "Reopen Beaky", "Open System Settings",
         "Allow pasting", "Start using Beaky", "Paste a test", "Finish anyway", "Skip, I will press Command V myself", "Try it",
         // Answers to a question or a warning that is on screen.
-        "Yes", "No", "Not now", "Cancel", "Done", "Do not paste, clear it", "I trust this", "Keep the new one", "Forget all but the nest", "Pick them",
+        "Yes", "No", "Not now", "Cancel", "Done", "Don’t paste, forget it", "Keep the new one", "Yes, forget them", "Pick them",
         // The one thing a screen is for, or a small choice on it.
         "Paste", "Paste next", "Paste it clean", "Paste this", "Paste as a list", "Paste as a table row", "Paste the changes", "Paste and forget", "Copy for 10 s",
-        "Copy the original", "Swap sides", "Keep", "Keep everything", "Forget", "Forget it", "Remove", "Open", "Open the tray for an hour", "One more hour", "Throw it away",
+        "Copy the original", "Swap sides", "Leave it all as it is", "Forget", "Forget it", "Remove", "Open", "Open the tray for an hour", "One more hour", "Throw it away",
         // The manual itself, and the way back.
         "More", "Manual", "How this works", "How privacy works", "Copy this", "Copied", "Back",
         // The usual editing keys inside a text field.
@@ -31,6 +31,8 @@ final class ManualTests: XCTestCase {
         "n.name", // News, checked below
         "s.silenced.summary", // how much of the news is on
         "a.name", // the name of an open app
+        "s.tidyRows.button", // TidyWordsTests
+        "name", // the two buttons that connect an agent, read from connection(
         "r.clip.title", // a copy in Tidy today
     ]
 
@@ -147,7 +149,20 @@ final class ManualTests: XCTestCase {
     /// The numbers come from the rules. This one is part of a name, so it is compared instead.
     func testTheEveningIsTheOneInTheRules() throws {
         let hour = try XCTUnwrap(Pattern(#"hour, from: now\) >= (\d+)"#).first(in: sourceOfRules("History.swift"), group: 1).flatMap { Int($0) })
-        XCTAssertTrue(Self.plain(.nest).contains("after \(hour - 12) PM"))
+        XCTAssertTrue(Self.plain(.nest).contains("from \(hour - 12) PM"))
+        XCTAssertTrue(try source("Screens.swift").contains("From \(hour - 12) PM"))
+    }
+
+    /// On a page of facts there is nothing to count, so each has a few words to find it by.
+    func testFactsHaveALead() {
+        for page in [ManualPage.guards, .settings] {
+            for fact in page.steps("keys") {
+                let lead = fact.components(separatedBy: "\n")
+                XCTAssertEqual(lead.count, 2, fact)
+                XCTAssertTrue(lead[0].count < 30 && !lead[0].contains("**"), lead[0])
+            }
+        }
+        for page in ManualPage.allCases where page.inOrder { XCTAssertFalse(page.steps("keys").contains { $0.contains("\n") }, page.rawValue) }
     }
 
     func testLengthsOfTime() {
@@ -183,7 +198,7 @@ private enum Controls {
 
     static func all(in text: String) -> [Control] {
         var out: [Control] = []
-        for start in ["Button(", "Menu(", "Toggle(", "Picker(", "Link(", "row(", "keyed(", "addItem(withTitle:"] {
+        for start in ["Button(", "Menu(", "Toggle(", "Picker(", "Link(", "row(", "keyed(", "connection(", "addItem(withTitle:"] {
             for call in calls(start, in: text) {
                 // The rest of the call says what it does, not what it is called.
                 let name = firstArgument(call)

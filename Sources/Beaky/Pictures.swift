@@ -53,31 +53,31 @@ enum Pictures {
             let b = clip(.text, "Payment is due within 45 days of the invoice date. Late payments carry a fee of 2% a month.", "Word", 5)
             s.screen = .compare(Comparison(a.text, b.text), a, b); s.say(.curious, "2 changes.")
         case "tidy": s.openTidy()
-        case "settings": s.screen = .settings
+        case "settings": s.openSettings()
         case "settingsapps":
             s.strict = true
             s.ignored = IgnoredApps(["Passwords", "Cisco Secure Client - AnyConnect VPN Service", "Northwind Bank Business Security Companion"].map { IgnoredApp(name: $0, bundle: nil) })
-            s.screen = .settings
+            s.openSettings()
         case "allow": s.canPaste = false
         case "tray", "trayback":
             s.trayClips = [items[2].id, items[3].id, items[6].id]
             s.trayCloses = now + 3_600
             s.trayLog = [TrayEvent(at: now - 60, agent: "claude-code", what: .read(title: items[2].title))]
             if name == "trayback" { s.handedBack = [TrayEvent(at: now, agent: "claude-code", what: .gave(title: "Suggested fix", text: "let plan = user.plan ?? .free"))] }
-            s.screen = .tray; s.say(.carry, "I only share what is on the tray.")
-        case "trayclosed": s.screen = .tray
+            s.agentConnected = true; s.showTray()
+        case "trayclosed": s.showTray()
         case "ask": s.query = "the address from notes"
         case "habit": s.habitOffer = Habit(route: Route(from: "Numbers", to: "Mail", kind: .text)); s.say(.curious, "I noticed something.")
-        case "settingsupdates": s.updater = PictureUpdater(); s.screen = .settings
+        case "settingsupdates": s.updater = PictureUpdater(); s.openSettings()
         case "settingsupdatesoff":
             let off = PictureUpdater()
             off.isOn = false
-            s.updater = off; s.screen = .settings
-        case "settingsneeds": s.canPaste = false; s.safe = .refused; s.screen = .settings
-        case "settingsreopen": s.canPaste = false; s.needsReopen = true; s.safe = .opening; s.screen = .settings
+            s.updater = off; s.openSettings()
+        case "settingsneeds": s.canPaste = false; s.safe = .refused; s.openSettings()
+        case "settingsreopen": s.canPaste = false; s.needsReopen = true; s.safe = .opening; s.openSettings()
         case "habits":
             s.habits.accept(Habit(route: Route(from: "Numbers", to: "Mail", kind: .text)))
-            s.screen = .settings
+            s.openSettings()
         case "reshape": s.screen = .reshape(ask, .dates, "Tuesday 5 January, 2:30 PM: call with Dana\nFriday: refund arrives"); s.say(.carry, "Here. Check it before you use it.")
         case "reshapeleft":
             let review = Clip(kind: .text, text: "The design review moved to Tuesday 5 January at 2:30 PM. Slides are due Monday 4 January by noon.", source: "Mail")
@@ -114,7 +114,7 @@ enum Pictures {
             view = AnyView(SpeechBubble(message: .putBack(put), act: {}, still: true))
         case "bubblehabit": view = AnyView(SpeechBubble(message: .habit(Route(from: "Numbers", to: "Mail", kind: .text)), act: {}, still: true))
         case "bubbleagent": view = AnyView(SpeechBubble(message: .handedBack(by: "claude-code", ["Suggested fix"]), still: true))
-        case "note": view = AnyView(PointerNote(text: "Copied. Press ⌘V to paste."))
+        case "note": view = AnyView(PointerNote(text: "Copied. Press Command V to paste."))
         case "quietnote": view = AnyView(PointerNote(text: "\(Message.secretTakenOff(s.shortcut.words).title) \(Message.secretTakenOff(s.shortcut.words).words)", beaky: false))
         case "undo": view = AnyView(PointerNote(text: "Forgotten.") {})
         default: if let crowded = crowded(name, s) { view = crowded }

@@ -91,7 +91,12 @@ extension AppState {
         say(.perched, "Gone. Good call.")
     }
 
-    func trust(_ text: String) { trusted.insert(text); home() }
+    /// Only the warning stops. Nothing is pasted.
+    func stopWarning(about text: String) {
+        trusted.insert(text)
+        home()
+        say(.perched, "Fine. Pasting it is up to you.")
+    }
 
     func putMineBack(_ alarm: SwapAlarm) {
         clipboard.write(text: alarm.original)

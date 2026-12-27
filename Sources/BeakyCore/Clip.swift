@@ -59,7 +59,10 @@ public struct Clip: Identifiable, Codable, Equatable, Sendable {
             return words.isEmpty ? "Picture" : "Picture: \(words)"
         default:
             let line = text.trimmed.split(whereSeparator: \.isNewline).first.map(String.init) ?? "Blank space"
-            return String(line.trimmed.prefix(200))
+            // Every link would spend its first letters on the same thing. One without the s keeps them, as that is worth knowing.
+            let start = line.trimmed, https = "https://"
+            let shown = kind == .link && start.lowercased().hasPrefix(https) ? String(start.dropFirst(https.count)) : start
+            return String(shown.prefix(200))
         }
     }
 }

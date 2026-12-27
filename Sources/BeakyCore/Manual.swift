@@ -4,11 +4,12 @@ import Foundation
 ///
 /// `**Two stars**` mark a name that can be seen on screen, spelled just as it is there. `ManualTests` compares these names with
 /// the app's screens in both directions, so a new button without a page fails, and so does a page about a button that is gone.
+/// A line break ends a short lead, such as the kind of warning. It shows in bold above the rest, so a page of facts is easy to scan.
 /// Numbers come from the rules themselves, so they can't drift.
 public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
     case start = "Start here", find = "Find a copy", clean = "Clean", habits = "Habits", forAI = "For AI", tray = "Agent tray"
     case pictures = "Pictures", order = "Paste in order", compare = "Spot the difference", rework = "Shorten and dates"
-    case guards = "Warnings", nest = "Nest and tidy", keys = "Keyboard", settings = "Settings", privacy = "Privacy"
+    case guards = "Warnings", nest = "Pin and tidy", keys = "Keyboard", settings = "Settings", privacy = "Privacy"
 
     public var id: String { rawValue }
 
@@ -68,18 +69,18 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                       "Pick a copy with the arrow keys or the mouse, then press Return. A double-click pastes too.",
                       "Right-click a copy to do more with it. The question mark on a screen opens its page in this manual."]
         case .find: ["Press \(keys).", "Type a word from the copy, or describe it, such as “the address from Mail last week”.",
-                     "To see only some copies, click **Links**, **Images**, **Code** or **Nest**. **All** brings the rest back."]
+                     "To see only some copies, click **Links**, **Images**, **Code** or **Pinned**. **All** brings the rest back."]
         case .clean: ["Press \(keys) and pick a copy.", "Press Shift Return, or click **Clean**. The button says **Clean link** or **Fix lines** when Beaky has spotted what to clean.",
                       "If the words change, Beaky shows you first, and **Paste as copied** leaves them alone. If only the fonts go, it pastes right away."]
         case .habits: ["Copy something in one app, such as Safari.", "In another app, such as Notes, open Beaky and use **Clean**.",
                        "Do that \(Habits.enough) times in a row with the same two apps and the same kind of copy, such as text or links. Beaky then asks whether to always do it.",
                        "To stop a habit, open **Settings** and click **Stop**."]
-        case .forAI: ["Press \(keys), pick a copy and click **For AI**.", "Look for anything private that is still there. Type it in the box and click **Hide this too**. For a detail the AI may see, click **Leave in**.",
+        case .forAI: ["Press \(keys), pick a copy and click **For AI**.", "Look for anything private that is still there. Type it in the box and click **Hide**. When Beaky finds nothing at all, read the whole copy once, since it can miss names. For a detail the AI may see, click **Leave in**.",
                       "Click **Copy for AI**, and paste it into the chatbot.",
                       "Copy the answer within \(span(Answers.putBackFor)). The real details go back in by themselves. To keep the stand-ins, click **Undo** when Beaky says so."]
-        case .tray: ["Open the menu with three dots and choose **Agent tray**. Connect your agent once: **Copy for Claude Code** gives you a line to paste in Terminal, and **Copy for others** the settings for another agent.",
+        case .tray: ["Open the menu with three dots and choose **Agent tray**. Connect your agent once: **Copy setup line** gives you a line to paste in Terminal for Claude Code, and **Copy settings** what any other agent needs. After that, they are under **Connect another agent**.",
                      "Right-click a copy and choose **Put on the agent tray**.", "Ask your agent to look at your Beaky tray.",
-                     "If it hands something back, open **Agent tray** and click **Look at it** before you paste it.",
+                     "If it hands something back, that is at the top of **Agent tray**. Click **Look at it** before you paste it.",
                      "The tray closes after \(span(Tray.openFor)), or when you click **Close the tray**."]
         case .pictures: ["Copy a picture, or drag one onto Beaky’s window or its icon in the menu bar.", "To find it later, search for words that are in the picture.",
                          "To send screenshots here, press Shift Command 5, click **Options** and choose **Clipboard**."]
@@ -88,31 +89,32 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                       "To paste them all at once, click **As a list** or **As a row**. A row fills cells next to each other in a spreadsheet."]
         case .compare: ["Copy the first text, then the second.", "Open the menu with three dots and choose **Spot the difference**."]
         case .rework: ["Right-click a copy and choose **Shorten** or **List the dates**.", "Check the result before you use it. The AI can leave things out, and Beaky’s warning does not catch everything."]
-        case .guards: ["Swapped: an IBAN, a UK account number or a crypto wallet address changed right after you copied it. Other kinds of account number are not checked. **Put mine back** returns the one you copied.",
-                       "Risky command: a command you copied could harm your Mac. **Paste, don’t run** pastes it so that you can read it before you press Return.",
-                       "Secret: a password or key. Beaky keeps it for \(span(History().secretLife)), never saves it, and forgets it once pasted. If it is none, click **Not a secret**.",
-                       "Missed one? A short password can look like ordinary text. Right-click it and choose **This is a secret**. Beaky then takes it off the clipboard and hides it.",
-                       "Until a secret is pasted or its time is up, Command V still pastes it and other apps could read it. To take secrets off the clipboard right away, open **Settings** and switch on **Only Beaky can paste secrets**.",
-                       "Beaky then comes out from under the menu bar each time it takes a secret off, and says how to paste it. To stop that, open **Settings** and switch off **Secrets taken off the clipboard** under **Tell me about**. Command V still won’t paste the secret."]
+        case .guards: ["Swapped account\nAn IBAN, a UK account number or a crypto wallet address changed right after you copied it. Other kinds of account number are not checked. **Put mine back** returns the one you copied.",
+                       "Risky command\nSomething in a command you copied could harm your Mac. **Paste, don’t run** pastes it so that you can read it before you press Return. **Stop warning me** is for that one command, until Beaky quits.",
+                       "Secret\nA password or key. Beaky keeps it for \(span(History().secretLife)), never saves it, and forgets it once pasted. If it is none, click **Not a secret**.",
+                       "A secret that Beaky missed\nA short password can look like ordinary text. Right-click it and choose **This is a secret**. Beaky then takes it off the clipboard and hides it.",
+                       "Secrets and other apps\nUntil a secret is pasted or its time is up, Command V still pastes it and other apps could read it. To take secrets off the clipboard right away, open **Settings** and switch on **Only Beaky can paste secrets**.",
+                       "When a secret is taken off\nBeaky comes out from under the menu bar each time, and says how to paste it. To stop that, open **Settings** and switch off **Secrets taken off the clipboard** under **Tell me about**. Command V still won’t paste the secret."]
         case .nest: ["Pick a copy and press Command P, or click **Pin**. **Unpin** takes it out again.", "In **Settings**, choose how long to keep the rest under **Forget copies after**. Beaky keeps up to \(History().limit) of them.",
-                     "To sort the day’s copies, open the menu with three dots and choose **Tidy today**. To be asked each evening, switch on **Offer to tidy the day after 6 PM** in **Settings**.",
-                     "To clear out everything but the nest, click **Forget everything…** in **Settings**."]
+                     "To sort the day’s copies, open the menu with three dots and choose **Tidy today**. Tick what to keep, and the big button says what goes. For a few seconds, **Undo** brings it all back.",
+                     "To be asked each evening from 6 PM, switch on **Evening reminder to tidy up** in **Settings**.",
+                     "To clear out the rest at once, click **Forget all but pinned copies…** in **Settings**."]
         case .keys: ["Return pastes, and Shift Return cleans first.", "Command 1 to Command 9 paste by place in the list.", "Command P pins a copy, or takes it out of the nest.",
                      "Command Delete forgets a copy. For a few seconds, **Undo** brings it back, unless it was a secret.",
                      "Command and a click pick several copies, and Shift and a click pick all of them in between. Return then pastes them in order.",
                      "To paste without looking, press \(keys) and let go of only the last key. Tap that key to step down the list, and let go of the others to paste.",
                      "Escape goes back, and closes Beaky from the list."]
-        case .settings: ["**Open Beaky with** changes the shortcut. Press the new one there to test it.", "**Open Beaky** sets whether the window comes up at the pointer or under the menu bar icon.",
-                         "**Quiet: hide Beaky and its lines** hides the penguin. Everything else stays, and what Beaky says comes in a small note beside the pointer. One that is covered by another comes back after it.",
-                         "Beaky comes out from under the menu bar, on the display with the window you are using, when there is something to tell you while you work. **Tell me about** sets what: **Secrets taken off the clipboard**, **Real details put back**, **A new habit** and **Something from an agent**. A tick means that it is on, and a click changes it. Without the second, there is no **Undo** when an AI’s answer gets its real details.",
-                         "**Open Beaky when you log in** saves you from starting it yourself.",
-                         "Anything that needs you is at the top of Settings until it is fixed. **Pasting for you is off** means that Beaky only copies and you have to press Command V. **History is not being saved** means that Beaky can’t reach its key in the Keychain, and forgets your copies when it quits. Click **Allow…** beside either one.",
-                         "**Keep Beaky up to date** installs new versions by itself. **Check now** looks for one right away. Switched off, Beaky looks only when you click **Check now**."]
+        case .settings: ["Opening Beaky\n**Shortcut** changes the keys that open it. Press the new ones there to test them. **Where the window opens** is at the pointer or under the menu bar icon. **Start when you log in** saves you from starting it yourself.",
+                         "What Beaky tells you\nWhen there is something to tell you while you work, Beaky comes out from under the menu bar, on the display with the window you are using.",
+                         "Choosing what it tells you\n**Tell me about** has **Secrets taken off the clipboard**, **Real details put back**, **A new habit** and **Something from an agent**. A tick means that it is on, and a click changes it. Without the second, there is no **Undo** when an AI’s answer gets its real details.",
+                         "Without the penguin\n**Hide the penguin** is quiet mode. Everything else stays, and what Beaky says comes in a small note beside the pointer. One that is covered by another comes back after it.",
+                         "What needs you\nAnything that needs you is at the top of Settings until it is fixed. **Pasting for you is off** means that Beaky only copies and you have to press Command V. **History is not being saved** means that Beaky can’t reach its key in the Keychain, and forgets your copies when it quits. Click **Allow…** beside either one.",
+                         "New versions\n**Keep Beaky up to date** installs new versions by itself. **Check now** looks for one right away. Switched off, Beaky looks only when you click **Check now**."]
         case .privacy: ["Your history is encrypted. The key is in your Mac’s Keychain.",
                         "Once a week the helper asks GitHub for a new version. GitHub sees your internet address, as with any website, and nothing you copied. To stop it, switch off **Keep Beaky up to date** in **Settings**.",
                         "Copies that password managers mark as private are never kept.",
                         "To leave an app alone, right-click a copy from it and choose **Never keep copies from** that app, or click **Add an app** in **Settings**. Beaky then doesn’t guard those copies either.",
-                        "To stop for a while, right-click Beaky in the menu bar and choose **Pause remembering**. Secrets you copy meanwhile are not guarded. **Resume** starts it again.",
+                        "To stop for a while, right-click Beaky in the menu bar and choose **Pause remembering**. Secrets you copy meanwhile are not guarded. The list says so until you click **Resume**.",
                         "While the agent tray is open, other apps on this Mac could read what is on it. A cloud agent sends what it reads to its own provider."]
         }
     }

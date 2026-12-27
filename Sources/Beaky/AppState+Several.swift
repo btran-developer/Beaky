@@ -74,10 +74,28 @@ extension AppState {
         say(.pebble, tidyRows.isEmpty ? "Nothing to tidy." : "Worth a pebble?")
     }
 
-    func finishTidy(keepAll: Bool = false) {
-        if !keepAll { history.tidy(tidyRows); changed() }
+    func finishTidy() {
+        let rows = tidyRows
+        // A picture's file goes with its copy, so what is in it is kept for as long as the Undo.
+        var pictures: [UUID: Data] = [:]
+        for r in rows where !r.keep { pictures[r.id] = r.clip.imageFile.flatMap(vault.picture) }
+        history.tidy(rows)
+        changed()
+        endTidy(.sleep, "All tidy.")
+        guard !rows.isEmpty else { return }
+        showUndo?(rows.done) { [weak self] in
+            guard let self else { return }
+            history.undoTidy(rows.filter { $0.keep || $0.clip.imageFile == nil || pictures[$0.id].flatMap(self.vault.savePicture) != nil })
+            changed()
+            say(.perched, "Back the way it was.")
+        }
+    }
+
+    func leaveUntidied() { endTidy(.perched, "As you left it.") }
+
+    private func endTidy(_ mood: Mood, _ words: String) {
         lastTidy = Date().timeIntervalSince1970
         home()
-        say(.sleep, "All tidy.")
+        say(mood, words)
     }
 }

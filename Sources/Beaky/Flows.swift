@@ -46,6 +46,8 @@ enum Flows {
             ("Locked history", .privacy, "The key is in your Mac’s Keychain", lockedHistory),
             ("Kept between launches", .nest, "Pinned copies stay in the nest", relaunch),
             ("Evening tidy", .nest, "To be asked each evening", eveningTidy),
+            ("Tidy and Undo", .nest, "Undo brings it all back", tidyUndone),
+            ("Lines that fit", nil, "Beaky only says something else", linesThatFit),
             ("Test settings", nil, "Only for testing Beaky", testSettings),
         ]
         for (name, _, _, flow) in all {
@@ -78,7 +80,7 @@ enum Flows {
         w.allowed = false
         s.query = ""
         s.paste()
-        check("Without permission it only copies, and says so", w.pasted.count == 1 && w.onBoard == "second" && w.toasts.last?.contains("Press ⌘V") == true)
+        check("Without permission it only copies, and says so", w.pasted.count == 1 && w.onBoard == "second" && w.toasts.last?.contains("Press Command V") == true)
         w.copy("hunter2-from-a-manager", from: "Passwords", mark: "org.nspasteboard.ConcealedType")
         check("A copy marked private is never kept", !s.history.clips.contains { $0.text.contains("hunter2") })
         s.forget(s.history.clips[0])
@@ -262,8 +264,10 @@ enum Flows {
         check("Pasting it with others asks first", warns() && w.pasted.isEmpty)
         s.home(); s.picks = s.history.clips.reversed().map(\.id); s.pastePickedInOrder()
         check("Pasting it from a stack asks first", warns() && w.pasted.isEmpty)
-        s.endGathering(); s.trust(bad); s.paste(s.history.clips.first { $0.text == bad })
-        check("Once trusted it pastes", w.pasted == [bad], "\(w.pasted)")
+        s.endGathering(); s.stopWarning(about: bad)
+        check("Stopping the warning pastes nothing", w.pasted.isEmpty && !warns())
+        s.paste(s.history.clips.first { $0.text == bad })
+        check("After that it pastes", w.pasted == [bad], "\(w.pasted)")
         s.trusted = []
         w.copy(bad, from: "Terminal", id: "com.apple.Terminal")
         check("Your own command from Terminal does not nag", !warns())
@@ -284,6 +288,12 @@ enum Flows {
         check("Undo keeps the stand-ins", w.onBoard == "Dear Person 1, we wrote to Email 1.")
         w.copy("Dear Person 1, we wrote to Email 1.", from: "Claude")
         check("The same answer is left alone after that", w.onBoard == "Dear Person 1, we wrote to Email 1.")
+        check("With details found, Beaky says that names stay out", { s.openStandIns(s.history.clips.last); return s.line.contains("not the names") }(), s.line)
+        w.copy("the plan is the same as before", from: "Notes")
+        s.openStandIns()
+        check("With none found, it does not", s.line == "Nothing to hide?", s.line)
+        s.copyForAI()
+        check("Nor promises anything back", !s.line.contains("real details"), s.line)
     }
 
     private static func habits() {
@@ -437,6 +447,7 @@ enum Flows {
         w.trayBack.setData(try! JSONEncoder().encode([bad]), forType: .init(Tray.type))
         s.watchTray()
         check("What an agent hands back waits for you", s.handedBack.count == 1 && w.pasted.isEmpty)
+        check("Connecting folds away from then on", s.agentConnected && w.launch().agentConnected)
         s.pasteBack(bad)
         check("A risky answer from an agent asks first", { if case .careful = s.screen { return w.pasted.isEmpty }; return false }())
         s.watchTray(at: Date() + 3_601)
@@ -450,6 +461,8 @@ enum Flows {
         s.paused = true
         w.copy("while paused", from: "Notes")
         check("Nothing is kept while paused", s.history.clips.map(\.text) == ["drop", "keep"])
+        s.openSettings(); s.home()
+        check("Beaky goes on saying that it is paused", s.line.contains("Paused"), s.line)
         s.forgetEverything()
         check("Forgetting everything spares the nest", s.history.clips.map(\.text) == ["keep"])
     }

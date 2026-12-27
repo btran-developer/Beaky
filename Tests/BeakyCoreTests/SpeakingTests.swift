@@ -45,6 +45,12 @@ final class SpeakingTests: XCTestCase {
         XCTAssertGreaterThan(Message.habit(Route(from: "Safari", to: "Notes", kind: .link)).stays, Message.secretTakenOff("").stays)
     }
 
+    func testAHabitIsAskedInFull() {
+        let m = Message.habit(Route(from: "Numbers", to: "Mail", kind: .text))
+        XCTAssertEqual(m.title, "Always clean these for you?")
+        XCTAssertEqual(m.words, "Copies from Numbers that you paste into Mail. You cleaned the last 3.")
+    }
+
     /// The agent writes these, so a long one must not fill the screen.
     func testWhatAnAgentWritesIsKeptShort() {
         let m = Message.handedBack(by: String(repeating: "a", count: 500), ["Fix\n\n" + String(repeating: "b", count: 5_000)])

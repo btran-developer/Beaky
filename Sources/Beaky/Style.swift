@@ -8,7 +8,7 @@ extension Color {
     }
     static let ink = Color(hex: 0x12161B), teal = Color(hex: 0x0B6B7E), gold = Color(hex: 0xF2B92B), warn = Color(hex: 0xA93A1B)
     static let soft = Color(hex: 0x55626B), rule = Color(hex: 0xD8E0E3), pale = Color(hex: 0xEEF3F4), sky = Color(hex: 0xD5E4EE)
-    static let edge = Color(hex: 0x70858E), picked = Color(hex: 0xDCEBEE), pebble = Color(hex: 0x9DB4C0)
+    static let edge = Color(hex: 0x70858E), picked = Color(hex: 0xDCEBEE)
     static let old = Color(hex: 0xFBE0D6), new = Color(hex: 0xCDE7EC)
 }
 
@@ -123,12 +123,52 @@ extension Foot where More == EmptyView {
     init(_ t: String) { self.init(t) { EmptyView() } }
 }
 
+/// As tall as its content, up to a limit. Two in a row would otherwise share the height equally and cut the longer one.
+private struct AtMost: Layout {
+    let tall: CGFloat
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? size.width, height: min(size.height, tall))
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+/// Fits what is in it, and scrolls only once that is taller than the limit.
+struct Fitted<Content: View>: View {
+    let tall: CGFloat
+    @ViewBuilder var content: Content
+    var body: some View {
+        AtMost(tall: tall) {
+            ViewThatFits(in: .vertical) {
+                content.fixedSize(horizontal: false, vertical: true)
+                ScrollView { content.frame(maxWidth: .infinity, alignment: .leading) }
+            }
+        }
+    }
+}
+
+/// A line across the window that you should not miss.
+struct Notice<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        HStack(spacing: 14) { content }.font(.small).frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16).padding(.vertical, 8).background(Color.gold.opacity(0.18))
+    }
+}
+
 struct Bullets: View {
     let items: [String]
+    /// For steps that have to be done in order.
+    var numbered = false
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            ForEach(items, id: \.self) { i in
-                HStack(alignment: .firstTextBaseline, spacing: 8) { Text("•"); Text(i).fixedSize(horizontal: false, vertical: true) }.font(.main)
+            ForEach(Array(items.enumerated()), id: \.offset) { n, i in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if numbered { Text("\(n + 1).").fontWeight(.semibold).foregroundStyle(Color.teal) } else { Text("•") }
+                    Text(i).fixedSize(horizontal: false, vertical: true)
+                }.font(.main)
             }
         }
     }
