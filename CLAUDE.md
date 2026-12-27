@@ -26,3 +26,14 @@ New ones follow [Conventional Commits](https://www.conventionalcommits.org/en/v1
 - **`!` before the colon** marks a change that takes something away or changes a habit, such as another shortcut. The body says what people do instead.
 - **A pull request's title** has the same form, and so does the first line of the commit that merges it. Bringing main or another branch into yours keeps git's own "Merge …".
 - **A new version** is `chore(release): 2.3`.
+
+## Names of branches
+
+    feat/pinned-copies    fix/settings-spacing    docs/branch-names    chore/release-2.4
+
+- **`type/short-name`:** a type from the list above, a slash, and two to four words that say what the branch is about, in small letters with hyphens. No thread id, and no person's or agent's name.
+- **One branch for each piece of work.** Branches from before this rule keep their names.
+- **A pull request comes from the properly named branch.** Some sessions on the Mac may push only to a `claude/project-thread-…` branch. Then the session says which commit it pushed, and the cloud thread that sent it pushes the same commit on at once:
+  `git fetch origin claude/project-thread-ID && git push origin FETCH_HEAD:refs/heads/fix/settings-spacing`.
+  If git refuses because the named branch has something else by now, merge. Never force it.
+- **After merging,** the branch can go. Cloud threads can't delete branches, so don't try another way: say in the last report which ones can go, and the repository's owner deletes them on GitHub.
