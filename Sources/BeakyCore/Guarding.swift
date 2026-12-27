@@ -11,29 +11,6 @@ public enum SecretCare: Equatable, Sendable {
     public init(strict: Bool, calledByYou: Bool = false) { self = strict || calledByYou ? .takeOff : .mark }
 }
 
-/// How Beaky says that it took a secret off the clipboard.
-public enum SecretNotice: Equatable, Sendable {
-    /// Beaky comes out from under the menu bar and says it in a speech bubble.
-    case bubble
-    /// The small note beside the pointer, for people who hid Beaky.
-    case note
-
-    /// Long enough to look up and read it.
-    public static let stays: TimeInterval = 6
-
-    /// Nil when you asked not to be told.
-    public init?(wanted: Bool, quiet: Bool) {
-        guard wanted else { return nil }
-        self = quiet ? .note : .bubble
-    }
-
-    public static let title = "I’m holding your secret."
-    /// `keys` is the chosen shortcut in words, such as "Control Command V".
-    public static func words(_ keys: String) -> String {
-        "Command V won’t paste it. Press \(keys) within \(span(History().secretLife))."
-    }
-}
-
 /// An app whose copies Beaky leaves alone.
 public struct IgnoredApp: Codable, Equatable, Identifiable, Sendable {
     public let name: String

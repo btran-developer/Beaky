@@ -52,7 +52,7 @@ extension AppState {
         for e in events {
             if case .gave(let title, _) = e.what {
                 handedBack = Array((handedBack + [e]).suffix(10))
-                showToast?("\(e.agent) handed back: \(title)")
+                tell(.handedBack(by: e.agent, title))
             }
             trayLog = Array((trayLog + [e]).suffix(30))
         }

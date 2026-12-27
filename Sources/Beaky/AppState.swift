@@ -110,8 +110,8 @@ final class AppState: ObservableObject {
     @AppStorage("quiet", store: Preferences.store) var quiet = false { willSet { objectWillChange.send() } }
     /// A recognized secret comes off the clipboard at once, so only Beaky can paste it.
     @AppStorage("strict", store: Preferences.store) var strict = false { willSet { objectWillChange.send() } }
-    /// Say so when that happens.
-    @AppStorage("tellTakenOff", store: Preferences.store) var tellTakenOff = true { willSet { objectWillChange.send() } }
+    /// Read it through `silenced`.
+    @AppStorage("silenced", store: Preferences.store) var silencedSaved = "" { willSet { objectWillChange.send() } }
     @AppStorage("ignoredApps", store: Preferences.store) var ignoredSaved = "" { willSet { objectWillChange.send() } }
     @AppStorage("openAt", store: Preferences.store) var openAt = OpenAt.pointer { willSet { objectWillChange.send() } }
     @AppStorage("eveningTidy", store: Preferences.store) var eveningTidy = false { willSet { objectWillChange.send() } }
@@ -125,12 +125,12 @@ final class AppState: ObservableObject {
     var hidePanel: (() -> Void)?
     /// A short note beside the pointer. It shows even in Quiet mode.
     var showToast: ((String) -> Void)?
-    /// Beaky itself, coming out from under the menu bar with a title and a line in a speech bubble.
-    var showBubble: ((String, String) -> Void)?
+    /// Beaky itself, coming out from under the menu bar with a speech bubble. Use `tell`, which asks your settings first.
+    var showBubble: ((Message, (() -> Void)?) -> Void)?
     /// The note beside the pointer with an Undo button.
     var showUndo: ((String, @escaping () -> Void) -> Void)?
-    /// The same note with a Yes button.
-    var showOffer: ((String, @escaping () -> Void) -> Void)?
+    /// The same note with a button of another name.
+    var showNote: ((_ words: String, _ button: String, @escaping () -> Void) -> Void)?
     var intake = Intake()
     /// The secret that Beaky saw arrive, so it can be wiped from the clipboard when it is forgotten, or put back if it was none.
     var secretOnBoard: (id: UUID, was: Clipboard.Contents)?

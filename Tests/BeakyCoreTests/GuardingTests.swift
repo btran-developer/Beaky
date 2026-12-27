@@ -9,18 +9,6 @@ final class SecretCareTests: XCTestCase {
     }
 }
 
-final class SecretNoticeTests: XCTestCase {
-    func testHowBeakySaysIt() {
-        XCTAssertEqual(SecretNotice(wanted: true, quiet: false), .bubble)
-        XCTAssertEqual(SecretNotice(wanted: true, quiet: true), .note)
-        XCTAssertNil(SecretNotice(wanted: false, quiet: false))
-        XCTAssertNil(SecretNotice(wanted: false, quiet: true))
-    }
-    func testItSaysHowToPasteAndForHowLong() {
-        XCTAssertEqual(SecretNotice.words("Control Command V"), "Command V won’t paste it. Press Control Command V within a minute.")
-    }
-}
-
 final class MarkedSecretTests: XCTestCase {
     let t0 = Date(timeIntervalSince1970: 1_000_000)
 

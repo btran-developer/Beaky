@@ -1,0 +1,39 @@
+import XCTest
+@testable import BeakyCore
+
+final class SpeakingTests: XCTestCase {
+    func testAllNewsIsOnUntilSwitchedOff() {
+        var s = Silenced(saved: "")
+        XCTAssertTrue(News.allCases.allSatisfy { !s[$0] })
+        XCTAssertEqual(s.summary, "Everything")
+        s[.habit] = true
+        XCTAssertEqual(s.summary, "3 of 4")
+        XCTAssertEqual(Silenced(saved: s.saved), s)
+        for n in News.allCases { s[n] = true }
+        XCTAssertEqual(s.summary, "Nothing")
+        s[.secret] = false
+        XCTAssertFalse(Silenced(saved: s.saved)[.secret])
+        XCTAssertEqual(Silenced(saved: "habit,somethingnewer").news, [.habit])
+    }
+
+    func testASecretSaysHowToPasteItAndForHowLong() {
+        XCTAssertEqual(Message.secretTakenOff("Control Command V").words, "Command V won’t paste it. Press Control Command V within a minute.")
+    }
+
+    func testAnAnswerWithASecretSaysHowToPasteIt() {
+        XCTAssertFalse(Message.putBack([]).words.contains("secret"))
+        XCTAssertTrue(Message.putBack([], secretKeys: "Control Command V").words.hasSuffix("paste it with Control Command V."))
+    }
+
+    func testWhatHasAButtonStaysLonger() {
+        XCTAssertGreaterThan(Message.habit(Route(from: "Safari", to: "Notes", kind: .link)).stays, Message.secretTakenOff("").stays)
+    }
+
+    /// The agent writes these, so a long one must not fill the screen.
+    func testWhatAnAgentWritesIsKeptShort() {
+        let m = Message.handedBack(by: String(repeating: "a", count: 500), "Fix\n\n" + String(repeating: "b", count: 5_000))
+        XCTAssertLessThan(m.words.count, 150)
+        XCTAssertFalse(m.words.contains("\n"))
+        XCTAssertEqual(Message.handedBack(by: "claude-code", "Suggested fix").words, "claude-code handed back “Suggested fix”. It waits on the agent tray.")
+    }
+}

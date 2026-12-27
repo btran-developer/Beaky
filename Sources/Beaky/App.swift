@@ -64,12 +64,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         state.showPanel = { [weak self] in self?.show(quietly: $0) }
         state.hidePanel = { [weak self] in self?.panel.orderOut(nil); self?.updatePill() }
         state.showToast = { [weak self] in self?.showToast($0) }
-        state.showBubble = { [weak self] in self?.bubble.show($0, $1, under: self?.status.button?.window?.frame ?? .zero) }
+        state.showBubble = { [weak self] in self?.bubble.show($0, act: $1, under: self?.status.button?.window?.frame ?? .zero) }
         state.showUndo = { [weak self] in self?.showToast($0, undo: $1) }
         state.stopListening = { [weak self] in self?.openKey?.remove(); self?.nextKey?.remove() }
         state.onShortcut = { [weak self] in self?.listen() }
         state.showManual = { [weak self] in self?.openManual() }
-        state.showOffer = { [weak self] in self?.showToast($0, button: "Yes", undo: $1) }
+        state.showNote = { [weak self] in self?.showToast($0, button: $1, undo: $2) }
         if !testing { listen() }
         state.$gathering.map { $0 != nil }.removeDuplicates().sink { [weak self] on in
             self?.nextKey?.remove()
@@ -142,7 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// Quietly means without taking the keyboard from what you are typing.
     private func show(quietly: Bool) {
-        bubble.hide() // you are here now, and the window says the rest
+        bubble.windowOpened()
         if !quietly {
             stopWatchingDrag()
             state.checkPaste()
@@ -328,7 +328,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// With `undo`, the note has a button and stays a little longer.
     private func showToast(_ text: String, button: String = "Undo", undo: (() -> Void)? = nil) {
         let act = undo.map { undo in { [weak self] in undo(); self?.toast?.orderOut(nil); return } }
-        let view = FirstClickHost(rootView: PointerNote(text: text, button: button, undo: act))
+        let view = FirstClickHost(rootView: PointerNote(text: text, button: button, beaky: !state.quiet, undo: act))
         let note = toast ?? {
             let p = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
             p.level = .statusBar

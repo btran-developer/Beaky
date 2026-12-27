@@ -102,8 +102,15 @@ enum Pictures {
             _ = s.gathering?.advance()
             s.stackLoaded = true
             view = AnyView(GatherPill {}.environmentObject(s).frame(width: 420, height: 46))
-        case "bubble": view = AnyView(SpeechBubble(title: SecretNotice.title, words: SecretNotice.words(s.shortcut.words), still: true))
-        case "undo": view = AnyView(PointerNote(text: "Put back Priya, PO 20418 and 2 more.") {})
+        case "bubble": view = AnyView(SpeechBubble(message: .secretTakenOff(s.shortcut.words), still: true))
+        case "bubbleanswer":
+            let put = StandInTable.hide(in: ask.text, names: ["Dana Okafor"]).table.swaps
+            view = AnyView(SpeechBubble(message: .putBack(put), act: {}, still: true))
+        case "bubblehabit": view = AnyView(SpeechBubble(message: .habit(Route(from: "Numbers", to: "Mail", kind: .text)), act: {}, still: true))
+        case "bubbleagent": view = AnyView(SpeechBubble(message: .handedBack(by: "claude-code", "Suggested fix"), still: true))
+        case "note": view = AnyView(PointerNote(text: "Copied. Press ⌘V to paste."))
+        case "quietnote": view = AnyView(PointerNote(text: "\(Message.secretTakenOff(s.shortcut.words).title) \(Message.secretTakenOff(s.shortcut.words).words)", beaky: false))
+        case "undo": view = AnyView(PointerNote(text: "Forgotten.") {})
         default: break
         }
 

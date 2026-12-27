@@ -39,9 +39,9 @@ extension AppState {
         if clip.kind == .secret { guardClipboard(for: clip, SecretCare(strict: strict)) }
         let after = clipboard.changeCount
         changed()
-        let words = Answers.words(for: put) + (takenOff ? " It holds a secret, so paste it with \(shortcut.words)." : "")
-        say(.perched, words)
-        showUndo?(words) { [weak self] in self?.keepStandIns(answer, instead: clip.id, change: after) }
+        let message = Message.putBack(put, secretKeys: takenOff ? shortcut.words : nil)
+        say(.perched, message.words)
+        tell(message) { [weak self] in self?.keepStandIns(answer, instead: clip.id, change: after) }
         // An AI's answer can hold a risky command like any other copy.
         warnIfRisky(real, from: copy)
     }
