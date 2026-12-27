@@ -117,7 +117,7 @@ enum Pictures {
         case "note": view = AnyView(PointerNote(text: "Copied. Press ⌘V to paste."))
         case "quietnote": view = AnyView(PointerNote(text: "\(Message.secretTakenOff(s.shortcut.words).title) \(Message.secretTakenOff(s.shortcut.words).words)", beaky: false))
         case "undo": view = AnyView(PointerNote(text: "Forgotten.") {})
-        default: break
+        default: if let crowded = crowded(name, s) { view = crowded }
         }
 
         let host = NSHostingView(rootView: view)
