@@ -145,7 +145,9 @@ struct Fitted<Content: View>: View {
                 content.fixedSize(horizontal: false, vertical: true)
                 // What fits can look like all there is, which matters most in a warning.
                 VStack(alignment: .leading, spacing: 6) {
-                    ScrollView { content.frame(maxWidth: .infinity, alignment: .leading) }
+                    // Fades out, so no line is cut through its letters. The room below lets the last one scroll clear of that.
+                    ScrollView { content.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 20) }
+                        .mask { VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 20) } }
                     Text("Scroll for the rest").font(.small).foregroundStyle(Color.soft)
                 }
             }
