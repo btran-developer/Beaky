@@ -33,7 +33,7 @@ final class ManualTests: XCTestCase {
         "a.name", // the name of an open app
         "s.tidyRows.button", // TidyWordsTests
         "name", // the two buttons that connect an agent, read from connection(
-        "r.clip.title", // a copy in Tidy today
+        "r.clip.heading", // a copy in Tidy today
     ]
 
     /// Names that belong to macOS.
@@ -42,7 +42,7 @@ final class ManualTests: XCTestCase {
     /// The words in the manual for each key that Beaky listens to.
     private static let keys = [
         "kVK_Escape": "Escape", "kVK_UpArrow": "the arrow keys", "kVK_DownArrow": "the arrow keys", "kVK_Return": "Shift Return",
-        "kVK_ANSI_P": "Command P", "kVK_Delete": "Command Delete", "kVK_ANSI_N": "Control Command N",
+        "kVK_ANSI_P": "Command P", "kVK_ANSI_R": "Command R", "kVK_Delete": "Command Delete", "kVK_ANSI_N": "Control Command N",
     ]
 
     private let app = InterfaceRulesTests.folder
@@ -139,6 +139,10 @@ final class ManualTests: XCTestCase {
             case .clean: XCTAssertEqual(CleanPaste.clean(text).text, "https://harbour.example/plan")
             case .forAI: XCTAssertFalse(StandInTable.hide(in: text).table.swaps.isEmpty)
             case .tray: XCTAssertEqual(Tray.safe(text), text)
+            case .nest:
+                var h = History(clips: [Clip(kind: .text, text: "home by six"), Clip(kind: .text, text: text)])
+                h.setName(h.clips[1].id, "Home address")
+                XCTAssertEqual(h.find("home").first?.text, text)
             case .compare: XCTAssertEqual(Comparison(text, text.replacingOccurrences(of: "45", with: "30")).changeCount, 1)
             case .rework: XCTAssertEqual(Grounding.leftOut(of: "5 January", from: text, timesOnly: true).isEmpty, false, "It has more than one date to list")
             default: XCTFail("Try the new example on “\(page.rawValue)” here")

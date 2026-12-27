@@ -1,12 +1,12 @@
 import SwiftUI
 import BeakyCore
 
-private struct Padded<Content: View>: View {
+struct Padded<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View { VStack(alignment: .leading, spacing: 11) { content }.padding(16) }
 }
 
-private struct Label2: View {
+struct Label2: View {
     let t: String
     init(_ t: String) { self.t = t }
     var body: some View { Text(t).font(.label).foregroundStyle(Color.soft) }
@@ -160,7 +160,7 @@ struct GatherScreen: View {
                             Text("\(i + 1)").font(.label).frame(width: 26, height: 26)
                                 .background(i < g.next ? Color.white : .ink, in: Circle()).overlay(Circle().stroke(Color.ink))
                                 .foregroundStyle(i < g.next ? Color.ink : .white)
-                            Text(c.title).font(.main).lineLimit(1)
+                            Text(c.heading).font(.main).lineLimit(1)
                             Spacer(minLength: 0)
                             Text(i < g.next ? "Pasted" : i == g.next ? "Next" : "").font(.label)
                                 .foregroundStyle(i == g.next ? Color.teal : .soft)
@@ -355,7 +355,7 @@ struct TidyScreen: View {
                                     .overlay { if r.keep { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white) } }
                                     .frame(width: 20, height: 20)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(r.clip.title).font(.main).foregroundStyle(r.keep ? Color.ink : .soft).lineLimit(1)
+                                    Text(r.clip.heading).font(.main).foregroundStyle(r.keep ? Color.ink : .soft).lineLimit(1)
                                     Text(r.clip.pasteCount == 0 ? "Never pasted" : r.clip.pasteCount == 1 ? "Pasted once" : "Pasted \(r.clip.pasteCount) times")
                                         .font(.small).foregroundStyle(Color.soft)
                                 }

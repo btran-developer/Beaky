@@ -29,7 +29,7 @@ final class SavedDataTests: XCTestCase {
     /// Every field survives, so a new one can't be left out of `Clip.init(from:)`.
     func testEveryFieldComesBack() throws {
         var c = Clip(kind: .image, text: "words", rtf: Data([1]), imageFile: "a.picture", source: "Mail", copiedAt: Date(timeIntervalSince1970: 1), secretLabel: "x")
-        (c.pinned, c.pasteCount, c.notSecret) = (true, 4, true)
+        (c.pinned, c.pasteCount, c.notSecret, c.name) = (true, 4, true, "Home address")
         let data = try JSONEncoder().encode(c)
         XCTAssertEqual(try JSONDecoder().decode(Clip.self, from: data), c)
         XCTAssertEqual((try JSONSerialization.jsonObject(with: data) as? [String: Any])?.count, Mirror(reflecting: c).children.count, "give the new field a value above")
@@ -41,6 +41,14 @@ final class SavedDataTests: XCTestCase {
     func testNewsSwitchedOffFrom22() throws {
         let off = Silenced(saved: String(decoding: try saved("silenced-2.2.txt"), as: UTF8.self))
         XCTAssertEqual(off.news, [.secret, .answer, .habit, .agent])
+    }
+
+    /// The first version with names. An older Beaky reads this file too, and leaves the names out.
+    func testHistoryFrom24() throws {
+        let clips = try JSONDecoder().decode([Clip].self, from: saved("history-2.4.json"))
+        XCTAssertEqual(clips.map(\.name), ["Home address", nil])
+        XCTAssertEqual(clips.map(\.pinned), [true, false])
+        XCTAssertEqual(clips.map(\.text), ["14 Harbour Lane, Unit 3", "git status"])
     }
 
     func testNamesThatAreSaved() {

@@ -69,6 +69,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                       "Pick a copy with the arrow keys or the mouse, then press Return. A double-click pastes too.",
                       "Right-click a copy to do more with it. The question mark on a screen opens its page in this manual."]
         case .find: ["Press \(keys).", "Type a word from the copy, or describe it, such as “the address from Mail last week”.",
+                     "A copy that you gave a name comes first when you type that name.",
                      "To see only some copies, click **Links**, **Images**, **Code** or **Pinned**. **All** brings the rest back."]
         case .clean: ["Press \(keys) and pick a copy.", "Press Shift Return, or click **Clean**. The button says **Clean link** or **Fix lines** when Beaky has spotted what to clean.",
                       "If the words change, Beaky shows you first, and **Paste as copied** leaves them alone. If only the fonts go, it pastes right away."]
@@ -95,11 +96,14 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                        "A secret that Beaky missed\nA short password can look like ordinary text. Right-click it and choose **This is a secret**. Beaky then takes it off the clipboard and hides it.",
                        "Secrets and other apps\nUntil a secret is pasted or its time is up, Command V still pastes it and other apps could read it. To take secrets off the clipboard right away, open **Settings** and switch on **Only Beaky can paste secrets**.",
                        "When a secret is taken off\nBeaky comes out from under the menu bar each time, and says how to paste it. To stop that, open **Settings** and switch off **Secrets taken off the clipboard** under **Tell me about**. Command V still won’t paste the secret."]
-        case .nest: ["Pick a copy and press Command P, or click **Pin**. **Unpin** takes it out again.", "In **Settings**, choose how long to keep the rest under **Forget copies after**. Beaky keeps up to \(History().limit) of them.",
+        case .nest: ["Pick a copy and press Command P, or click **Pin**. **Unpin** takes it out again.",
+                     "To give a copy a name, such as “Home address”, press Command R, or right-click it and choose **Give it a name…**. Then click **Save the name**. That pins it too. The name shows above the copy in the list, and only the copy itself is pasted.",
+                     "To call it something else, press Command R again, or right-click it and choose **Change the name…**. To go without, clear the box and click **Remove the name**. The copy stays.",
+                     "In **Settings**, choose how long to keep the rest under **Forget copies after**. Beaky keeps up to \(History().limit) of them.",
                      "To sort the day’s copies, open the menu with three dots and choose **Tidy today**. Tick what to keep, and the big button says what goes. For \(span(Note.undoFor)), **Undo** brings it all back.",
                      "To be asked each evening from 6 PM, switch on **Evening reminder to tidy up** in **Settings**.",
                      "To clear out the rest at once, click **Forget all but pinned copies…** in **Settings**."]
-        case .keys: ["Return pastes, and Shift Return cleans first.", "Command 1 to Command 9 paste by place in the list.", "Command P pins a copy, or takes it out of the nest.",
+        case .keys: ["Return pastes, and Shift Return cleans first.", "Command 1 to Command 9 paste by place in the list.", "Command P pins a copy, or takes it out of the nest.", "Command R gives a copy a name, or changes it.",
                      "Command Delete forgets a copy. For \(span(Note.undoFor)), **Undo** at the bottom of the window brings it back, unless it was a secret.",
                      "Command and a click pick several copies, and Shift and a click pick all of them in between. Return then pastes them in order.",
                      "To paste without looking, press \(keys) and let go of only the last key. Tap that key to step down the list, and let go of the others to paste.",
@@ -126,6 +130,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
         case .clean: ("https://harbour.example/plan?utm_source=news&utm_id=88213", "Copy this and use Clean. The tracking part of the link goes.")
         case .forAI: ("Dana Okafor at dana@harbour.example was charged twice for order PO 20418. Write a short apology.", "Copy this and click For AI to see what gets hidden.")
         case .tray: ("TypeError: user.plan is undefined at line 4", "Put this on the tray, then ask your agent: “What is on my Beaky tray?”")
+        case .nest: ("14 Harbour Lane, Unit 3, Leeds", "Copy this, open Beaky and press Command R. Call it “Home address”, then type “home” in the list.")
         case .compare: ("Payment is due within 45 days of the invoice date.", "Copy this, change 45 to 30 in Notes, copy that, and compare them.")
         case .rework: ("The review moved to Tuesday 5 January at 2:30 PM. Slides are due Monday 4 January by noon.", "Copy this, right-click it in Beaky and choose List the dates.")
         default: nil

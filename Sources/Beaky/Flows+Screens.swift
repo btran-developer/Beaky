@@ -27,6 +27,42 @@ extension Flows {
         check("Leaving it changes nothing", s.history.clips == before && w.undo == nil)
     }
 
+    static func names() {
+        let w = World(), s = w.launch()
+        s.historyOpened(with: w.key)
+        func naming() -> Bool { if case .name = s.screen { return true }; return false }
+        w.copy("14 Harbour Lane, Unit 3", from: "Notes"); w.copy("home by six", from: "Mail")
+        s.query = "the place we live"
+        check("A description finds nothing yet", s.shown.isEmpty)
+        s.openName(s.history.clips[1])
+        check("Naming has a screen of its own", naming())
+        w.window = .inUse
+        s.saveName("  Home   address ", for: s.history.clips[1])
+        check("Then you are back in the list, at that copy", !naming() && s.selected == s.history.clips[1].id)
+        check("The answer is in the window", w.toasts.isEmpty && s.line.hasPrefix("Named"), s.line)
+        check("A name keeps the copy", s.history.clips[1].name == "Home address" && s.history.clips[1].pinned)
+        s.query = "home"
+        check("Its name brings it up first", s.shown.map(\.text) == ["14 Harbour Lane, Unit 3", "home by six"], "\(s.shown.map(\.text))")
+        s.query = "home address we live at"
+        check("So does a description with words from it", s.shown.first?.text == "14 Harbour Lane, Unit 3")
+        s.selected = nil; s.query = "address"; s.paste()
+        check("Only the copy is pasted", w.pasted == ["14 Harbour Lane, Unit 3"], "\(w.pasted)")
+        s.query = ""
+        w.copy("14 Harbour Lane, Unit 3", from: "Safari")
+        check("Copied again, it keeps its name", s.history.clips[0].name == "Home address")
+        s.forget(s.history.clips[0]); w.undo?()
+        check("Undo brings the name back too", s.history.clips.first?.name == "Home address")
+        s.saveNow()
+        let next = w.launch()
+        next.historyOpened(with: w.key)
+        check("It is there after reopening", next.history.clips.first?.name == "Home address")
+        next.saveName(" ", for: next.history.clips[0])
+        check("Without its name, the copy stays pinned", next.history.clips[0].name == nil && next.history.clips[0].pinned)
+        w.copy(key, from: "Terminal")
+        next.openName(next.history.clips.first { $0.kind == .secret })
+        check("A secret can't have one", !naming() && { if case .list = next.screen { return true }; return false }())
+    }
+
     static func linesThatFit() {
         let w = World(), s = w.launch()
         w.copy(key, from: "Terminal")

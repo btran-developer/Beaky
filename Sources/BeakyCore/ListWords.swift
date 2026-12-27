@@ -16,15 +16,17 @@ public struct EmptyList: Equatable, Sendable {
             case .links: (title, words) = ("No links yet", "Copy a web address and it shows up here.")
             case .images: (title, words) = ("No pictures yet", "Press Shift Command 5, click Options, and choose Clipboard. After that, Shift Command\u{00A0}4 sends screenshots here.")
             case .code: (title, words) = ("No code yet", "Copy a command or a few lines of code and they show up here.")
-            case .pinned: (title, words) = ("Nothing is pinned yet", "Pick a copy and click Pin. It then stays in the nest until you take it out.")
+            case .pinned: (title, words) = ("Nothing is pinned yet", "Pick a copy and click Pin. It then stays in the nest until you take it out, and you can give it a name.")
             }
         }
     }
 }
 
 extension Clip {
-    /// The small line under a copy. What matters most comes first, because a long app name can push the rest off the row.
+    /// The small line under a copy. Under a name it is the copy itself, so you can see what you are about to paste.
+    /// What matters most comes first, because a long app name can push the rest off the row.
     public func about(now: Date, secretLife: TimeInterval) -> String {
+        if heading != title { return title }
         let age = now.timeIntervalSince(copiedAt)
         let first: String
         if kind == .secret { first = "Gone in \(max(0, Int(secretLife - age))) s" }

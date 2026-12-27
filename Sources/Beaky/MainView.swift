@@ -52,6 +52,7 @@ struct RootView: View {
         case .swap(let alarm): SwapScreen(alarm: alarm)
         case .compare(let c, let a, let b): CompareScreen(c: c, a: a, b: b)
         case .tidy: TidyScreen()
+        case .name(let clip): NameScreen(clip: clip)
         case .settings: SettingsScreen()
         }
     }
@@ -167,6 +168,8 @@ struct ListScreen: View {
                         }
                     }
                     .frame(height: 330)
+                    // Back from another screen, such as naming, the copy you were at is in sight.
+                    .onAppear { if let id = s.selected { reader.scrollTo(id) } }
                     .onChange(of: s.selected) { _, id in if let id { reader.scrollTo(id) } }
                 }
             }
@@ -278,7 +281,9 @@ struct ClipRow: View {
                 .background(clip.kind == .secret ? Color.gold : .pale, in: RoundedRectangle(cornerRadius: 8))
                 .accessibilityLabel(clip.kind.name)
             VStack(alignment: .leading, spacing: 2) {
-                Text(clip.title).font(clip.kind == .code ? .mono : .main).lineLimit(1)
+                if clip.heading == clip.title { Text(clip.title).font(clip.kind == .code ? .mono : .main).lineLimit(1) }
+                // You chose the name to know the copy by, so all of it shows.
+                else { Text(clip.heading).font(.main.weight(.semibold)).fixedSize(horizontal: false, vertical: true) }
                 Text(meta).font(.small).foregroundStyle(Color.soft).lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -289,11 +294,12 @@ struct ClipRow: View {
                 Text("⌘\(number)").font(.small).foregroundStyle(Color.soft).accessibilityHidden(true)
             }
             if clip.pinned {
-                // The line under the copy says so in words.
-                Image(systemName: "pin.fill").font(.system(size: 12)).foregroundStyle(Color.teal).accessibilityHidden(true)
+                // The line under the copy says so in words, except under a name.
+                Image(systemName: "pin.fill").font(.system(size: 12)).foregroundStyle(Color.teal)
+                    .accessibilityLabel("Pinned").accessibilityHidden(clip.heading == clip.title)
             }
         }
-        .padding(.horizontal, 16).frame(minHeight: 54)
+        .padding(.horizontal, 16).padding(.vertical, clip.heading == clip.title ? 0 : 8).frame(minHeight: 54)
         .background(picked || s.picks.contains(clip.id) ? Color.picked : over ? .pale : .white)
         .background(HoverSensor { over = $0 })
         .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
@@ -310,6 +316,7 @@ struct ClipRow: View {
             Button("Forget") { s.forget(clip) }
             if clip.kind != .secret {
                 Divider()
+                Button(clip.name == nil ? "Give it a name…" : "Change the name…") { s.openName(clip) }
                 Button("Put on the agent tray") { s.putOnTray(clip) }
                 if !clip.text.isEmpty, Reshape.ready {
                     ForEach(Reshape.allCases, id: \.self) { how in Button(how.rawValue) { s.reshape(clip, how) } }

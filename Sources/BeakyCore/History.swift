@@ -26,6 +26,7 @@ public struct History: Sendable {
             c.pasteCount = old.pasteCount
             c.rtf = clip.rtf ?? old.rtf
             c.notSecret = old.notSecret
+            c.name = old.name
             // You called it a secret, so copying it again doesn't make it an ordinary copy.
             if old.kind == .secret, c.kind != .secret { (c.kind, c.secretLabel) = (.secret, old.secretLabel) }
             if old.notSecret == true { (c.kind, c.secretLabel) = (old.kind, nil) }
@@ -67,6 +68,15 @@ public struct History: Sendable {
         return true
     }
 
+    /// Naming a copy keeps it, so it goes in the nest too. Without a name it stays there. False for a secret, or when the copy is gone.
+    @discardableResult
+    public mutating func setName(_ id: UUID, _ typed: String) -> Bool {
+        guard let i = clips.firstIndex(where: { $0.id == id }), clips[i].kind != .secret else { return false }
+        clips[i].name = Clip.name(from: typed)
+        if clips[i].name != nil { clips[i].pinned = true }
+        return true
+    }
+
     public mutating func notSecret(_ id: UUID) {
         guard let i = clips.firstIndex(where: { $0.id == id }), clips[i].kind == .secret else { return }
         clips[i].kind = Classifier.kind(of: clips[i].text)
@@ -78,7 +88,7 @@ public struct History: Sendable {
     public mutating func markSecret(_ id: UUID, now: Date = Date()) -> Clip? {
         guard let i = clips.firstIndex(where: { $0.id == id }), clips[i].kind != .secret, clips[i].kind != .image else { return nil }
         var c = clips.remove(at: i)
-        (c.kind, c.secretLabel, c.notSecret, c.pinned, c.copiedAt) = (.secret, "secret", nil, false, now)
+        (c.kind, c.secretLabel, c.notSecret, c.pinned, c.name, c.copiedAt) = (.secret, "secret", nil, false, nil, now)
         clips.insert(c, at: 0)
         return c
     }
@@ -96,9 +106,10 @@ public struct History: Sendable {
         clips.insert(clip, at: clips.firstIndex { $0.copiedAt <= clip.copiedAt } ?? clips.endIndex)
     }
 
+    /// Copies whose name has all the words come first, since you chose that name to find them by. The rest are newest first.
     public func find(_ query: String, in filter: ClipFilter = .all) -> [Clip] {
         let words = query.lowercased().split(whereSeparator: \.isWhitespace)
-        return clips.filter { c in
+        let found = clips.filter { c in
             switch filter {
             case .all: break
             case .links: if c.kind != .link { return false }
@@ -109,9 +120,15 @@ public struct History: Sendable {
             guard !words.isEmpty else { return true }
             // A secret can be found by its label or app, never by its contents.
             let body = c.kind == .secret ? c.title : c.text
-            let hay = "\(body) \(c.source ?? "") \(c.kind.rawValue)".lowercased()
+            let hay = "\(c.kind == .secret ? "" : c.name ?? "") \(body) \(c.source ?? "") \(c.kind.rawValue)".lowercased()
             return words.allSatisfy { hay.contains($0) }
         }
+        guard !words.isEmpty else { return found }
+        func named(_ c: Clip) -> Bool {
+            guard c.kind != .secret, let name = c.name?.lowercased() else { return false }
+            return words.allSatisfy { name.contains($0) }
+        }
+        return found.filter(named) + found.filter { !named($0) }
     }
 
     // MARK: Evening tidy

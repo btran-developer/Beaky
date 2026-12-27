@@ -47,6 +47,7 @@ enum Flows {
             ("Kept between launches", .nest, "Pinned copies stay in the nest", relaunch),
             ("Evening tidy", .nest, "To be asked each evening", eveningTidy),
             ("Tidy and Undo", .nest, "Undo brings it all back", tidyUndone),
+            ("Names", .nest, "The name shows above the copy", names),
             ("Answers in the window", .settings, "What you do in Beaky’s window is answered there", answersInWindow),
             ("Lines that fit", nil, "Beaky only says something else", linesThatFit),
             ("Test settings", nil, "Only for testing Beaky", testSettings),

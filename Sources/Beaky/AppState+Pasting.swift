@@ -112,7 +112,7 @@ extension AppState {
     func togglePin(_ clip: Clip? = nil) {
         guard let c = clip ?? current else { return }
         guard history.setPinned(c.id, !c.pinned) else { return reply(.guarding, "Not that one. Secrets never go in the nest.") }
-        say(c.pinned ? .perched : .pebble, c.pinned ? "Out of the nest." : "In the nest. It stays until you say so.")
+        say(c.pinned ? .perched : .pebble, c.pinned ? "Out of the nest." : c.name == nil ? "In the nest. Command R gives it a name." : "In the nest. It stays until you say so.")
         changed()
     }
 
