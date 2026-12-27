@@ -38,6 +38,10 @@ final class SavedDataTests: XCTestCase {
         let apps = IgnoredApps(saved: String(decoding: try saved("ignored-2.1.json"), as: UTF8.self))
         XCTAssertEqual(apps.apps, [IgnoredApp(name: "Passwords", bundle: "com.apple.Passwords"), IgnoredApp(name: "Old Terminal", bundle: nil)])
     }
+    func testNewsSwitchedOffFrom22() throws {
+        let off = Silenced(saved: String(decoding: try saved("silenced-2.2.txt"), as: UTF8.self))
+        XCTAssertEqual(off.news, [.secret, .answer, .habit, .agent])
+    }
 
     func testNamesThatAreSaved() {
         XCTAssertEqual([ClipKind.text, .link, .image, .code, .secret].map(\.rawValue), ["text", "link", "image", "code", "secret"])
