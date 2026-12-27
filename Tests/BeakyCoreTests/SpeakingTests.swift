@@ -31,6 +31,16 @@ final class SpeakingTests: XCTestCase {
         XCTAssertFalse(agent.waits(for: agent) || secret.waits(for: put) || put.waits(for: agent))
     }
 
+    func testUnreadThingsFromAnAgentBecomeOneMessage() {
+        let one = Message.handedBack(by: "claude-code", ["Fix"]), two = Message.handedBack(by: "claude-code", ["a", "b"])
+        XCTAssertEqual(two.after(one).words, "claude-code handed back 3 things. They wait on the agent tray.")
+        XCTAssertEqual(one.after(two.after(one)).words, "claude-code handed back 4 things. They wait on the agent tray.")
+        XCTAssertTrue(one.after(.handedBack(by: "codex", ["x"])).words.hasPrefix("Your agents handed back 2 things"))
+        XCTAssertEqual(one.after(nil), one)
+        XCTAssertEqual(one.after(.putBack([])), one)
+        XCTAssertEqual(Message.secretTakenOff("").after(one), .secretTakenOff(""))
+    }
+
     func testWhatHasAButtonStaysLonger() {
         XCTAssertGreaterThan(Message.habit(Route(from: "Safari", to: "Notes", kind: .link)).stays, Message.secretTakenOff("").stays)
     }

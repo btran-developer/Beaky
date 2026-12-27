@@ -39,11 +39,13 @@ enum PopupTest {
 
             s.tell(put) {}
             s.tell(agent)
+            s.tell(agent)
             try? await Task.sleep(for: .seconds(0.5))
             check("An agent does not push an Undo away", bubbles().first?.ignoresMouseEvents == false)
             delegate.closeBubble()
             try? await Task.sleep(for: .seconds(0.5))
-            check("It comes right after", bubbles().first?.ignoresMouseEvents == true)
+            let words = (bubbles().first?.contentView as? FirstClickHost<SpeechBubble>)?.rootView.message.words ?? "nothing"
+            check("Both that waited come right after, as one", words.contains("2 things"), words)
             delegate.closeBubble()
 
             for i in 0..<60 {

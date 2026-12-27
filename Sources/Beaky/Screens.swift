@@ -415,8 +415,12 @@ struct SettingsScreen: View {
                 Menu(s.silenced.summary) {
                     ForEach(News.allCases) { n in Toggle(n.name, isOn: Binding(get: { !s.silenced[n] }, set: { s.silenced[n] = !$0 })) }
                 }
+                // The switches below would come out gray inside a menu, and do nothing.
+                .toggleStyle(.automatic)
                 .fixedSize().hand().accessibilityLabel("Tell me about")
             }
+            Text("What Beaky may bring up while you work in another app.")
+                .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
             row("Offer to tidy the day after 6 PM") { Toggle($0, isOn: $s.eveningTidy) }
             row("Open Beaky when you log in") { Toggle($0, isOn: Binding(get: { s.opensAtLogin }, set: { s.opensAtLogin = $0 })) }
             row("Forget copies after") {

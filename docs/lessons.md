@@ -44,6 +44,10 @@ Caught by: nothing.
 Inside `fixedSize`, a frame with a `maxWidth` keeps the height its words need on one line. `UpTo` asks for the height at the width they get.
 Caught by: nothing. Look at `--picture quietnote`.
 
+**Every option in a menu was gray and did nothing.**
+Settings gives its on/off controls the switch style, and a `Toggle` inside a `Menu` takes that over. macOS turns a switch in a menu off. The menu needs `.toggleStyle(.automatic)`. `--picture` only shows menus closed.
+Caught by: the Choosing what to be told flow, which opens the menu with `MenuReader`.
+
 **The AI built into macOS drops facts and mixes up columns.**
 Its text reads well and is wrong. `Grounding` lists what was left out. "Make a table" was removed because no check made it safe.
 Caught by: `GroundingTests`. `--reshapetest` shows real answers.
