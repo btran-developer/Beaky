@@ -40,6 +40,10 @@ Caught by: nothing.
 The bubble's animation and the hiding of its window run on two timers, and macOS can start either one late. The window now waits half a second longer.
 Caught by: nothing.
 
+**A long note beside the pointer was cut off after one line.**
+Inside `fixedSize`, a frame with a `maxWidth` keeps the height its words need on one line. `UpTo` asks for the height at the width they get.
+Caught by: nothing. Look at `--picture quietnote`.
+
 **The AI built into macOS drops facts and mixes up columns.**
 Its text reads well and is wrong. `Grounding` lists what was left out. "Make a table" was removed because no check made it safe.
 Caught by: `GroundingTests`. `--reshapetest` shows real answers.
