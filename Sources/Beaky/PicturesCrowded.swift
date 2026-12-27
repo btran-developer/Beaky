@@ -89,7 +89,7 @@ extension Pictures {
             let home = clip("14 Harbour Lane, Unit 3, Leeds", "Notes"), reply = clip("Thanks for the invitation. I can’t make it this week, but I would be glad to meet next week.", "Mail")
             let restart = clip("sudo launchctl kickstart -k system/com.example.printer", "Terminal", .code), bill = clip("invoice total $1,284", "Preview", .image)
             var h = History(clips: [clip("Can we move Thursday's call to 2:30?", "Mail", ago: 8), home, reply, restart, bill, link])
-            for (c, n) in [(home, "Home address"), (reply, "Polite no to a meeting this week, with an offer for next week"), (restart, "Restart the printer"), (bill, String(repeating: "W", count: 60))] { h.setName(c.id, n) }
+            for (c, n) in [(home, "Home address"), (reply, "Polite no to a meeting this week, with an offer for later"), (restart, "Restart the printer"), (bill, String(repeating: "W", count: 60))] { h.setName(c.id, n) }
             h.setPinned(link.id, true)
             s.history = h; s.selected = home.id; s.say(.pebble, "Named, and in the nest.")
         case "name": s.openName(clip("14 Harbour Lane, Unit 3, Leeds", "Notes"))
