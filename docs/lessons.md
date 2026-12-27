@@ -117,6 +117,10 @@ Caught by: the Secrets on the clipboard, Strict mode and Quitting flows. Nothing
 macOS can only limit a copy to this Mac when it is written, so Beaky writes back everything that was there, in the same order. Pictures of it are left out, since fetching them can be slow.
 Caught by: the Secrets on the clipboard flow, for styled text.
 
+**In full screen, Beaky spoke on the wrong display.**
+There the title bar is a window of its own, parked above the display, and it comes first in the list. macOS also still leaves room for the menu bar that is hidden.
+Caught by: `PlacementTests`, for the title bar. For the room, only `--popuptest` in full screen, by reading where the bubble was.
+
 **A rule must cover every way out.**
 Pasting one risky command asked first, but pasting it with others or from a stack did not. All of them now go through `asksFirst`.
 Caught by: the Risky command flow.

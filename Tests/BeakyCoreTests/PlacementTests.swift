@@ -20,6 +20,17 @@ final class PlacementTests: XCTestCase {
         XCTAssertNil(Placement.display(typingIn: window, pointer: .zero, of: []))
     }
 
+    func testInFullScreenTheTitleBarIsNotTheWindowInUse() {
+        let main = display(0, 0), side = display(1440, 0), above = display(0, 900)
+        let bar = CGRect(x: 0, y: 900, width: 1440, height: 32)
+        XCTAssertEqual(Placement.inUse([bar, main.frame]), main.frame)
+        XCTAssertEqual(Placement.display(typingIn: Placement.inUse([bar, main.frame]), pointer: CGPoint(x: 1500, y: 10), of: [main, side, above]), main)
+        let small = CGRect(x: 100, y: 100, width: 300, height: 90), behind = CGRect(x: 0, y: 0, width: 900, height: 600)
+        XCTAssertEqual(Placement.inUse([small, behind]), small, "A small window is still the one in use")
+        XCTAssertEqual(Placement.inUse([behind, small]), behind)
+        XCTAssertNil(Placement.inUse([]))
+    }
+
     func testBeakyHangsUnderItsIcon() {
         let d = display(0, 0), at = Placement.bubble(size, beaky: beaky, icon: icon(1000, on: d), on: d)
         XCTAssertEqual(at.x + size.width - beaky, 1019)
