@@ -21,6 +21,7 @@ enum Flows {
             ("Strict mode", .guards, "switch on Only Beaky can paste secrets", strict),
             ("Saying a secret was taken off", .guards, "says how to paste it", sayingTakenOff),
             ("Telling you things", .settings, "comes out from under the menu bar", tellingYou),
+            ("Choosing what to be told", .settings, "A tick means that it is on", choosingNews),
             ("Every message", nil, "Each one says what it needs to itself", everyMessage),
             ("This is a secret", .guards, "takes it off the clipboard and hides it", thisIsASecret),
             ("Quitting", nil, "Beaky cleans up by itself, with nothing to choose", quitting),
@@ -212,6 +213,17 @@ enum Flows {
         w.copy("lunch at noon", from: "Mail")
         s.forget(s.history.clips[0])
         check("A reply to what you do in Beaky is not news", w.bubbles.count == 7)
+    }
+
+    private static func choosingNews() {
+        let w = World(), s = w.launch(), names = News.allCases.map(\.name)
+        s.screen = .settings
+        let settings = MenuReader(SettingsScreen().environmentObject(s)) { s.now += 1 }
+        func ticks(_ title: String) -> [Bool] { MenuReader.items(settings.open(title), named: names).map { $0.isEnabled && $0.state == .on } }
+        check("All news can be chosen, and is on", ticks("Everything") == [true, true, true, true], "\(ticks("Everything"))")
+        if let menu = settings.open("Everything"), let habit = menu.items.firstIndex(where: { $0.title == News.habit.name }) { menu.performActionForItem(at: habit) }
+        check("A click switches off just that one", s.silenced.news == [.habit])
+        check("Its tick goes", ticks("3 of 4") == [true, true, false, true], "\(ticks("3 of 4"))")
     }
 
     /// Sets off each message the way a person or an agent would, so none gets lost on its way to the screen.
