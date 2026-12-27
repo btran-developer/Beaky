@@ -48,7 +48,7 @@ final class SpeakingTests: XCTestCase {
     func testAHabitIsAskedInFull() {
         let m = Message.habit(Route(from: "Numbers", to: "Mail", kind: .text))
         XCTAssertEqual(m.title, "Always clean these for you?")
-        XCTAssertEqual(m.words, "Copies from Numbers that you paste into Mail. You cleaned the last 3.")
+        XCTAssertEqual(m.words, "Copies from Numbers that you paste into Mail. You cleaned the last\u{00A0}3.")
     }
 
     /// The agent writes these, so a long one must not fill the screen.

@@ -143,7 +143,11 @@ struct Fitted<Content: View>: View {
         AtMost(tall: tall) {
             ViewThatFits(in: .vertical) {
                 content.fixedSize(horizontal: false, vertical: true)
-                ScrollView { content.frame(maxWidth: .infinity, alignment: .leading) }
+                // What fits can look like all there is, which matters most in a warning.
+                VStack(alignment: .leading, spacing: 6) {
+                    ScrollView { content.frame(maxWidth: .infinity, alignment: .leading) }
+                    Text("Scroll for the rest").font(.small).foregroundStyle(Color.soft)
+                }
             }
         }
     }
@@ -166,7 +170,7 @@ struct Bullets: View {
         VStack(alignment: .leading, spacing: 5) {
             ForEach(Array(items.enumerated()), id: \.offset) { n, i in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    if numbered { Text("\(n + 1).").fontWeight(.semibold).foregroundStyle(Color.teal) } else { Text("•") }
+                    if numbered { Text("\(n + 1).").fontWeight(.semibold).monospacedDigit().foregroundStyle(Color.teal).frame(width: 16, alignment: .leading) } else { Text("•") }
                     Text(i).fixedSize(horizontal: false, vertical: true)
                 }.font(.main)
             }

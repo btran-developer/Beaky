@@ -315,7 +315,8 @@ struct StandInScreen: View {
                 // While a word is typed, Return hides that word instead.
                 .keyboardShortcut(extra.isEmpty ? .defaultAction : nil)
         }
-        Foot("The list of who is who never leaves this Mac. When you copy the AI's answer, the real details go back in by themselves.")
+        Foot(n == 0 ? "Nothing leaves this Mac until you paste it."
+             : "The list of who is who never leaves this Mac. When you copy the AI’s answer, the real details go back in by themselves.")
     }
     /// The stand-ins stand out, so a name left in plain text is easy to spot.
     private var marked: AttributedString {
@@ -375,7 +376,7 @@ struct TidyScreen: View {
         } else {
             Padded { Text("Everything from today is already sorted.").font(.main).foregroundStyle(Color.soft) }
         }
-        Foot("Only today’s copies are listed. What you tick is pinned. You can undo this for a few seconds.")
+        Foot(s.tidyRows.isEmpty ? "Only today’s copies are listed here." : "Only today’s copies are listed. What you tick is pinned. You can undo this for a few seconds.")
     }
 }
 
@@ -398,7 +399,7 @@ struct SettingsScreen: View {
                 : "Press it now to test it.", color: s.shortcutHeard ? .teal : s.shortcutTaken ? .warn : .soft) {
                 Picker($0, selection: $s.shortcut) { ForEach(Shortcut.allCases, id: \.self) { Text("\($0.words)  \($0.rawValue)") } }.fixedSize()
             }
-            row("Where the window opens") {
+            row("Window opens") {
                 Picker($0, selection: $s.openAt) { ForEach(OpenAt.allCases, id: \.self) { Text($0.words) } }.fixedSize()
             }
             row("Start when you log in") { Toggle($0, isOn: Binding(get: { s.opensAtLogin }, set: { s.opensAtLogin = $0 })) }
@@ -532,11 +533,12 @@ struct SettingsScreen: View {
     }
     /// One setting with all that belongs to it, between two lines, so its note can't be taken for the next one's.
     private func cell(note: String? = nil, color: Color = .soft, @ViewBuilder _ setting: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        // The note is close to its setting and far from the line, since a switch is taller than its words.
+        VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) { setting() }
             if let note { Text(note).font(.small).foregroundStyle(color).fixedSize(horizontal: false, vertical: true) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10).padding(.bottom, note == nil ? 10 : 15)
         .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
     }
 }

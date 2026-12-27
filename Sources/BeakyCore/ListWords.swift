@@ -14,7 +14,7 @@ public struct EmptyList: Equatable, Sendable {
             switch filter {
             case .all: (title, words) = ("Nothing here yet", "Copy anything. \(keys) brings it back.")
             case .links: (title, words) = ("No links yet", "Copy a web address and it shows up here.")
-            case .images: (title, words) = ("No pictures yet", "Press Shift Command 5, click Options, and choose Clipboard. After that, Shift Command 4 sends screenshots here.")
+            case .images: (title, words) = ("No pictures yet", "Press Shift Command 5, click Options, and choose Clipboard. After that, Shift Command\u{00A0}4 sends screenshots here.")
             case .code: (title, words) = ("No code yet", "Copy a command or a few lines of code and they show up here.")
             case .pinned: (title, words) = ("Nothing is pinned yet", "Pick a copy and click Pin. It then stays in the nest until you take it out.")
             }
