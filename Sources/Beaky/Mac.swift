@@ -19,6 +19,35 @@ struct Mac {
         NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && $0 != .current }
             .compactMap { app in app.localizedName.map { IgnoredApp(name: $0, bundle: app.bundleIdentifier) } }
     }
+    /// Where the window is that you are typing in. macOS tells its place without any permission, and Beaky asks for nothing else.
+    var typingIn: () -> CGRect? = {
+        guard let app = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return nil }
+        // Ordinary windows are on layer 0.
+        return Placement.inUse(windows(on: 0).filter { $0.app == app }.map(\.frame))
+    }
+    @MainActor static func displays() -> [Display] {
+        let bars = windows(on: Int(CGWindowLevelForKey(.mainMenuWindow))).map(\.frame)
+        return NSScreen.screens.map { s in
+            let notch = s.auxiliaryTopLeftArea.flatMap { left in s.auxiliaryTopRightArea.flatMap { left.maxX < $0.minX ? left.maxX...$0.minX : nil } }
+            var area = s.visibleFrame
+            // In another app's full screen, macOS still leaves out the menu bar that is not there.
+            if !bars.contains(where: { $0.minX == s.frame.minX && $0.maxY == s.frame.maxY && $0.width == s.frame.width }) {
+                area.size.height = s.frame.maxY - s.safeAreaInsets.top - area.minY
+            }
+            return Display(frame: s.frame, area: area, notch: notch)
+        }
+    }
+    /// The windows on screen, from front to back, and whose they are.
+    private static func windows(on layer: Int) -> [(app: pid_t, frame: CGRect)] {
+        guard let top = NSScreen.screens.first?.frame.maxY,
+              let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return [] }
+        return all.compactMap { w in
+            guard w[kCGWindowLayer as String] as? Int == layer, let app = w[kCGWindowOwnerPID as String] as? pid_t,
+                  let bounds = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: bounds) else { return nil }
+            // Counted from the top of the first display here, and from its bottom everywhere else.
+            return (app, CGRect(x: r.minX, y: top - r.maxY, width: r.width, height: r.height))
+        }
+    }
     var inputCount: () -> UInt64 = { Clipboard.inputCount() }
 
     /// Seconds since the last key press or click. It needs no permission.
@@ -52,7 +81,7 @@ struct Mac {
 /// and can never change yours.
 enum Preferences {
     /// Every switch that opens Beaky for something other than using it.
-    static let testSwitches: Set<String> = ["--selftest", "--flowtest", "--reshapetest", "--traytest", "--hovertest", "--dropsource", "--droptest", "--picture"]
+    static let testSwitches: Set<String> = ["--selftest", "--flowtest", "--reshapetest", "--traytest", "--hovertest", "--popuptest", "--dropsource", "--droptest", "--picture"]
     static let testing = !testSwitches.isDisjoint(with: CommandLine.arguments)
 
     static let store: UserDefaults = {

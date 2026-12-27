@@ -36,6 +36,14 @@ Caught by: `--hovertest`.
 macOS only shows Beaky's cursor over a window that has the keyboard, and those never take it. They can only show the hover tint.
 Caught by: nothing.
 
+**Beaky vanished halfway through leaving.**
+The bubble's animation and the hiding of its window run on two timers, and macOS can start either one late. The window now waits half a second longer.
+Caught by: nothing.
+
+**A long note beside the pointer was cut off after one line.**
+Inside `fixedSize`, a frame with a `maxWidth` keeps the height its words need on one line. `UpTo` asks for the height at the width they get.
+Caught by: nothing. Look at `--picture quietnote`.
+
 **The AI built into macOS drops facts and mixes up columns.**
 Its text reads well and is wrong. `Grounding` lists what was left out. "Make a table" was removed because no check made it safe.
 Caught by: `GroundingTests`. `--reshapetest` shows real answers.
@@ -108,6 +116,10 @@ Caught by: the Secrets on the clipboard, Strict mode and Quitting flows. Nothing
 **Marking a copy meant writing it again.**
 macOS can only limit a copy to this Mac when it is written, so Beaky writes back everything that was there, in the same order. Pictures of it are left out, since fetching them can be slow.
 Caught by: the Secrets on the clipboard flow, for styled text.
+
+**In full screen, Beaky spoke on the wrong display.**
+There the title bar is a window of its own, parked above the display, and it comes first in the list. macOS also still leaves room for the menu bar that is hidden.
+Caught by: `PlacementTests`, for the title bar. For the room, only `--popuptest` in full screen, by reading where the bubble was.
 
 **A rule must cover every way out.**
 Pasting one risky command asked first, but pasting it with others or from a stack did not. All of them now go through `asksFirst`.

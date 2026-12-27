@@ -13,9 +13,9 @@ extension AppState {
         guard let route = route(c) else { return }
         if let offer = habits.saw(route, cleaned: cleaned) {
             habitOffer = offer
-            // The window closes to paste, so ask beside the pointer. The question also waits in the list.
+            // The window closes to paste, so Beaky comes out to ask. The question also waits in the list.
             mac.after(0.6) { [weak self] in
-                self?.showOffer?("Cleaned \(Habits.enough) in a row from \(route.from) into \(route.to). Always do that?") { self?.answerHabit(true) }
+                self?.tell(.habit(route)) { self?.answerHabit(true) }
             }
         }
         vault.save(habits)

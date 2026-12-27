@@ -40,13 +40,19 @@ enum HoverTest {
             state.gathering = Gathering(items: [link, person])
             state.hidePanel?()
             try? await Task.sleep(for: .seconds(0.6))
-            for name in ["pill", "note"] {
+            var done: [NSWindow] = []
+            for name in ["pill", "note", "bubble"] {
                 if name == "note" {
                     state.gathering = nil
                     state.showUndo?("Forgotten.") {}
                     try? await Task.sleep(for: .seconds(0.6))
                 }
-                if let w = NSApp.windows.first(where: { $0.isVisible && $0 !== delegate.panel && !sensors(in: $0.contentView).isEmpty }) {
+                if name == "bubble" {
+                    state.tell(.habit(Route(from: "Safari", to: "Notes", kind: .link))) {}
+                    try? await Task.sleep(for: .seconds(1))
+                }
+                if let w = NSApp.windows.first(where: { $0.isVisible && $0 !== delegate.panel && !done.contains($0) && !sensors(in: $0.contentView).isEmpty }) {
+                    done.append(w)
                     let ok = await check(name, in: w)
                     failed = failed || !ok
                 } else { print("FAIL  \(name): no window"); failed = true }

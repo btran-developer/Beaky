@@ -2,6 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import Combine
 import SwiftUI
+import BeakyCore
 
 /// Floats over other apps without taking you out of the one you are in.
 final class FloatingPanel: NSPanel {
@@ -19,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var openKey: HotKey?, nextKey: HotKey?
     private var watching: Set<AnyCancellable> = []
     private var toast: NSPanel?
+    private let bubble = BubblePanel()
     private let drop = PictureDrop()
     private var pill: NSPanel?
     private var toastCount = 0
@@ -63,11 +65,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         state.showPanel = { [weak self] in self?.show(quietly: $0) }
         state.hidePanel = { [weak self] in self?.panel.orderOut(nil); self?.updatePill() }
         state.showToast = { [weak self] in self?.showToast($0) }
+        state.showBubble = { [weak self] in self?.bubble.show($0, act: $1) }
+        bubble.icon = { [weak self] in self?.iconFrame }
+        bubble.display = { [state] in Placement.display(typingIn: state.mac.typingIn(), pointer: NSEvent.mouseLocation, of: Mac.displays()) }
         state.showUndo = { [weak self] in self?.showToast($0, undo: $1) }
         state.stopListening = { [weak self] in self?.openKey?.remove(); self?.nextKey?.remove() }
         state.onShortcut = { [weak self] in self?.listen() }
         state.showManual = { [weak self] in self?.openManual() }
-        state.showOffer = { [weak self] in self?.showToast($0, button: "Yes", undo: $1) }
+        state.showNote = { [weak self] in self?.showToast($0, button: $1, undo: $2) }
         if !testing { listen() }
         state.$gathering.map { $0 != nil }.removeDuplicates().sink { [weak self] on in
             self?.nextKey?.remove()
@@ -140,6 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// Quietly means without taking the keyboard from what you are typing.
     private func show(quietly: Bool) {
+        bubble.windowOpened()
         if !quietly {
             stopWatchingDrag()
             state.checkPaste()
@@ -322,10 +328,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: Notes beside the pointer
 
+    var iconFrame: CGRect? { status.button?.window?.frame }
+    /// What macOS says about the icon, for `PopupTest`.
+    var iconOnScreen: Bool { status.button?.window?.occlusionState.contains(.visible) ?? false }
+    func closeBubble() { bubble.hide() }
+
     /// With `undo`, the note has a button and stays a little longer.
     private func showToast(_ text: String, button: String = "Undo", undo: (() -> Void)? = nil) {
         let act = undo.map { undo in { [weak self] in undo(); self?.toast?.orderOut(nil); return } }
-        let view = FirstClickHost(rootView: PointerNote(text: text, button: button, undo: act))
+        let view = FirstClickHost(rootView: PointerNote(text: text, button: button, beaky: !state.quiet, undo: act))
         let note = toast ?? {
             let p = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
             p.level = .statusBar
@@ -339,13 +350,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }()
         note.contentView = view
         note.ignoresMouseEvents = undo == nil
-        let size = view.fittingSize, mouse = NSEvent.mouseLocation
-        var frame = NSRect(x: mouse.x + 12, y: mouse.y - size.height - 12, width: size.width, height: size.height)
-        if let area = (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main)?.visibleFrame {
-            frame.origin.x = min(max(frame.minX, area.minX + 4), area.maxX - frame.width - 4)
-            frame.origin.y = min(max(frame.minY, area.minY + 4), area.maxY - frame.height - 4)
-        }
-        note.setFrame(frame, display: true)
+        let size = view.fittingSize
+        note.setFrame(NSRect(origin: Placement.note(size, pointer: NSEvent.mouseLocation, of: Mac.displays()), size: size), display: true)
         note.alphaValue = 1
         note.orderFrontRegardless()
         toastCount += 1
@@ -431,6 +437,7 @@ enum Main {
         if CommandLine.arguments.contains("--reshapetest") { SelfTest.reshape() }
         if CommandLine.arguments.contains("--traytest") { SelfTest.tray() }
         if CommandLine.arguments.contains("--hovertest") { HoverTest.run() }
+        if CommandLine.arguments.contains("--popuptest") { PopupTest.run() }
         if CommandLine.arguments.contains("--dropsource") { DropTest.source() }
         if CommandLine.arguments.contains("--droptest") { DropTest.run() }
         if let i = CommandLine.arguments.firstIndex(of: "--picture") { Pictures.run(CommandLine.arguments.dropFirst(i + 1).first ?? "") }

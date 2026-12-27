@@ -32,7 +32,8 @@ extension AppState {
 
     private func arrived(_ secret: Clip) {
         guardClipboard(for: secret, SecretCare(strict: strict))
-        if strict { sayTakenOff() }
+        // Without this, Command V would do nothing and not say why.
+        if strict { tell(.secretTakenOff(shortcut.words)) }
         if case .list = screen { say(.guarding, "Nobody gets past me.") }
     }
 

@@ -339,16 +339,34 @@ struct GatherPill: View {
 /// A short note beside the pointer, with an Undo button when there is something to undo.
 struct PointerNote: View {
     let text: String
-    var button = "Undo", undo: (() -> Void)?
+    var button = "Undo", beaky = true, undo: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text(text).font(.system(size: 13, weight: .semibold)).lineLimit(2).frame(maxWidth: 320, alignment: .leading)
+        HStack(spacing: 8) {
+            if beaky { Image(nsImage: Art.beaky(.perched)).resizable().scaledToFit().frame(height: 26).accessibilityHidden(true) }
+            // As wide as its words, up to a limit, and then on more lines.
+            UpTo(width: 320) { Text(text).font(.system(size: 13, weight: .semibold)).lineLimit(4) }
             if let undo {
-                Button(button, action: undo).buttonStyle(WordButton(color: .gold, font: .system(size: 13, weight: .bold)))
+                Button(button, action: undo).buttonStyle(WordButton(font: .system(size: 13, weight: .bold)))
             }
         }
-        .foregroundStyle(.white).padding(.horizontal, 12).padding(.vertical, 7).background(Color.ink, in: Capsule())
-        .padding(6).fixedSize()
+        .foregroundStyle(Color.ink).padding(.horizontal, 12).padding(.vertical, 6)
+        .background(.white, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.ink, lineWidth: 1.5))
+        .shadow(color: .black.opacity(0.25), radius: 5, y: 2)
+        .padding(10).fixedSize()
+    }
+}
+
+/// Gives words their own width up to a limit, and past it the height for more lines. A frame with a `maxWidth` keeps the height of one line
+/// inside `fixedSize`, which cuts them off.
+private struct UpTo: Layout {
+    let width: CGFloat
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let words = subviews.first else { return .zero }
+        return words.sizeThatFits(ProposedViewSize(width: min(words.sizeThatFits(.unspecified).width, width), height: nil))
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }

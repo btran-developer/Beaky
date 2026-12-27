@@ -27,7 +27,9 @@ final class ManualTests: XCTestCase {
         "f.rawValue", // ClipFilter, checked below
         "how.rawValue", // Reshape, checked below
         "p.rawValue", // the manual's own pages
-        "button", // Undo or Yes, on a note beside the pointer
+        "button", // Undo or Yes, on a note beside the pointer or in the speech bubble
+        "n.name", // News, checked below
+        "s.silenced.summary", // how much of the news is on
         "a.name", // the name of an open app
         "r.clip.title", // a copy in Tidy today
     ]
@@ -71,6 +73,10 @@ final class ManualTests: XCTestCase {
         for n in names { XCTAssertTrue(Self.namesInManual.contains(n), n) }
     }
 
+    func testAllNewsIsInTheManual() {
+        for n in News.allCases { XCTAssertTrue(Self.names(on: .settings).contains(n.name), n.name) }
+    }
+
     func testEveryKeyIsInTheManual() throws {
         let code = try source("App.swift"), manual = Self.plain
         for key in Set(Pattern(#"kVK_\w+"#).ranges(in: code).map { String(code[$0]) }).sorted() {
@@ -110,7 +116,7 @@ final class ManualTests: XCTestCase {
     // MARK: The manual says it, so the app must have it
 
     func testEveryNameInTheManualIsInTheApp() throws {
-        var known = Self.fromMacOS.union(ClipFilter.allCases.map(\.rawValue))
+        var known = Self.fromMacOS.union(ClipFilter.allCases.map(\.rawValue)).union(News.allCases.map(\.name))
         for (_, text) in try sources() { known.formUnion(Controls.literals(in: text).map(Controls.shown)) }
         for page in ManualPage.allCases {
             for name in Self.names(on: page) where !known.contains(name) {

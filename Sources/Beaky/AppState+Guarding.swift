@@ -8,11 +8,6 @@ extension AppState {
         secretOnBoard = (clip.id, clipboard.guardSecret(care))
     }
 
-    /// Without this, Command V would do nothing and not say why.
-    func sayTakenOff() {
-        showToast?("I took the secret off the clipboard. Paste it with \(shortcut.words).")
-    }
-
     /// You know better: hides a copy that Beaky took for an ordinary one. It leaves the disk and the clipboard now,
     /// and Beaky can still paste it once in the next minute.
     func thisIsASecret(_ clip: Clip) {

@@ -410,6 +410,13 @@ struct SettingsScreen: View {
                 Picker($0, selection: $s.openAt) { ForEach(OpenAt.allCases, id: \.self) { Text($0.words) } }.fixedSize()
             }
             row("Quiet: hide Beaky and its lines") { Toggle($0, isOn: $s.quiet) }
+            HStack {
+                Text("Tell me about"); Spacer()
+                Menu(s.silenced.summary) {
+                    ForEach(News.allCases) { n in Toggle(n.name, isOn: Binding(get: { !s.silenced[n] }, set: { s.silenced[n] = !$0 })) }
+                }
+                .fixedSize().hand().accessibilityLabel("Tell me about")
+            }
             row("Offer to tidy the day after 6 PM") { Toggle($0, isOn: $s.eveningTidy) }
             row("Open Beaky when you log in") { Toggle($0, isOn: Binding(get: { s.opensAtLogin }, set: { s.opensAtLogin = $0 })) }
             row("Forget copies after") {

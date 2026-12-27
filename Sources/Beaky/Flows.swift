@@ -19,6 +19,9 @@ enum Flows {
             ("Not a secret", .guards, "If it is none, click Not a secret", notASecret),
             ("Secrets on the clipboard", .guards, "Command V still pastes it", guarded),
             ("Strict mode", .guards, "switch on Only Beaky can paste secrets", strict),
+            ("Saying a secret was taken off", .guards, "says how to paste it", sayingTakenOff),
+            ("Telling you things", .settings, "comes out from under the menu bar", tellingYou),
+            ("Every message", nil, "Each one says what it needs to itself", everyMessage),
             ("This is a secret", .guards, "takes it off the clipboard and hides it", thisIsASecret),
             ("Quitting", nil, "Beaky cleans up by itself, with nothing to choose", quitting),
             ("Apps left alone", .privacy, "To leave an app alone", leftAlone),
@@ -148,7 +151,7 @@ enum Flows {
         check("Strict mode is off until you ask for it", !s.strict)
         s.strict = true
         w.copy(key, from: "Terminal")
-        check("A key comes off the clipboard at once, and Beaky says how to paste it", w.onBoard == nil && w.toasts.last?.contains(s.shortcut.words) == true, "\(w.toasts)")
+        check("A key comes off the clipboard at once, and Beaky says how to paste it", w.onBoard == nil && w.bubbles.last?.words.contains(s.shortcut.words) == true, "\(w.bubbles)")
         s.paste()
         check("Beaky can still paste it, once", w.pasted == [key] && w.onBoard == nil && s.history.clips.isEmpty)
         w.copy(key, from: "Terminal")
@@ -171,6 +174,88 @@ enum Flows {
         check("A key put back into an AI's answer comes off too", w.onBoard == nil && s.history.clips.first?.kind == .secret, w.onBoard ?? "nothing")
         w.undo?()
         check("Undo keeps the stand-ins", w.onBoard == answer, w.onBoard ?? "nothing")
+    }
+
+    private static func sayingTakenOff() {
+        let w = World(), s = w.launch()
+        w.copy(key, from: "Terminal")
+        check("Beaky says nothing while Command V still pastes it", w.bubbles.isEmpty && w.toasts.isEmpty)
+        s.strict = true
+        w.copy("lunch at noon", from: "Mail")
+        check("Nor about an ordinary copy", w.bubbles.isEmpty && w.toasts.isEmpty)
+        w.copy(key, from: "Terminal")
+        check("Beaky comes out to say it took a secret off", w.bubbles.count == 1 && w.toasts.isEmpty)
+        check("Without the secret in it", w.bubbles.last?.words.contains(key) == false)
+        s.quiet = true
+        w.copy(key, from: "Terminal")
+        check("In Quiet it is a small note without Beaky", w.bubbles.count == 1 && w.toasts.last?.contains(s.shortcut.words) == true, "\(w.toasts)")
+        s.quiet = false
+        s.silenced[.secret] = true
+        w.copy(key, from: "Terminal")
+        check("Switched off, it says nothing and still guards", w.bubbles.count == 1 && w.toasts.count == 1 && w.onBoard == nil && s.mood == .guarding)
+        check("The choice is there after reopening", w.launch().silenced[.secret])
+    }
+
+    private static func tellingYou() {
+        let w = World(), s = w.launch()
+        let put = [Message.putBack([]), .habit(Route(from: "Safari", to: "Notes", kind: .link)), .handedBack(by: "agent", ["Fix"]), .secretTakenOff("keys")]
+        for m in put { s.tell(m) {} }
+        check("All news comes in the same bubble", w.bubbles == put && w.toasts.isEmpty)
+        s.quiet = true
+        w.offer = nil
+        s.tell(put[1]) {}
+        check("In Quiet, a question keeps its button", w.bubbles.count == 4 && w.toasts.count == 1 && w.offer != nil)
+        s.quiet = false
+        s.silenced[.habit] = true
+        for m in put { s.tell(m) {} }
+        check("Switching one off leaves the others", w.bubbles.suffix(3) == [put[0], put[2], put[3]] && w.bubbles.count == 7)
+        w.copy("lunch at noon", from: "Mail")
+        s.forget(s.history.clips[0])
+        check("A reply to what you do in Beaky is not news", w.bubbles.count == 7)
+    }
+
+    /// Sets off each message the way a person or an agent would, so none gets lost on its way to the screen.
+    private static func everyMessage() {
+        let w = World(), s = w.launch()
+        s.historyOpened(with: w.key)
+        s.strict = true
+        w.copy(key, from: "Terminal")
+        check("A secret taken off", w.bubbles.last?.news == .secret)
+        s.paste()
+        check("A secret pasted and wiped", w.toasts.last == "Pasted, then wiped from the clipboard.")
+        w.copy("Write to Dana Okafor.", from: "Mail")
+        s.openStandIns(s.history.clips[0]); s.copyForAI()
+        w.copy("Sure: " + (w.onBoard ?? ""), from: "Claude")
+        check("Real details put back, with Undo", w.bubbles.last?.news == .answer && w.undo != nil)
+        w.copy("https://a.example/plan?utm_source=news", from: "Safari")
+        for _ in 0..<Habits.enough { s.clean(); if case .clean(let c, let r) = s.screen { s.paste(plain: r.text, from: c) } }
+        w.runLater()
+        check("A habit offered, with Yes", w.bubbles.last?.news == .habit && w.offer != nil)
+        s.openTray()
+        let back = ["One", "Two"].map { TrayEvent(at: Date(), agent: "agent", what: .gave(title: $0, text: $0)) }
+        w.trayBack.clearContents()
+        w.trayBack.setData(try! JSONEncoder().encode(back), forType: .init(Tray.type))
+        s.watchTray()
+        check("Two things from an agent, in one message", w.bubbles.last?.words.contains("2 things") == true && w.bubbles.filter { $0.news == .agent }.count == 1)
+        w.undo = nil
+        s.forget(s.history.clips[0])
+        check("A copy forgotten, with Undo", w.undo != nil)
+        w.undo = nil
+        s.ignore("Safari")
+        check("An app left alone, with Undo", w.undo != nil)
+        s.dropped(Data([1]))
+        check("A picture dropped", w.toasts.last == "Beaky has your picture.")
+        s.safe = .refused
+        s.dropped(Data([1]))
+        check("A picture that can't be kept", w.toasts.last?.contains("Keychain") == true)
+        w.copy("a", from: "Mail"); w.copy("b", from: "Mail")
+        s.picks = s.history.clips.prefix(2).map(\.id); s.pastePickedInOrder(); s.pasteNextGathered()
+        check("The last of several pasted", w.toasts.last == "That was the last one.")
+        w.allowed = false
+        s.paste(s.history.clips[0])
+        check("Only copied", w.toasts.last == "Copied. Press ⌘V to paste.")
+        w.copy(key, from: "Terminal"); s.paste()
+        check("Only copied, for a secret", w.toasts.last?.contains("within 10 seconds") == true, w.toasts.last ?? "")
     }
 
     private static func thisIsASecret() {
