@@ -145,5 +145,9 @@ Caught by: `NeedTests`, and the Updates switched off flow.
 "Encrypted" and "Allowed" could not be changed, and sat between things that could. Settings now shows such a thing only when it needs you.
 Caught by: the What needs you flow. Nothing catches a new line like that.
 
+**A note in Settings seemed to belong to the setting below it.**
+Every line was the same distance apart, so nothing said which setting a note was about. Each setting is now one cell between two lines, with its note right under it.
+Caught by: `InterfaceRulesTests`, for a note outside a cell.
+
 **⌃ was read as Shift.** Write "Control Command V" in words.
 Caught by: `ManualTests`, in the manual.
