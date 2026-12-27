@@ -57,7 +57,7 @@ extension AppState {
             }
             trayLog = Array((trayLog + [e]).suffix(30))
         }
-        if let agent = events.last?.agent, !titles.isEmpty { tell(.handedBack(by: agent, titles)) }
+        if let agent = events.last?.agent, !titles.isEmpty { tell(.handedBack(by: agent, titles), still: { [weak self] in self?.handedBack.isEmpty == false }) }
     }
 
     func pasteBack(_ e: TrayEvent) {

@@ -103,7 +103,8 @@ final class ManualTests: XCTestCase {
     func testEveryFlowIsInTheManual() throws {
         let line = Pattern(#"^ +\("[^"]+", (nil|\.\w+), "[^"]+", \w+\),$"#, [.anchorsMatchLines])
         let code = try source("Flows.swift"), rows = line.ranges(in: code).map { String(code[$0]) }
-        let flows = Pattern(#"private static func \w+\(\) \{"#).ranges(in: code).count
+        let all = try sources().filter { $0.0.hasPrefix("Flows") }.map(\.1).joined()
+        let flows = Pattern(#"static func \w+\(\) \{"#).ranges(in: all).count
         XCTAssertEqual(rows.count, flows, "Each flow needs a line with its page and words from that page")
         for row in rows {
             let parts = Controls.literals(in: row)

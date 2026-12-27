@@ -103,7 +103,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                      "To paste without looking, press \(keys) and let go of only the last key. Tap that key to step down the list, and let go of the others to paste.",
                      "Escape goes back, and closes Beaky from the list."]
         case .settings: ["**Open Beaky with** changes the shortcut. Press the new one there to test it.", "**Open Beaky** sets whether the window comes up at the pointer or under the menu bar icon.",
-                         "**Quiet: hide Beaky and its lines** hides the penguin. Everything else stays, and what Beaky says comes in a small note beside the pointer.",
+                         "**Quiet: hide Beaky and its lines** hides the penguin. Everything else stays, and what Beaky says comes in a small note beside the pointer. One that is covered by another comes back after it.",
                          "Beaky comes out from under the menu bar, on the display with the window you are using, when there is something to tell you while you work. **Tell me about** sets what: **Secrets taken off the clipboard**, **Real details put back**, **A new habit** and **Something from an agent**. A tick means that it is on, and a click changes it. Without the second, there is no **Undo** when an AI’s answer gets its real details.",
                          "**Open Beaky when you log in** saves you from starting it yourself.",
                          "If Beaky only copies and you have to press Command V, macOS does not let it paste. Click **Allow…** beside **Pasting for you**.",
