@@ -129,8 +129,8 @@ final class AppState: ObservableObject {
     var showBubble: ((Message, (() -> Void)?) -> Void)?
     /// The note beside the pointer with an Undo button.
     var showUndo: ((String, @escaping () -> Void) -> Void)?
-    /// The same note with a button of another name.
-    var showNote: ((_ words: String, _ button: String, @escaping () -> Void) -> Void)?
+    /// News in Quiet, as such a note.
+    var showNote: ((Note) -> Void)?
     var intake = Intake()
     /// The secret that Beaky saw arrive, so it can be wiped from the clipboard when it is forgotten, or put back if it was none.
     var secretOnBoard: (id: UUID, was: Clipboard.Contents)?

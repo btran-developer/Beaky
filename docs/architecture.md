@@ -17,7 +17,7 @@ A paste: `PastePlan` says what to do, `AppState+Pasting` writes the clipboard, a
 1. Write its decision in `BeakyCore` as a value or function that takes the time and everything else it needs. No clock, no settings and no macOS inside.
 2. Test it, with the case where it must stay quiet as well as the case where it acts.
 3. Carry it out in the `AppState+` file for its subject, or in a new one.
-4. Add a flow to `Flows.swift` that goes from what the person does to what they get.
+4. Add a flow to `Flows.swift`, or to the `Flows+` file for its subject, that goes from what the person does to what they get.
 5. Write it in the manual, `BeakyCore/Manual.swift`: names from the screen between `**two stars**`, and numbers taken from the rules. Give the new flow its page and words from that page.
 6. If it saves something, make new fields optional and add a file from the release to `Tests/BeakyCoreTests/Saved`.
 
