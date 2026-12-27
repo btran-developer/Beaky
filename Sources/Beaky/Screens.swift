@@ -468,23 +468,24 @@ struct SettingsScreen: View {
             HStack { Text("Version"); Spacer(); Text(version).foregroundStyle(Color.soft) }
         }
     }
-    /// In a box, so they read as one list that belongs to the line above. A long name goes on, on the next line.
     @ViewBuilder private var leftAlone: some View {
-        let apps = s.ignored.apps
-        if !apps.isEmpty {
-            VStack(spacing: 0) {
-                ForEach(apps) { a in
-                    if a.id != apps.first?.id { Color.rule.frame(height: 1) }
-                    HStack {
-                        Text(a.name).fixedSize(horizontal: false, vertical: true)
-                        Spacer()
-                        Button("Remove") { s.stopIgnoring(a) }.buttonStyle(WordButton()).accessibilityLabel("Remove \(a.name)")
-                    }
-                    .padding(.horizontal, 12).padding(.vertical, 7)
-                }
+        if !s.ignored.apps.isEmpty {
+            boxed(s.ignored.apps) { a in
+                Text(a.name).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("Remove") { s.stopIgnoring(a) }.buttonStyle(WordButton()).accessibilityLabel("Remove \(a.name)")
             }
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.rule))
         }
+    }
+    /// In a box, so the rows read as one list that belongs to the line above. Long words go on, on the next line.
+    private func boxed<Item: Identifiable>(_ items: [Item], @ViewBuilder _ line: @escaping (Item) -> some View) -> some View {
+        VStack(spacing: 0) {
+            ForEach(items) { i in
+                if i.id != items.first?.id { Color.rule.frame(height: 1) }
+                HStack { line(i) }.padding(.horizontal, 12).padding(.vertical, 7)
+            }
+        }
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.rule))
     }
     /// What only you can fix. While all is well there is nothing to show, since a line that never changes looks like a setting.
     @ViewBuilder private var needs: some View {
@@ -494,7 +495,7 @@ struct SettingsScreen: View {
                 ForEach(needs, id: \.self) { n in
                     if n != needs.first { Divider() }
                     switch n {
-                    case .allowPasting: need("Pasting for you is off", "Until you allow it, you press Command V yourself.") { Button("Allow…") { s.allowPasting() }.little() }
+                    case .allowPasting: need("Pasting for you is off", "Until you allow it, you press Command\u{00A0}V yourself.") { Button("Allow…") { s.allowPasting() }.little() }
                     case .reopen: need("Pasting for you is off", "Once you have switched it on, reopen Beaky.") { Button("Reopen Beaky") { s.reopen() }.little() }
                     case .answerKeychain: need("Waiting for the Keychain", "If macOS asks, choose Always Allow.") { EmptyView() }
                     case .allowHistory: need("History is not being saved", "Beaky can’t reach its key in the Keychain.") { Button("Allow…") { s.openHistory() }.little() }
@@ -514,12 +515,13 @@ struct SettingsScreen: View {
             fix()
         }
     }
-    private var kept: some View {
-        ForEach(s.habits.kept) { h in
-            HStack {
+    @ViewBuilder private var kept: some View {
+        if !s.habits.kept.isEmpty {
+            Text("Habits")
+            boxed(s.habits.kept) { h in
                 Text(h.words).fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Button("Stop") { s.forgetHabit(h) }.little()
+                Button("Stop") { s.forgetHabit(h) }.buttonStyle(WordButton()).accessibilityLabel("Stop: \(h.words)")
             }
         }
     }
