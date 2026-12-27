@@ -25,6 +25,7 @@ enum Screen {
     case swap(SwapAlarm)
     case compare(Comparison, Clip, Clip)
     case tidy
+    case name(Clip)
     case settings
 }
 
@@ -246,6 +247,7 @@ final class AppState: ObservableObject {
     }
 
     func changed() {
+        lastGuess = nil // a name or a pin can change what a description finds
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))

@@ -20,6 +20,8 @@ public struct Clip: Identifiable, Codable, Equatable, Sendable {
     public var secretLabel: String?
     /// You said this is not a secret, so copying it again must not make it one.
     public var notSecret: Bool?
+    /// What you call it, so a copy you keep is quick to find. Set it through `History.setName`.
+    public var name: String?
 
     public init(kind: ClipKind, text: String, rtf: Data? = nil, imageFile: String? = nil,
                 source: String? = nil, copiedAt: Date = Date(), secretLabel: String? = nil) {
@@ -47,7 +49,20 @@ public struct Clip: Identifiable, Codable, Equatable, Sendable {
         pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
         secretLabel = try c.decodeIfPresent(String.self, forKey: .secretLabel)
         notSecret = try c.decodeIfPresent(Bool.self, forKey: .notSecret)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
     }
+
+    /// The most letters in a name. The list always shows all of it, on more lines if it has to.
+    public static let longestName = 60
+
+    /// A name as it is kept: on one line, not too long, and nil when nothing is left of it.
+    public static func name(from typed: String) -> String? {
+        let line = typed.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return line.isEmpty ? nil : String(line.prefix(longestName)).trimmed
+    }
+
+    /// What it goes by on screen: the name you gave it, or else how it starts.
+    public var heading: String { kind == .secret ? title : name ?? title }
 
     /// Safe to show on screen: a secret's contents never appear here.
     public var title: String {

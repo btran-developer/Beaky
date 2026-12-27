@@ -420,6 +420,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case kVK_Return where state.picks.count > 1: state.pastePickedInOrder()
         case kVK_Return: e.modifierFlags.contains(.shift) ? state.clean() : state.paste()
         case kVK_ANSI_P where command: state.togglePin()
+        case kVK_ANSI_R where command: state.openName()
         case kVK_Delete where command: if let c = state.current { state.forget(c) }
         default:
             guard command, let n = Int(e.charactersIgnoringModifiers ?? ""), (1...9).contains(n), n <= state.shown.count else { return false }

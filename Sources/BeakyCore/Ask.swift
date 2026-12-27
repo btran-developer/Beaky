@@ -85,7 +85,7 @@ public struct Ask: Equatable, Sendable {
             if let kind, c.kind != kind { continue }
             if let app, c.source != app { continue }
             guard !words.isEmpty else { scored.append((c, 1)); continue }
-            let text = String(c.text.prefix(20_000)), low = text.lowercased()
+            let text = "\(c.name ?? "") \(c.text.prefix(20_000))", low = text.lowercased()
             let has = Set(low.split { !$0.isLetter && !$0.isNumber }.map(String.init))
             var sum = 0.0
             for w in words {

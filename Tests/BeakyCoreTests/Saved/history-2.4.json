@@ -1,0 +1,21 @@
+[
+  {
+    "copiedAt" : 820100001,
+    "id" : "2C1B6B0E-3B0D-4B57-9C0B-6B8D4B9E1A01",
+    "kind" : "text",
+    "name" : "Home address",
+    "pasteCount" : 2,
+    "pinned" : true,
+    "source" : "Notes",
+    "text" : "14 Harbour Lane, Unit 3"
+  },
+  {
+    "copiedAt" : 820100000,
+    "id" : "2C1B6B0E-3B0D-4B57-9C0B-6B8D4B9E1A02",
+    "kind" : "code",
+    "pasteCount" : 0,
+    "pinned" : false,
+    "source" : "Terminal",
+    "text" : "git status"
+  }
+]
