@@ -56,7 +56,7 @@ enum Pictures {
         case "settings": s.screen = .settings
         case "settingsapps":
             s.strict = true
-            s.ignored = IgnoredApps(["Banking", "Passwords"].map { IgnoredApp(name: $0, bundle: nil) })
+            s.ignored = IgnoredApps(["Passwords", "Cisco Secure Client - AnyConnect VPN Service", "Northwind Bank Business Security Companion"].map { IgnoredApp(name: $0, bundle: nil) })
             s.screen = .settings
         case "allow": s.canPaste = false
         case "tray", "trayback":
@@ -69,6 +69,12 @@ enum Pictures {
         case "ask": s.query = "the address from notes"
         case "habit": s.habitOffer = Habit(route: Route(from: "Numbers", to: "Mail", kind: .text)); s.say(.curious, "I noticed something.")
         case "settingsupdates": s.updater = PictureUpdater(); s.screen = .settings
+        case "settingsupdatesoff":
+            let off = PictureUpdater()
+            off.isOn = false
+            s.updater = off; s.screen = .settings
+        case "settingsneeds": s.canPaste = false; s.safe = .refused; s.screen = .settings
+        case "settingsreopen": s.canPaste = false; s.needsReopen = true; s.safe = .opening; s.screen = .settings
         case "habits":
             s.habits.accept(Habit(route: Route(from: "Numbers", to: "Mail", kind: .text)))
             s.screen = .settings

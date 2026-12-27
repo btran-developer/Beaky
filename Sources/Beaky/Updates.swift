@@ -10,6 +10,8 @@ protocol Updating: AnyObject {
 }
 
 extension AppState {
+    var updateNote: String { UpdateNote.words(weekly: updater?.isOn == true) }
+
     /// Everything a restart could lose or interrupt.
     func updateMoment(windowOpen: Bool) -> UpdateMoment {
         var m = UpdateMoment()

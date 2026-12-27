@@ -395,11 +395,13 @@ struct SettingsScreen: View {
         Head(title: "Settings", help: .settings, back: s.home)
         // It scrolls so that the window fits a small screen. A drawing shows all of it.
         if s.drawing { rows } else { ScrollView { rows }.frame(height: 540) }
-        Foot(s.updater == nil ? "This copy does not update itself, so it makes no connections at all."
-             : "Once a week, a separate helper asks GitHub for a new version. Nothing you copy is sent.")
+        Foot("Beaky never sends your copies anywhere, and what it saves is encrypted.") {
+            Button("How privacy works") { s.openManual(.privacy) }.buttonStyle(WordButton())
+        }
     }
     private var rows: some View {
         Padded {
+            needs
             row("Open Beaky with") {
                 Picker($0, selection: $s.shortcut) { ForEach(Shortcut.allCases, id: \.self) { Text("\($0.words)  \($0.rawValue)") } }.fixedSize()
             }
@@ -441,27 +443,8 @@ struct SettingsScreen: View {
                 .fixedSize().hand()
             }
             leftAlone
-            Divider()
-            HStack {
-                Text("Pasting for you"); Spacer()
-                if s.canPaste { Text("Allowed").foregroundStyle(Color.teal) } else if s.needsReopen || s.sentToSettings { Button("Reopen Beaky") { s.reopen() }.little() }
-                else { Button("Allow…") { s.allowPasting() }.little() }
-            }
-            HStack {
-                Text("Saved history"); Spacer()
-                switch s.safe {
-                case .open: Text("Encrypted").foregroundStyle(Color.teal)
-                case .opening: Text("Waiting for the Keychain").foregroundStyle(Color.soft)
-                default:
-                    Text("Off, no Keychain access").foregroundStyle(Color.warn)
-                    Button("Allow…") { s.openHistory() }.little()
-                }
-            }
-            if s.habits.kept.isEmpty {
-                HStack { Text("Habits, none yet"); Spacer(); Button("How to start one") { s.openManual(.habits) }.little() }
-            }
             kept
-            HStack { Text("Internet"); Spacer(); Text(s.updater == nil ? "Blocked by macOS" : "Only to look for updates").foregroundStyle(Color.teal) }
+            Divider()
             updates
             Divider()
             if sure {
@@ -479,24 +462,62 @@ struct SettingsScreen: View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         if let u = s.updater {
             row("Keep Beaky up to date") { Toggle($0, isOn: Binding(get: { u.isOn }, set: { u.isOn = $0; s.objectWillChange.send() })) }
+            Text(s.updateNote).font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
             HStack { Text("Version \(version)"); Spacer(); Button("Check now") { u.checkNow() }.little() }
         } else {
             HStack { Text("Version"); Spacer(); Text(version).foregroundStyle(Color.soft) }
         }
     }
-    private var leftAlone: some View {
-        ForEach(s.ignored.apps) { a in
-            HStack {
-                Text(a.name).lineLimit(1)
-                Spacer()
-                Button("Remove") { s.stopIgnoring(a) }.little().accessibilityLabel("Remove \(a.name)")
+    /// In a box, so they read as one list that belongs to the line above. A long name goes on, on the next line.
+    @ViewBuilder private var leftAlone: some View {
+        let apps = s.ignored.apps
+        if !apps.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(apps) { a in
+                    if a.id != apps.first?.id { Color.rule.frame(height: 1) }
+                    HStack {
+                        Text(a.name).fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("Remove") { s.stopIgnoring(a) }.buttonStyle(WordButton()).accessibilityLabel("Remove \(a.name)")
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                }
             }
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.rule))
+        }
+    }
+    /// What only you can fix. While all is well there is nothing to show, since a line that never changes looks like a setting.
+    @ViewBuilder private var needs: some View {
+        let needs = s.needs
+        if !needs.isEmpty {
+            VStack(alignment: .leading, spacing: 9) {
+                ForEach(needs, id: \.self) { n in
+                    if n != needs.first { Divider() }
+                    switch n {
+                    case .allowPasting: need("Pasting for you is off", "Until you allow it, you press Command V yourself.") { Button("Allow…") { s.allowPasting() }.little() }
+                    case .reopen: need("Pasting for you is off", "Once you have switched it on, reopen Beaky.") { Button("Reopen Beaky") { s.reopen() }.little() }
+                    case .answerKeychain: need("Waiting for the Keychain", "If macOS asks, choose Always Allow.") { EmptyView() }
+                    case .allowHistory: need("History is not being saved", "Beaky can’t reach its key in the Keychain.") { Button("Allow…") { s.openHistory() }.little() }
+                    }
+                }
+            }
+            .padding(12).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.gold, lineWidth: 1.5))
+        }
+    }
+    private func need(_ what: String, _ why: String, @ViewBuilder _ fix: () -> some View) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(what)
+                Text(why).font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            fix()
         }
     }
     private var kept: some View {
         ForEach(s.habits.kept) { h in
             HStack {
-                Text(h.words).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(h.words).fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button("Stop") { s.forgetHabit(h) }.little()
             }

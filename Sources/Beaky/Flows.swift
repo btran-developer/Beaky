@@ -23,6 +23,8 @@ enum Flows {
             ("Telling you things", .settings, "comes out from under the menu bar", tellingYou),
             ("Choosing what to be told", .settings, "A tick means that it is on", choosingNews),
             ("Notes in Quiet", .settings, "One that is covered by another comes back", quietNotes),
+            ("What needs you", .settings, "at the top of Settings until it is fixed", needsYou),
+            ("Updates switched off", .settings, "looks only when you click Check now", updatesOff),
             ("Every message", nil, "Each one says what it needs to itself", everyMessage),
             ("This is a secret", .guards, "takes it off the clipboard and hides it", thisIsASecret),
             ("Quitting", nil, "Beaky cleans up by itself, with nothing to choose", quitting),

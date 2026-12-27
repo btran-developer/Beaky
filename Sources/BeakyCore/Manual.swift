@@ -106,8 +106,8 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                          "**Quiet: hide Beaky and its lines** hides the penguin. Everything else stays, and what Beaky says comes in a small note beside the pointer. One that is covered by another comes back after it.",
                          "Beaky comes out from under the menu bar, on the display with the window you are using, when there is something to tell you while you work. **Tell me about** sets what: **Secrets taken off the clipboard**, **Real details put back**, **A new habit** and **Something from an agent**. A tick means that it is on, and a click changes it. Without the second, there is no **Undo** when an AI’s answer gets its real details.",
                          "**Open Beaky when you log in** saves you from starting it yourself.",
-                         "If Beaky only copies and you have to press Command V, macOS does not let it paste. Click **Allow…** beside **Pasting for you**.",
-                         "**Keep Beaky up to date** installs new versions by itself. **Check now** looks for one right away."]
+                         "Anything that needs you is at the top of Settings until it is fixed. **Pasting for you is off** means that Beaky only copies and you have to press Command V. **History is not being saved** means that Beaky can’t reach its key in the Keychain, and forgets your copies when it quits. Click **Allow…** beside either one.",
+                         "**Keep Beaky up to date** installs new versions by itself. **Check now** looks for one right away. Switched off, Beaky looks only when you click **Check now**."]
         case .privacy: ["Your history is encrypted. The key is in your Mac’s Keychain.",
                         "Once a week the helper asks GitHub for a new version. GitHub sees your internet address, as with any website, and nothing you copied. To stop it, switch off **Keep Beaky up to date** in **Settings**.",
                         "Copies that password managers mark as private are never kept.",
