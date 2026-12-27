@@ -102,7 +102,7 @@ enum Pictures {
         case "copyonly": s.canPaste = false; s.selected = items[4].id
         case "picks": s.picks = [items[0].id, items[5].id, items[6].id]
         case "tip": s.tip = .gather
-        case "images": s.history = History(); s.history.add(items[5]); s.filter = .images
+        case "images": s.history = History(); s.history.add(items[3]); s.filter = .images
         case "pill":
             s.gathering = Gathering(items: [ask, items[5], items[0]])
             _ = s.gathering?.advance()
