@@ -107,7 +107,7 @@ enum Pictures {
             let put = StandInTable.hide(in: ask.text, names: ["Dana Okafor"]).table.swaps
             view = AnyView(SpeechBubble(message: .putBack(put), act: {}, still: true))
         case "bubblehabit": view = AnyView(SpeechBubble(message: .habit(Route(from: "Numbers", to: "Mail", kind: .text)), act: {}, still: true))
-        case "bubbleagent": view = AnyView(SpeechBubble(message: .handedBack(by: "claude-code", "Suggested fix"), still: true))
+        case "bubbleagent": view = AnyView(SpeechBubble(message: .handedBack(by: "claude-code", ["Suggested fix"]), still: true))
         case "note": view = AnyView(PointerNote(text: "Copied. Press ⌘V to paste."))
         case "quietnote": view = AnyView(PointerNote(text: "\(Message.secretTakenOff(s.shortcut.words).title) \(Message.secretTakenOff(s.shortcut.words).words)", beaky: false))
         case "undo": view = AnyView(PointerNote(text: "Forgotten.") {})

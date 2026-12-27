@@ -30,6 +30,7 @@ A paste: `PastePlan` says what to do, `AppState+Pasting` writes the clipboard, a
 | `Beaky --flowtest` | At the end of each build | Parts that are each right but wired together wrongly |
 | `scripts/rehearse.sh` | By hand on a Mac, before a release | An update that is not found, not installed, or accepted from a stranger |
 | `Beaky --selftest` | By hand on a Mac | The sandbox, encryption and the real Keychain |
+| `Beaky --popuptest` | By hand on a Mac, also in full screen and on another display | A message that is hidden, cut off, in the wrong place, left behind or lost in a rush |
 | `--droptest`, `--hovertest` | By hand, with the Mac idle | Dragging and the pointing hand, with the real pointer |
 
 Nothing here knows whether a sentence in the manual is still true. Read the page of anything you change.

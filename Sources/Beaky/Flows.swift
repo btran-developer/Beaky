@@ -21,6 +21,7 @@ enum Flows {
             ("Strict mode", .guards, "switch on Only Beaky can paste secrets", strict),
             ("Saying a secret was taken off", .guards, "says how to paste it", sayingTakenOff),
             ("Telling you things", .settings, "comes out from under the menu bar", tellingYou),
+            ("Every message", nil, "Each one says what it needs to itself", everyMessage),
             ("This is a secret", .guards, "takes it off the clipboard and hides it", thisIsASecret),
             ("Quitting", nil, "Beaky cleans up by itself, with nothing to choose", quitting),
             ("Apps left alone", .privacy, "To leave an app alone", leftAlone),
@@ -197,7 +198,7 @@ enum Flows {
 
     private static func tellingYou() {
         let w = World(), s = w.launch()
-        let put = [Message.putBack([]), .habit(Route(from: "Safari", to: "Notes", kind: .link)), .handedBack(by: "agent", "Fix"), .secretTakenOff("keys")]
+        let put = [Message.putBack([]), .habit(Route(from: "Safari", to: "Notes", kind: .link)), .handedBack(by: "agent", ["Fix"]), .secretTakenOff("keys")]
         for m in put { s.tell(m) {} }
         check("All news comes in the same bubble", w.bubbles == put && w.toasts.isEmpty)
         s.quiet = true
@@ -211,6 +212,50 @@ enum Flows {
         w.copy("lunch at noon", from: "Mail")
         s.forget(s.history.clips[0])
         check("A reply to what you do in Beaky is not news", w.bubbles.count == 7)
+    }
+
+    /// Sets off each message the way a person or an agent would, so none gets lost on its way to the screen.
+    private static func everyMessage() {
+        let w = World(), s = w.launch()
+        s.historyOpened(with: w.key)
+        s.strict = true
+        w.copy(key, from: "Terminal")
+        check("A secret taken off", w.bubbles.last?.news == .secret)
+        s.paste()
+        check("A secret pasted and wiped", w.toasts.last == "Pasted, then wiped from the clipboard.")
+        w.copy("Write to Dana Okafor.", from: "Mail")
+        s.openStandIns(s.history.clips[0]); s.copyForAI()
+        w.copy("Sure: " + (w.onBoard ?? ""), from: "Claude")
+        check("Real details put back, with Undo", w.bubbles.last?.news == .answer && w.undo != nil)
+        w.copy("https://a.example/plan?utm_source=news", from: "Safari")
+        for _ in 0..<Habits.enough { s.clean(); if case .clean(let c, let r) = s.screen { s.paste(plain: r.text, from: c) } }
+        w.runLater()
+        check("A habit offered, with Yes", w.bubbles.last?.news == .habit && w.offer != nil)
+        s.openTray()
+        let back = ["One", "Two"].map { TrayEvent(at: Date(), agent: "agent", what: .gave(title: $0, text: $0)) }
+        w.trayBack.clearContents()
+        w.trayBack.setData(try! JSONEncoder().encode(back), forType: .init(Tray.type))
+        s.watchTray()
+        check("Two things from an agent, in one message", w.bubbles.last?.words.contains("2 things") == true && w.bubbles.filter { $0.news == .agent }.count == 1)
+        w.undo = nil
+        s.forget(s.history.clips[0])
+        check("A copy forgotten, with Undo", w.undo != nil)
+        w.undo = nil
+        s.ignore("Safari")
+        check("An app left alone, with Undo", w.undo != nil)
+        s.dropped(Data([1]))
+        check("A picture dropped", w.toasts.last == "Beaky has your picture.")
+        s.safe = .refused
+        s.dropped(Data([1]))
+        check("A picture that can't be kept", w.toasts.last?.contains("Keychain") == true)
+        w.copy("a", from: "Mail"); w.copy("b", from: "Mail")
+        s.picks = s.history.clips.prefix(2).map(\.id); s.pastePickedInOrder(); s.pasteNextGathered()
+        check("The last of several pasted", w.toasts.last == "That was the last one.")
+        w.allowed = false
+        s.paste(s.history.clips[0])
+        check("Only copied", w.toasts.last == "Copied. Press ⌘V to paste.")
+        w.copy(key, from: "Terminal"); s.paste()
+        check("Only copied, for a secret", w.toasts.last?.contains("within 10 seconds") == true, w.toasts.last ?? "")
     }
 
     private static func thisIsASecret() {

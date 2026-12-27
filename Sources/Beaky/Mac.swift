@@ -19,6 +19,24 @@ struct Mac {
         NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && $0 != .current }
             .compactMap { app in app.localizedName.map { IgnoredApp(name: $0, bundle: app.bundleIdentifier) } }
     }
+    /// Where the window is that you are typing in. macOS tells its place without any permission, and Beaky asks for nothing else.
+    var typingIn: () -> CGRect? = {
+        guard let app = NSWorkspace.shared.frontmostApplication?.processIdentifier, let top = NSScreen.screens.first?.frame.maxY,
+              let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return nil }
+        // The list goes from front to back. Ordinary windows are on layer 0.
+        for w in all where w[kCGWindowOwnerPID as String] as? pid_t == app && w[kCGWindowLayer as String] as? Int == 0 {
+            guard let bounds = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: bounds) else { continue }
+            // Counted from the top of the first display here, and from its bottom everywhere else.
+            return CGRect(x: r.minX, y: top - r.maxY, width: r.width, height: r.height)
+        }
+        return nil
+    }
+    @MainActor static func displays() -> [Display] {
+        NSScreen.screens.map { s in
+            let notch = s.auxiliaryTopLeftArea.flatMap { left in s.auxiliaryTopRightArea.flatMap { left.maxX < $0.minX ? left.maxX...$0.minX : nil } }
+            return Display(frame: s.frame, area: s.visibleFrame, notch: notch)
+        }
+    }
     var inputCount: () -> UInt64 = { Clipboard.inputCount() }
 
     /// Seconds since the last key press or click. It needs no permission.
@@ -52,7 +70,7 @@ struct Mac {
 /// and can never change yours.
 enum Preferences {
     /// Every switch that opens Beaky for something other than using it.
-    static let testSwitches: Set<String> = ["--selftest", "--flowtest", "--reshapetest", "--traytest", "--hovertest", "--dropsource", "--droptest", "--picture"]
+    static let testSwitches: Set<String> = ["--selftest", "--flowtest", "--reshapetest", "--traytest", "--hovertest", "--popuptest", "--dropsource", "--droptest", "--picture"]
     static let testing = !testSwitches.isDisjoint(with: CommandLine.arguments)
 
     static let store: UserDefaults = {

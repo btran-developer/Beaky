@@ -25,15 +25,22 @@ final class SpeakingTests: XCTestCase {
         XCTAssertTrue(Message.putBack([], secretKeys: "Control Command V").words.hasSuffix("paste it with Control Command V."))
     }
 
+    func testOnlyAnAgentWaits() {
+        let agent = Message.handedBack(by: "a", ["b"]), secret = Message.secretTakenOff(""), put = Message.putBack([])
+        XCTAssertTrue(agent.waits(for: put) && agent.waits(for: secret))
+        XCTAssertFalse(agent.waits(for: agent) || secret.waits(for: put) || put.waits(for: agent))
+    }
+
     func testWhatHasAButtonStaysLonger() {
         XCTAssertGreaterThan(Message.habit(Route(from: "Safari", to: "Notes", kind: .link)).stays, Message.secretTakenOff("").stays)
     }
 
     /// The agent writes these, so a long one must not fill the screen.
     func testWhatAnAgentWritesIsKeptShort() {
-        let m = Message.handedBack(by: String(repeating: "a", count: 500), "Fix\n\n" + String(repeating: "b", count: 5_000))
+        let m = Message.handedBack(by: String(repeating: "a", count: 500), ["Fix\n\n" + String(repeating: "b", count: 5_000)])
         XCTAssertLessThan(m.words.count, 150)
         XCTAssertFalse(m.words.contains("\n"))
-        XCTAssertEqual(Message.handedBack(by: "claude-code", "Suggested fix").words, "claude-code handed back “Suggested fix”. It waits on the agent tray.")
+        XCTAssertEqual(Message.handedBack(by: "claude-code", ["Suggested fix"]).words, "claude-code handed back “Suggested fix”. It waits on the agent tray.")
+        XCTAssertEqual(Message.handedBack(by: "claude-code", ["a", "b"]).words, "claude-code handed back 2 things. They wait on the agent tray.")
     }
 }

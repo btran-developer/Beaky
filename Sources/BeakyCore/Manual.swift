@@ -104,7 +104,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                      "Escape goes back, and closes Beaky from the list."]
         case .settings: ["**Open Beaky with** changes the shortcut. Press the new one there to test it.", "**Open Beaky** sets whether the window comes up at the pointer or under the menu bar icon.",
                          "**Quiet: hide Beaky and its lines** hides the penguin. Everything else stays, and what Beaky says comes in a small note beside the pointer.",
-                         "Beaky comes out from under the menu bar when there is something to tell you while you work. **Tell me about** sets what: **Secrets taken off the clipboard**, **Real details put back**, **A new habit** and **Something from an agent**. Without the second, there is no **Undo** when an AI’s answer gets its real details.",
+                         "Beaky comes out from under the menu bar, on the display with the window you are using, when there is something to tell you while you work. **Tell me about** sets what: **Secrets taken off the clipboard**, **Real details put back**, **A new habit** and **Something from an agent**. Without the second, there is no **Undo** when an AI’s answer gets its real details.",
                          "**Open Beaky when you log in** saves you from starting it yourself.",
                          "If Beaky only copies and you have to press Command V, macOS does not let it paste. Click **Allow…** beside **Pasting for you**.",
                          "**Keep Beaky up to date** installs new versions by itself. **Check now** looks for one right away."]

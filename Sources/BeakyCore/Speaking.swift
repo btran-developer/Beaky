@@ -49,6 +49,9 @@ public struct Message: Equatable, Sendable {
     /// Long enough to look up and read it, and longer when there is something to click.
     public var stays: TimeInterval { button == nil ? 6 : 10 }
 
+    /// What you just did comes first. An agent works by itself, so its message waits rather than take away an Undo.
+    public func waits(for up: Message) -> Bool { news == .agent && up.news != .agent }
+
     /// `keys` is the chosen shortcut in words, such as "Control Command V".
     public static func secretTakenOff(_ keys: String) -> Message {
         Message(news: .secret, title: "I’m holding your secret.",
@@ -67,12 +70,13 @@ public struct Message: Equatable, Sendable {
     }
 
     /// The agent chooses its name and title, so both are kept short.
-    public static func handedBack(by agent: String, _ title: String) -> Message {
+    public static func handedBack(by agent: String, _ titles: [String]) -> Message {
         func short(_ t: String, _ most: Int) -> String {
             let line = t.split(whereSeparator: \.isWhitespace).joined(separator: " ")
             return line.count > most ? line.prefix(most).trimmingCharacters(in: .whitespaces) + "…" : line
         }
+        let one = titles.count == 1 ? titles.first : nil
         return Message(news: .agent, title: "Your agent left something.",
-                       words: "\(short(agent, 30)) handed back “\(short(title, 60))”. It waits on the agent tray.", button: nil)
+                       words: "\(short(agent, 30)) handed back " + (one.map { "“\(short($0, 60))”. It waits" } ?? "\(titles.count) things. They wait") + " on the agent tray.", button: nil)
     }
 }

@@ -49,13 +49,15 @@ extension AppState {
         backSeen = backBoard.clearContents()
         // A closed tray takes nothing in.
         guard trayCloses != nil else { return }
+        var titles: [String] = []
         for e in events {
             if case .gave(let title, _) = e.what {
                 handedBack = Array((handedBack + [e]).suffix(10))
-                tell(.handedBack(by: e.agent, title))
+                titles.append(title)
             }
             trayLog = Array((trayLog + [e]).suffix(30))
         }
+        if let agent = events.last?.agent, !titles.isEmpty { tell(.handedBack(by: agent, titles)) }
     }
 
     func pasteBack(_ e: TrayEvent) {

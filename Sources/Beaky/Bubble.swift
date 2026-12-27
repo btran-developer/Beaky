@@ -2,18 +2,22 @@ import AppKit
 import SwiftUI
 import BeakyCore
 
-/// Where Beaky comes out to tell you something: always from under its icon in the menu bar, so it never seems to come from nowhere.
+/// Where Beaky comes out to tell you something: from under its icon in the menu bar, or the corner beside it, so it never seems to come from nowhere.
 /// It never takes the keyboard, and clicks go through it unless it has a button.
 @MainActor
 final class BubblePanel {
     private var panel: NSPanel?
-    private var waiting = false
+    private var up: Message?
+    /// One that waits until the message that is up has gone.
+    private var next: (message: Message, act: (() -> Void)?)?
+    /// The icon in the menu bar, and the display you are looking at. Asked each time, since both can change.
+    var icon: () -> CGRect? = { nil }
+    var display: () -> Display? = { nil }
 
-    func show(_ message: Message, act: (() -> Void)?, under icon: NSRect) {
-        hide()
-        // On the screen you are using, which may not be the one with the icon.
-        let mouse = NSEvent.mouseLocation
-        guard let area = (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main)?.visibleFrame else { return }
+    func show(_ message: Message, act: (() -> Void)?) {
+        if let up, message.waits(for: up) { next = (message, act); return }
+        close()
+        guard let display = display() else { return }
         let note = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
         note.isReleasedWhenClosed = false
         note.level = .statusBar
@@ -24,16 +28,13 @@ final class BubblePanel {
         note.hidesOnDeactivate = false
         note.appearance = NSAppearance(named: .aqua)
         note.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        waiting = act != nil
-        note.ignoresMouseEvents = !waiting
+        note.ignoresMouseEvents = act == nil
         let view = FirstClickHost(rootView: SpeechBubble(message: message, act: act.map { act in { [weak self] in self?.hide(); act() } }))
         note.contentView = view
-        let size = view.fittingSize, right = area.maxX - size.width
-        let placed = icon.width > 0 && icon.minX > area.minX && icon.maxX <= area.maxX
-        let x = placed ? min(max(icon.midX - size.width + SpeechBubble.beakyFromRight, area.minX), right) : right
-        note.setFrame(NSRect(x: x, y: area.maxY - size.height, width: size.width, height: size.height), display: true)
+        let size = view.fittingSize
+        note.setFrame(NSRect(origin: Placement.bubble(size, beaky: SpeechBubble.beakyFromRight, icon: icon(), on: display), size: size), display: true)
         note.orderFrontRegardless()
-        panel = note
+        (panel, up) = (note, message)
         // A newer one keeps its own full time on screen. The half second is for an animation that starts late.
         DispatchQueue.main.asyncAfter(deadline: .now() + message.stays + SpeechBubble.leaves + 0.5) { [weak self, weak note] in
             guard let self, let note, panel === note else { return }
@@ -42,13 +43,20 @@ final class BubblePanel {
     }
 
     /// You are in Beaky now, and its window says the rest. One with a button stays, since the window may not have it.
-    func windowOpened() { if !waiting { hide() } }
+    func windowOpened() { if up?.button == nil { hide() } }
 
-    private func hide() {
+    /// Takes it away, and brings the one that waited.
+    func hide() {
+        close()
+        guard let (message, act) = next else { return }
+        next = nil
+        show(message, act: act)
+    }
+
+    private func close() {
         panel?.orderOut(nil)
         panel?.contentView = nil
-        panel = nil
-        waiting = false
+        (panel, up) = (nil, nil)
     }
 }
 
