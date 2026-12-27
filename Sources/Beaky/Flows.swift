@@ -219,6 +219,7 @@ enum Flows {
         let w = World(), s = w.launch(), names = News.allCases.map(\.name)
         s.screen = .settings
         let settings = MenuReader(SettingsScreen().environmentObject(s)) { s.now += 1 }
+        defer { settings.close() }
         func ticks(_ title: String) -> [Bool] { MenuReader.items(settings.open(title), named: names).map { $0.isEnabled && $0.state == .on } }
         check("All news can be chosen, and is on", ticks("Everything") == [true, true, true, true], "\(ticks("Everything"))")
         if let menu = settings.open("Everything"), let habit = menu.items.firstIndex(where: { $0.title == News.habit.name }) { menu.performActionForItem(at: habit) }

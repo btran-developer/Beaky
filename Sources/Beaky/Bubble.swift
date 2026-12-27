@@ -15,7 +15,8 @@ final class BubblePanel {
     var display: () -> Display? = { nil }
 
     func show(_ message: Message, act: (() -> Void)?) {
-        if let up, message.waits(for: up) { next = (message, act); return }
+        if let up, message.waits(for: up) { next = (message.after(next?.message), act); return }
+        let message = message.after(up)
         close()
         guard let display = display() else { return }
         let note = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)

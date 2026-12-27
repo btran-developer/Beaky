@@ -45,12 +45,24 @@ public struct Message: Equatable, Sendable {
     public let news: News
     public let title: String, words: String
     public let button: String?
+    /// Who handed things back and how many, so that messages about more of them can become one.
+    private var agent = "", things = 0
 
     /// Long enough to look up and read it, and longer when there is something to click.
     public var stays: TimeInterval { button == nil ? 6 : 10 }
 
     /// What you just did comes first. An agent works by itself, so its message waits rather than take away an Undo.
     public func waits(for up: Message) -> Bool { news == .agent && up.news != .agent }
+
+    /// This one with an earlier one that was not read yet. An agent can hand things back faster than anyone reads, so they become one message.
+    public func after(_ earlier: Message?) -> Message {
+        guard let earlier, news == .agent, earlier.news == .agent else { return self }
+        return Self.handedBack(by: agent == earlier.agent ? agent : "Your agents", things + earlier.things, "")
+    }
+
+    private init(news: News, title: String, words: String, button: String?) {
+        (self.news, self.title, self.words, self.button) = (news, title, words, button)
+    }
 
     /// `keys` is the chosen shortcut in words, such as "Control Command V".
     public static func secretTakenOff(_ keys: String) -> Message {
@@ -70,13 +82,16 @@ public struct Message: Equatable, Sendable {
     }
 
     /// The agent chooses its name and title, so both are kept short.
-    public static func handedBack(by agent: String, _ titles: [String]) -> Message {
+    public static func handedBack(by agent: String, _ titles: [String]) -> Message { handedBack(by: agent, titles.count, titles.first ?? "") }
+
+    private static func handedBack(by agent: String, _ things: Int, _ title: String) -> Message {
         func short(_ t: String, _ most: Int) -> String {
             let line = t.split(whereSeparator: \.isWhitespace).joined(separator: " ")
             return line.count > most ? line.prefix(most).trimmingCharacters(in: .whitespaces) + "…" : line
         }
-        let one = titles.count == 1 ? titles.first : nil
-        return Message(news: .agent, title: "Your agent left something.",
-                       words: "\(short(agent, 30)) handed back " + (one.map { "“\(short($0, 60))”. It waits" } ?? "\(titles.count) things. They wait") + " on the agent tray.", button: nil)
+        let what = things == 1 ? "“\(short(title, 60))”. It waits" : "\(things) things. They wait"
+        var m = Message(news: .agent, title: "Your agent left something.", words: "\(short(agent, 30)) handed back \(what) on the agent tray.", button: nil)
+        (m.agent, m.things) = (agent, things)
+        return m
     }
 }

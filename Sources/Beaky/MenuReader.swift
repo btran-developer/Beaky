@@ -21,12 +21,21 @@ final class MenuReader {
 
     /// The menu whose button says `title`, filled as if you had just clicked it.
     func open(_ title: String) -> NSMenu? {
+        // A click just before this may have changed the button's title, which SwiftUI only draws later.
+        wait()
         guard let menu = buttons(in: window.contentView).first(where: { $0.title == title })?.menu else { return nil }
         menu.delegate?.menuWillOpen?(menu)
         wait()
         redraw()
         wait()
         return menu
+    }
+
+    /// Lets go of the screen. Otherwise it would go on looking at a made-up Mac that is gone, and crash the next flow.
+    func close() {
+        window.contentView = nil
+        window.close()
+        wait()
     }
 
     /// What the menu's items say, without the button's own title.
