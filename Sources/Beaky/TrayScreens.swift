@@ -5,6 +5,7 @@ import BeakyCore
 struct TrayScreen: View {
     @EnvironmentObject var s: AppState
     @State private var looking: UUID?
+    @State private var connecting = false
 
     var body: some View {
         Head(title: "Agent tray", note: s.trayCloses.map { "Closes at \($0.formatted(date: .omitted, time: .shortened))" } ?? "Closed", help: .tray, back: s.home)
@@ -19,6 +20,8 @@ struct TrayScreen: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 11) {
+            // What you came for, so it comes before what you put there.
+            ForEach(s.handedBack.suffix(3).reversed()) { e in back(e) }
             if s.trayCloses == nil {
                 Text("Share a few copies with a coding agent such as Claude Code. It reads them itself, and sees only what you put here until the tray closes. For a chatbot you paste into, use For AI instead.")
                     .font(.main).fixedSize(horizontal: false, vertical: true)
@@ -40,18 +43,35 @@ struct TrayScreen: View {
                     Button("One more hour") { s.openTray() }.big()
                 }
             }
-            ForEach(s.handedBack.suffix(3)) { e in back(e) }
             if !s.trayLog.isEmpty {
                 Text("What happened").font(.label).foregroundStyle(Color.soft)
                 ForEach(s.trayLog.suffix(4).reversed()) { e in Text(words(e)).font(.small).lineLimit(1) }
             }
-            Text("Connect an agent, once").font(.label).foregroundStyle(Color.soft)
-            HStack {
-                Button("Copy for Claude Code") { s.copyTrayCommand(forClaude: true) }.big()
-                Button("Copy for others") { s.copyTrayCommand(forClaude: false) }.big()
+            // You need it once, so it folds away after an agent has been here.
+            if s.agentConnected {
+                Button { connecting.toggle() } label: {
+                    HStack(spacing: 4) { Text("Connect another agent"); Image(systemName: connecting ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .bold)) }
+                }
+                .buttonStyle(WordButton()).accessibilityValue(connecting ? "Open" : "Folded")
+            } else {
+                Text("Connect an agent, once").font(.label).foregroundStyle(Color.soft)
+            }
+            if connecting || !s.agentConnected {
+                HStack(alignment: .top) {
+                    connection("Copy setup line", "For Claude Code. Paste it in Terminal.") { s.copyTrayCommand(forClaude: true) }
+                    connection("Copy settings", "For any other agent.") { s.copyTrayCommand(forClaude: false) }
+                }
             }
         }
         .padding(16)
+    }
+
+    private func connection(_ name: String, _ what: String, _ copy: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button(name, action: copy).big()
+            Text(what).font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private func back(_ e: TrayEvent) -> some View {
@@ -93,10 +113,9 @@ struct ReshapeScreen: View {
                     Text("That did not come out right, so I would rather not show it. Short, regular text works best.").font(.main).fixedSize(horizontal: false, vertical: true)
                     Button("Try again") { s.reshape(clip, how) }.big(.main)
                 } else {
-                    ScrollView { Text(result).font(.main).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(12) }
-                        .frame(height: 220).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.rule))
-                    if !stray.isEmpty { warn("Not in your copy", stray) }
-                    if !leftOut.isEmpty { warn("Left out", leftOut) }
+                    Box { Fitted(tall: 200) { Text(result).font(.main).textSelection(.enabled) } }
+                    if let check = Grounding.warning(stray: stray) { warn(check) }
+                    if !leftOut.isEmpty { warn("Left out: \(Grounding.listed(leftOut)).") }
                     Button("\(s.pasteWord) this") { s.paste(plain: result) }.big(.main).keyboardShortcut(.defaultAction)
                 }
             } else {
@@ -107,8 +126,8 @@ struct ReshapeScreen: View {
         Foot("Made by the AI built into macOS, without the internet. It can make mistakes, so check names and numbers.")
     }
 
-    private func warn(_ title: String, _ facts: [String]) -> some View {
-        Text("\(title): \(facts.prefix(6).joined(separator: ", "))\(facts.count > 6 ? " and \(facts.count - 6) more" : "")").font(.label).foregroundStyle(Color.warn)
+    private func warn(_ words: String) -> some View {
+        Text(words).font(.label).foregroundStyle(Color.warn)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

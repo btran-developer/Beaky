@@ -77,8 +77,8 @@ public struct Message: Equatable, Sendable {
     }
 
     public static func habit(_ route: Route) -> Message {
-        Message(news: .habit, title: "Shall I always do that?",
-                words: "You cleaned \(Habits.enough) in a row from \(route.from) into \(route.to).", button: "Yes")
+        Message(news: .habit, title: "Always clean these for you?",
+                words: "Copies from \(route.from) that you paste into \(route.to). You cleaned the last\u{00A0}\(Habits.enough).", button: "Yes, always")
     }
 
     /// The agent chooses its name and title, so both are kept short.

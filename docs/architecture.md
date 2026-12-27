@@ -12,6 +12,17 @@
 A copy travels like this: `Clipboard` sees it, `Intake` says what it is, `AppState+Copying` acts on that, and the screen redraws.
 A paste: `PastePlan` says what to do, `AppState+Pasting` writes the clipboard, and `Mac` presses the keys.
 
+## Where a message shows
+
+A message belongs where the person is. `MessagePlace` decides, and `AppState+Speaking` is the only way there.
+
+| What happened | Where |
+| --- | --- |
+| They did something in Beaky, and its window is open | In the window: Beaky's line, and a bar at the bottom when there is an Undo or Beaky is hidden. `reply` and `offerUndo` |
+| They did something in Beaky that closed its window, such as a paste | A note beside the pointer |
+| Something happened by itself | The speech bubble, or a note beside the pointer in Quiet. In the window while they are in it. `tell` |
+| They have to decide before a paste goes on | Beaky's window opens |
+
 ## Adding a feature
 
 1. Write its decision in `BeakyCore` as a value or function that takes the time and everything else it needs. No clock, no settings and no macOS inside.

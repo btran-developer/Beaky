@@ -10,17 +10,21 @@ extension AppState {
     var trayHelper: String { Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/beaky-tray").path }
 
     func putOnTray(_ clip: Clip) {
-        guard clip.kind != .secret else { return say(.guarding, "Not that one. Secrets never go on the tray.") }
+        guard clip.kind != .secret else { return reply(.guarding, "Not that one. Secrets never go on the tray.") }
         if !trayClips.contains(clip.id) { trayClips.append(clip.id) }
         if trayCloses == nil { trayCloses = Date() + Tray.openFor }
         publishTray()
+        showTray()
+    }
+
+    func showTray() {
         screen = .tray
-        say(.carry, "I only share what is on the tray.")
+        trayCloses == nil ? say(.curious, "Something for your agent?") : say(.carry, handedBack.isEmpty ? "I only share what is on the tray." : "Your agent left something.")
     }
 
     func takeOffTray(_ id: UUID) { trayClips.removeAll { $0 == id }; publishTray() }
 
-    func openTray() { trayCloses = Date() + Tray.openFor; publishTray() }
+    func openTray() { trayCloses = Date() + Tray.openFor; publishTray(); showTray() }
 
     func closeTray() {
         trayCloses = nil
@@ -49,6 +53,7 @@ extension AppState {
         backSeen = backBoard.clearContents()
         // A closed tray takes nothing in.
         guard trayCloses != nil else { return }
+        if !events.isEmpty { agentConnected = true }
         var titles: [String] = []
         for e in events {
             if case .gave(let title, _) = e.what {
@@ -74,6 +79,6 @@ extension AppState {
         let json = (try? JSONSerialization.data(withJSONObject: ["mcpServers": ["beaky": ["command": path]]], options: [.prettyPrinted, .withoutEscapingSlashes]))
             .map { String(decoding: $0, as: UTF8.self) } ?? path
         clipboard.write(text: forClaude ? "claude mcp add --scope user beaky -- \(quoted)" : json)
-        say(.perched, forClaude ? "Copied. Paste it in Terminal once." : "Copied. Paste it in your agent's MCP settings.")
+        reply(.perched, forClaude ? "Copied. Paste it in Terminal once." : "Copied. Paste it in your agent's MCP settings.")
     }
 }

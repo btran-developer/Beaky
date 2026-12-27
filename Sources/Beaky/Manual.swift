@@ -54,10 +54,17 @@ struct ManualView: View {
             words(p.what).font(.system(size: 15)).fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 9) {
                 ForEach(Array(p.steps(s.shortcut.words).enumerated()), id: \.offset) { i, step in
-                    HStack(alignment: .firstTextBaseline, spacing: 9) {
+                    let parts = step.split(separator: "\n", maxSplits: 1).map(String.init)
+                    if parts.count == 2 {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(parts[0]).font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.teal).accessibilityAddTraits(.isHeader)
+                            words(parts[1]).font(.main).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.bottom, 3)
+                    } else { HStack(alignment: .firstTextBaseline, spacing: 9) {
                         Text(p.inOrder ? "\(i + 1)." : "•").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.teal).frame(width: 18, alignment: .trailing)
                         words(step).font(.main).fixedSize(horizontal: false, vertical: true)
-                    }
+                    } }
                 }
             }
             if let e = p.example {

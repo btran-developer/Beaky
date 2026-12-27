@@ -1,18 +1,62 @@
 import Foundation
 import BeakyCore
 
-/// Telling you something while you are in another app.
+/// Telling you something, in Beaky's window or in the app you are using. `MessagePlace` decides which.
 extension AppState {
     var silenced: Silenced {
         get { Silenced(saved: silencedSaved) }
         set { silencedSaved = newValue.saved }
     }
 
-    /// Beaky comes out with a speech bubble. In Quiet it is a small note beside the pointer, without Beaky.
-    /// `act` is what the message's button does. `still` says whether it is worth reading later, when something else came first.
+    /// News. Beaky comes out with a speech bubble. In Quiet it is a small note beside the pointer, without Beaky. While you are in Beaky's
+    /// window, it shows there. `act` is what the message's button does. `still` says whether it is worth reading later, when something else came first.
     func tell(_ m: Message, still: @escaping () -> Bool = { true }, act: (() -> Void)? = nil) {
         guard !silenced[m.news] else { return }
-        guard quiet else { showBubble?(m, act); return }
-        showNote?(Note(m, still: { [weak self] in self?.silenced[m.news] == false && still() }, act: act))
+        let note = Note(m, still: { [weak self] in self?.silenced[m.news] == false && still() }, act: act)
+        switch MessagePlace.news(window(), quiet: quiet) {
+        case .bubble: showBubble?(m, act)
+        case .pointer: showNote?(note)
+        // The list has its own question about a habit.
+        case .window: if m.news != .habit { showInWindow(note) }
+        }
+    }
+
+    /// The answer to something you did in Beaky. Beaky's line says it. In Quiet there is no line, so it shows at the bottom of the window.
+    /// `outside` is for when the window is closed.
+    func reply(_ mood: Mood, _ words: String, outside: String? = nil) {
+        say(mood, words)
+        switch MessagePlace.reply(window()) {
+        case .window: if quiet { showInWindow(Note(words)) }
+        default: if let out = outside ?? (quiet ? words : nil) { showToast?(out) }
+        }
+    }
+
+    /// Says what you just did, with a way back.
+    func offerUndo(_ words: String, _ undo: @escaping () -> Void) {
+        if MessagePlace.reply(window()) == .window { showInWindow(Note(words, button: "Undo", act: undo)) } else { showUndo?(words, undo) }
+    }
+
+    // MARK: At the bottom of the window
+
+    private func showInWindow(_ note: Note) {
+        if let now = replies.add(note) { giveTime(to: now) }
+    }
+
+    /// It has had its time, or its button was clicked.
+    func nextReply() {
+        if let next = replies.next() { giveTime(to: next) } else { replyCount += 1 }
+    }
+
+    /// The window closed and opens again. An Undo waits for you until its time is up.
+    func windowReopened() {
+        let before = replies.up?.words
+        replies.reopened()
+        if let now = replies.up, now.words != before { giveTime(to: now) }
+    }
+
+    private func giveTime(to note: Note) {
+        replyCount += 1
+        let mine = replyCount
+        mac.after(note.staysInWindow) { [weak self] in if self?.replyCount == mine { self?.nextReply() } }
     }
 }

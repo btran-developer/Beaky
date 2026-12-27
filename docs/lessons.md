@@ -149,5 +149,21 @@ Caught by: the What needs you flow. Nothing catches a new line like that.
 Every line was the same distance apart, so nothing said which setting a note was about. Each setting is now one cell between two lines, with its note right under it.
 Caught by: `InterfaceRulesTests`, for a note outside a cell.
 
-**⌃ was read as Shift.** Write "Control Command V" in words.
-Caught by: `ManualTests`, in the manual.
+**⌃ was read as Shift.** Not every keyboard shows the symbols. Write "Control Command V", or "Ctrl Cmd V" where space is tight. Symbols are only for the hint on a button, such as ⌘P.
+Caught by: `ManualTests` in the manual, and `InterfaceRulesTests` on the screens.
+
+**Beaky could be paused without the window saying so.**
+Its line said it once, and the next thing it said took the place of that. In Quiet there is no line. Anything that stays true for a while needs a place of its own on the screen, not a line.
+Caught by: `InterfaceRulesTests`, for the bar while paused. Nothing catches the next such thing.
+
+**A calm line was shown when there was nothing to be calm about.**
+For AI said "not the names" also when it had found none, just when a missed name matters most. Words about a result must come from the result.
+Caught by: the For AI and back flow.
+
+**An empty filter answered as if a search had failed.**
+One sentence covered every empty list. `EmptyList` now gets the reason.
+Caught by: `EmptyListTests`.
+
+**An Undo popped up beside the pointer while you were in Beaky's window.**
+Every reply went to the pointer, because the first ones were about pastes, which close the window. A message belongs where the person is.
+Caught by: the Answers in the window flow, and `InterfaceRulesTests` for a message that skips the rule.

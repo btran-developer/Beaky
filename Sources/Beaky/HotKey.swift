@@ -16,6 +16,11 @@ enum Shortcut: String, CaseIterable {
         }
     }
 
+    /// For where space is tight. Not every keyboard shows the symbols.
+    var short: String {
+        words.replacingOccurrences(of: "Control", with: "Ctrl").replacingOccurrences(of: "Command", with: "Cmd").replacingOccurrences(of: "Option", with: "Opt")
+    }
+
     var key: Int { self == .controlCommandB ? kVK_ANSI_B : kVK_ANSI_V }
     /// The same modifier keys as AppKit sees them, to tell when they are let go.
     var flags: NSEvent.ModifierFlags {

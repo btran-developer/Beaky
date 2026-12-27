@@ -4,22 +4,22 @@ import BeakyCore
 /// Hiding private details before a copy goes to an AI, and putting them back in its answer.
 extension AppState {
     func openStandIns(_ clip: Clip? = nil) {
-        guard let c = clip ?? current, c.kind != .secret, c.kind != .image else { return say(.guarding, "Not that one.") }
+        guard let c = clip ?? current, c.kind != .secret, c.kind != .image else { return reply(.guarding, "Not that one.") }
         alsoHide = []; leaveAlone = []
         screen = .standIns(c)
         redoStandIns(c)
-        say(.perched, "The AI gets the story, not the names.")
     }
 
     func redoStandIns(_ c: Clip) {
         (aiText, aiTable) = StandInTable.hide(in: c.text, names: mac.names(c.text), others: alsoHide, except: leaveAlone)
+        aiTable.swaps.isEmpty ? say(.curious, "Nothing to hide?") : say(.perched, "The AI gets the story, not the names.")
     }
 
     func copyForAI() {
         clipboard.write(text: aiText)
         intake.answers.sent(aiText, with: aiTable)
         home()
-        say(.perched, "Ready. Copy the answer and the real details come back.")
+        reply(.perched, aiTable.swaps.isEmpty ? "Copied as it is. Nothing in it is hidden." : "Ready. Copy the answer and the real details come back.")
     }
 
     // MARK: Answers that come back
@@ -54,6 +54,6 @@ extension AppState {
         if clipboard.changeCount == change { clipboard.write(text: answer); intake.watcher.accept(answer, inputCount: mac.inputCount()) }
         if secretOnBoard?.id == id { secretOnBoard = nil }
         changed()
-        say(.perched, "Stand-ins kept.")
+        reply(.perched, "Stand-ins kept.")
     }
 }

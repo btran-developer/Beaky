@@ -46,7 +46,7 @@ extension AppState {
 
     func ignore(_ app: IgnoredApp) {
         ignored.add(app)
-        showUndo?("I will leave \(app.name) alone. Earlier copies stay.") { [weak self] in self?.stopIgnoring(app) }
+        offerUndo("I will leave \(app.name) alone. Earlier copies stay.") { [weak self] in self?.stopIgnoring(app) }
     }
 
     func stopIgnoring(_ app: IgnoredApp) { ignored.remove(app) }

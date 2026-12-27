@@ -18,6 +18,7 @@ final class World {
     /// What happened, in order.
     private(set) var pasted: [String?] = [], toasts: [String] = [], bubbles: [Message] = [], notes: [Note] = [], shows: [Bool] = [], hides = 0, asked: [String] = [], waits: [Double] = []
     var undo: (() -> Void)?, offer: (() -> Void)?
+    var window = BeakyWindow.closed
     var onPaste: ((String?) -> Void)?
     private var later: [() -> Void] = []
 
@@ -72,8 +73,9 @@ final class World {
             notes.append($0)
             if $0.button == "Undo" { undo = $0.act } else if $0.button != nil { offer = $0.act }
         }
-        s.showPanel = { [unowned self] in shows.append($0) }
-        s.hidePanel = { [unowned self] in hides += 1 }
+        s.showPanel = { [unowned self] in shows.append($0); window = $0 ? .open : .inUse }
+        s.window = { [unowned self] in window }
+        s.hidePanel = { [unowned self] in hides += 1; window = .closed }
         look = { [weak s] in s?.clipboard.look() }
         return s
     }

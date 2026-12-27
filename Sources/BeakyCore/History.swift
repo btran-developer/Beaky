@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ClipFilter: String, CaseIterable, Sendable {
-    case all = "All", links = "Links", images = "Images", code = "Code", nest = "Nest"
+    case all = "All", links = "Links", images = "Images", code = "Code", pinned = "Pinned"
 }
 
 /// Everything Beaky remembers. Secrets live here only in memory and never reach `saved`.
@@ -104,7 +104,7 @@ public struct History: Sendable {
             case .links: if c.kind != .link { return false }
             case .images: if c.kind != .image { return false }
             case .code: if c.kind != .code { return false }
-            case .nest: if !c.pinned { return false }
+            case .pinned: if !c.pinned { return false }
             }
             guard !words.isEmpty else { return true }
             // A secret can be found by its label or app, never by its contents.
@@ -133,11 +133,6 @@ public struct History: Sendable {
     public func tidyIsDue(last: Date, now: Date = Date(), calendar: Calendar = .current) -> Bool {
         calendar.component(.hour, from: now) >= 18 && !calendar.isDate(last, inSameDayAs: now)
             && tidyRows(since: calendar.startOfDay(for: now)).count >= 5
-    }
-
-    public mutating func tidy(_ rows: [TidyRow]) {
-        for r in rows where r.keep { setPinned(r.id, true) }
-        forget(Set(rows.filter { !$0.keep }.map(\.id)))
     }
 }
 

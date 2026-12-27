@@ -92,7 +92,7 @@ extension Flows {
         check("The last of several pasted", w.toasts.last == "That was the last one.")
         w.allowed = false
         s.paste(s.history.clips[0])
-        check("Only copied", w.toasts.last == "Copied. Press ⌘V to paste.")
+        check("Only copied", w.toasts.last == "Copied. Press Command V to paste.")
         w.copy(key, from: "Terminal"); s.paste()
         check("Only copied, for a secret", w.toasts.last?.contains("within 10 seconds") == true, w.toasts.last ?? "")
     }

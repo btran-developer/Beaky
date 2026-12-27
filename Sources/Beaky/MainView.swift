@@ -21,6 +21,8 @@ struct RootView: View {
                 .background(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0xA9BDC3)))
+            // Below the rest, so nothing you may be about to click moves when it comes or goes.
+            if let note = s.replies.up { ReplyBar(note: note).padding(.top, s.quiet ? 10 : 20) }
         }
         .overlay {
             if s.dropReady {
@@ -55,6 +57,25 @@ struct RootView: View {
     }
 }
 
+/// Answers what you just did in Beaky, with an Undo when there is something to undo.
+struct ReplyBar: View {
+    @EnvironmentObject var s: AppState
+    let note: Note
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(note.words).font(.system(size: 13, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            if let button = note.button, let act = note.act {
+                Button(button) { s.nextReply(); act() }.buttonStyle(WordButton(color: .gold, font: .system(size: 13, weight: .bold)))
+            }
+        }
+        .foregroundStyle(.white).padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 40)
+        .background(Color.ink, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .contain)
+    }
+}
+
 struct ListScreen: View {
     @EnvironmentObject var s: AppState
     @FocusState private var searching: Bool
@@ -71,10 +92,10 @@ struct ListScreen: View {
                     Button("Spot the difference") { s.compareLastTwo() }
                     Button("Paste in order") { s.startGathering() }
                     Button("Tidy today") { s.openTidy() }
-                    Button("Agent tray") { s.screen = .tray }
+                    Button("Agent tray") { s.showTray() }
                     Divider()
                     Button(s.paused ? "Resume" : "Pause remembering") { s.paused.toggle() }
-                    Button("Settings") { s.screen = .settings }
+                    Button("Settings") { s.openSettings() }
                     Button("Manual") { s.openManual(.start) }
                 } label: { Image(systemName: "ellipsis.circle").font(.system(size: 18)) }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 28, height: 28).hand().help("More").accessibilityLabel("More")
@@ -95,14 +116,22 @@ struct ListScreen: View {
             .padding(.horizontal, 16).padding(.vertical, 10)
             .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
 
+            if s.paused {
+                Notice {
+                    Text("\(Text("Paused.").bold()) New copies are not remembered, and secrets are not guarded.").fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button("Resume") { s.paused = false }.buttonStyle(WordButton())
+                }
+            }
+
             if let h = s.habitOffer {
-                HStack(spacing: 14) {
-                    Text("Always clean copies from \(h.route.from) when pasting into \(h.route.to)?").font(.small).lineLimit(2)
+                Notice {
+                    // Both names in full, however long, since they are what you say yes to.
+                    Text("Always clean copies from \(Text(h.route.from).bold()) when pasting into \(Text(h.route.to).bold())?").fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     Button("Yes") { s.answerHabit(true) }.buttonStyle(WordButton())
                     Button("No") { s.answerHabit(false) }.buttonStyle(WordButton(color: .ink))
                 }
-                .padding(.horizontal, 16).padding(.vertical, 8).background(Color.gold.opacity(0.18))
             }
 
             if s.guessing {
@@ -111,24 +140,23 @@ struct ListScreen: View {
             }
 
             if let tip = s.tip {
-                HStack(spacing: 8) {
-                    Text(tip == .compare ? "Your last two copies look alike." : "Filling something in? Paste these 3 in order.").font(.small)
+                Notice {
+                    Text(tip == .compare ? "Your last two copies look alike." : "Filling something in? Paste these 3 in order.")
                     Spacer(minLength: 0)
                     Button(tip == .compare ? "Spot the difference" : "Pick them") { s.useTip() }
                         .buttonStyle(WordButton())
                     Button { s.dismissTip() } label: { Image(systemName: "xmark").font(.system(size: 10)).frame(width: 24, height: 24) }
                         .buttonStyle(BareButton()).help("Not now").accessibilityLabel("Not now")
                 }
-                .padding(.horizontal, 16).padding(.vertical, 8).background(Color.gold.opacity(0.18))
             }
 
             if shown.isEmpty {
-                Text(s.history.clips.isEmpty ? s.safe == .opening ? "Opening your history. If macOS asks, choose Always Allow."
-                     : "Copy anything. \(s.shortcut.rawValue) brings it back."
-                     : s.filter == .images && s.query.isEmpty
-                     ? "No pictures yet. Press ⇧⌘5, click Options, and choose Clipboard. After that, ⇧⌘4 sends screenshots here."
-                     : "Nothing like that in here. Try an app, a day, or what it looked like.")
-                    .font(.main).foregroundStyle(Color.soft).multilineTextAlignment(.center).padding(30).frame(height: 330)
+                let empty = EmptyList(noCopies: s.history.clips.isEmpty, filter: s.filter, query: s.query, opening: s.safe == .opening, paused: s.paused, keys: s.shortcut.words)
+                VStack(spacing: 6) {
+                    Text(empty.title).font(.heading)
+                    Text(empty.words).font(.main).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
+                }
+                .multilineTextAlignment(.center).padding(.horizontal, 36).frame(maxWidth: .infinity).frame(height: 330)
             } else {
                 ScrollViewReader { reader in
                     ScrollView {
@@ -149,7 +177,7 @@ struct ListScreen: View {
 
             VStack(spacing: 8) {
                 if s.picks.count > 1 {
-                    Text("\(s.picks.count) picked. After the first paste, \(s.shortcut.rawValue) pastes each next one.")
+                    Text("\(s.picks.count) picked. \(s.shortcut.short) pastes the next one.")
                         .font(.small).foregroundStyle(Color.soft)
                     HStack(spacing: 8) {
                         Button("\(s.pasteWord) \(s.picks.count) in order") { s.pastePickedInOrder() }.big(.main)
@@ -221,10 +249,10 @@ struct PasteSetup: View {
                      ? "In System Settings, add Beaky to \(s.pasteList.name) and allow it. If it is already there, remove it with the minus button first. Then reopen Beaky here."
                      : s.pasteWasAllowed
                      ? "This can happen after an update. In the list, select Beaky, click the minus button, then add it and switch it on again."
-                     : "Beaky presses ⌘V in the app you were using. Until you allow it, Beaky copies and you press ⌘V yourself.")
+                     : "Beaky presses Command V in the app you were using. Until you allow it, Beaky copies and you press Command V yourself.")
                     .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
-                    Button(s.sentToSettings ? "Open the list" : s.pasteAsked ? "Open System Settings" : "Allow pasting") { s.allowPasting() }
+                    Button(s.sentToSettings || s.pasteAsked ? "Open System Settings" : "Allow pasting") { s.allowPasting() }
                         .big(s.sentToSettings ? .quiet : .main, fill: false)
                     if s.sentToSettings { Button("Reopen Beaky") { s.reopen() }.big(.main, fill: false) }
                 }
@@ -248,6 +276,7 @@ struct ClipRow: View {
             Image(systemName: clip.kind.symbol).font(.system(size: 14, weight: .medium))
                 .frame(width: 34, height: 34)
                 .background(clip.kind == .secret ? Color.gold : .pale, in: RoundedRectangle(cornerRadius: 8))
+                .accessibilityLabel(clip.kind.name)
             VStack(alignment: .leading, spacing: 2) {
                 Text(clip.title).font(clip.kind == .code ? .mono : .main).lineLimit(1)
                 Text(meta).font(.small).foregroundStyle(Color.soft).lineLimit(1)
@@ -260,8 +289,8 @@ struct ClipRow: View {
                 Text("⌘\(number)").font(.small).foregroundStyle(Color.soft).accessibilityHidden(true)
             }
             if clip.pinned {
-                Ellipse().fill(Color.pebble).overlay(Ellipse().stroke(Color.ink, lineWidth: 1.3)).frame(width: 16, height: 11)
-                    .accessibilityLabel("In the nest")
+                // The line under the copy says so in words.
+                Image(systemName: "pin.fill").font(.system(size: 12)).foregroundStyle(Color.teal).accessibilityHidden(true)
             }
         }
         .padding(.horizontal, 16).frame(minHeight: 54)
@@ -297,15 +326,7 @@ struct ClipRow: View {
     }
 
     private var meta: String {
-        let what = clip.kind.name + (clip.source.map { " from \($0)" } ?? "")
-        if clip.kind == .secret {
-            return "\(what), gone in \(max(0, Int(s.history.secretLife - s.now.timeIntervalSince(clip.copiedAt)))) s"
-        }
-        if s.restored(clip.text) != nil { return "Real names go back in when you paste" }
-        let age = s.now.timeIntervalSince(clip.copiedAt)
-        let when = age < 60 ? "just now" : age < 3600 ? "\(Int(age / 60)) min ago" : age < 86_400 ? "\(Int(age / 3600)) hr ago"
-            : clip.copiedAt.formatted(.dateTime.weekday().day().month())
-        return clip.pinned ? "\(what), kept in the nest" : "\(what), \(when)"
+        s.restored(clip.text) != nil && clip.kind != .secret ? "Real names go back in when you paste" : clip.about(now: s.now, secretLife: s.history.secretLife)
     }
 }
 
@@ -332,7 +353,7 @@ struct GatherPill: View {
     private func words(_ g: Gathering) -> String {
         if g.items.isEmpty { return "Gathering. Copy away." }
         if !s.stackLoaded { return "\(g.items.count) gathered" }
-        return "\(g.next) of \(g.items.count) pasted · \(s.shortcut.rawValue) for next"
+        return "\(g.next) of \(g.items.count) pasted · \(s.shortcut.short) for next"
     }
 }
 
