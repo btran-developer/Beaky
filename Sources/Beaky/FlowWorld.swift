@@ -16,7 +16,7 @@ final class World {
     var allowed: Bool, reopen = false, keyIsNew = false, misplaced = false
     var idle = 0.0, version = OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
     /// What happened, in order.
-    private(set) var pasted: [String?] = [], toasts: [String] = [], bubbles: [Message] = [], shows: [Bool] = [], hides = 0, asked: [String] = [], waits: [Double] = []
+    private(set) var pasted: [String?] = [], toasts: [String] = [], bubbles: [Message] = [], notes: [Note] = [], shows: [Bool] = [], hides = 0, asked: [String] = [], waits: [Double] = []
     var undo: (() -> Void)?, offer: (() -> Void)?
     var onPaste: ((String?) -> Void)?
     private var later: [() -> Void] = []
@@ -68,8 +68,9 @@ final class World {
         }
         s.showUndo = { [unowned self] in undo = $1 }
         s.showNote = { [unowned self] in
-            toasts.append($0)
-            if $1 == "Undo" { undo = $2 } else { offer = $2 }
+            toasts.append($0.words)
+            notes.append($0)
+            if $0.button == "Undo" { undo = $0.act } else if $0.button != nil { offer = $0.act }
         }
         s.showPanel = { [unowned self] in shows.append($0) }
         s.hidePanel = { [unowned self] in hides += 1 }

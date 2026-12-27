@@ -9,11 +9,9 @@ extension AppState {
     }
 
     /// Beaky comes out with a speech bubble. In Quiet it is a small note beside the pointer, without Beaky.
-    /// `act` is what the message's button does.
-    func tell(_ m: Message, act: (() -> Void)? = nil) {
+    /// `act` is what the message's button does. `still` says whether it is worth reading later, when something else came first.
+    func tell(_ m: Message, still: @escaping () -> Bool = { true }, act: (() -> Void)? = nil) {
         guard !silenced[m.news] else { return }
-        guard quiet else { showBubble?(m, act); return }
-        let words = "\(m.title) \(m.words)"
-        if let button = m.button, let act { showNote?(words, button, act) } else { showToast?(words) }
+        quiet ? showNote?(Note(m, still: still, act: act)) : showBubble?(m, act)
     }
 }

@@ -41,7 +41,8 @@ extension AppState {
         changed()
         let message = Message.putBack(put, secretKeys: takenOff ? shortcut.words : nil)
         say(.perched, message.words)
-        tell(message) { [weak self] in self?.keepStandIns(answer, instead: clip.id, change: after) }
+        // Undo can still change the copy in the list, also when the clipboard has moved on.
+        tell(message, still: { [weak self] in self?.history.clips.contains { $0.id == clip.id } == true }) { [weak self] in self?.keepStandIns(answer, instead: clip.id, change: after) }
         // An AI's answer can hold a risky command like any other copy.
         warnIfRisky(real, from: copy)
     }

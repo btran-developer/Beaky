@@ -1,0 +1,74 @@
+import XCTest
+@testable import BeakyCore
+
+final class NoteLineTests: XCTestCase {
+    private let secret = Message.secretTakenOff("keys"), put = Message.putBack([])
+    private let habit = Message.habit(Route(from: "Safari", to: "Notes", kind: .link)), agent = Message.handedBack(by: "agent", ["Fix"])
+
+    /// Everything that is shown until the line is empty.
+    private func rest(_ line: inout NoteLine) -> [Message?] {
+        var out: [Message?] = []
+        while let n = line.next() { out.append(n.message); if out.count > 20 { XCTFail("It never ends"); break } }
+        return out
+    }
+
+    func testCoveredNewsComesBack() {
+        var line = NoteLine()
+        XCTAssertEqual(line.add(Note(secret))?.message, secret)
+        XCTAssertEqual(line.add(Note(put))?.message, put, "The newest is shown at once")
+        XCTAssertEqual(line.add(Note("Forgotten."))?.words, "Forgotten.")
+        XCTAssertEqual(rest(&line), [put, secret])
+        XCTAssertNil(line.up)
+    }
+
+    func testAnAgentWaitsAndBecomesOneNote() {
+        var line = NoteLine()
+        _ = line.add(Note(habit))
+        XCTAssertNil(line.add(Note(agent)))
+        XCTAssertNil(line.add(Note(agent)))
+        XCTAssertEqual(line.up?.message, habit)
+        XCTAssertTrue(line.next()?.words.contains("2 things") == true)
+        XCTAssertTrue(line.add(Note(agent))?.words.contains("3 things") == true, "Also with the one that is up")
+        XCTAssertEqual(rest(&line), [])
+    }
+
+    func testNewerNewsOfTheSameKindTakesItsPlace() {
+        var line = NoteLine()
+        _ = line.add(Note(secret)); _ = line.add(Note(put)); _ = line.add(Note(secret))
+        XCTAssertEqual(rest(&line), [put])
+    }
+
+    func testARepliesPlaceIsTakenByTheNext() {
+        var line = NoteLine()
+        _ = line.add(Note("Forgotten.", button: "Undo") {})
+        XCTAssertEqual(line.add(Note("Copied."))?.words, "Copied.")
+        XCTAssertEqual(rest(&line), [])
+    }
+
+    func testNewsThatIsNoLongerTrueStaysAway() {
+        var line = NoteLine(), waits = true
+        _ = line.add(Note(secret, still: { waits }))
+        _ = line.add(Note(put))
+        _ = line.add(Note("Pasted, then wiped from the clipboard."))
+        waits = false
+        XCTAssertEqual(rest(&line), [put])
+    }
+
+    func testAButtonNeedsSomethingToDo() {
+        XCTAssertNil(Note(put).button)
+        XCTAssertEqual(Note(put) {}.button, "Undo")
+        XCTAssertEqual(Note(secret).stays, secret.stays, "News is readable in Quiet too")
+    }
+
+    /// Any order of any notes: each kind of news that came is shown last with nothing newer of its kind lost, and the line always ends.
+    func testNoOrderLosesNews() {
+        let all: [Message?] = [secret, put, habit, agent, nil]
+        for a in all { for b in all { for c in all { for d in all {
+            var line = NoteLine(), shown: Set<News> = []
+            let came = [a, b, c, d]
+            for m in came { if let n = line.add(m.map { Note($0) } ?? Note("reply")), let k = n.message?.news { shown.insert(k) } }
+            for m in rest(&line) { if let k = m?.news { shown.insert(k) } }
+            XCTAssertEqual(shown, Set(came.compactMap { $0?.news }))
+        } } } }
+    }
+}

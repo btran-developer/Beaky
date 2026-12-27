@@ -15,7 +15,7 @@ extension AppState {
             habitOffer = offer
             // The window closes to paste, so Beaky comes out to ask. The question also waits in the list.
             mac.after(0.6) { [weak self] in
-                self?.tell(.habit(route)) { self?.answerHabit(true) }
+                self?.tell(.habit(route), still: { self?.habitOffer == offer }) { self?.answerHabit(true) }
             }
         }
         vault.save(habits)

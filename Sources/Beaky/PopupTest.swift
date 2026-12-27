@@ -48,6 +48,21 @@ enum PopupTest {
             check("Both that waited come right after, as one", words.contains("2 things"), words)
             delegate.closeBubble()
 
+            s.quiet = true
+            s.tell(put) {}
+            s.tell(secret)
+            s.tell(agent)
+            try? await Task.sleep(for: .seconds(0.5))
+            func said() -> String { (notes().first?.contentView as? FirstClickHost<PointerNote>)?.rootView.text ?? "nothing" }
+            check("In Quiet, the newest note is up", notes().count == 1 && said().contains(secret.title), said())
+            try? await Task.sleep(for: .seconds(6))
+            check("The one it covered comes back", said().contains(put.title), said())
+            try? await Task.sleep(for: .seconds(10))
+            check("Then what waited", said().contains(agent.title), said())
+            try? await Task.sleep(for: .seconds(6))
+            check("And then nothing", notes().isEmpty, said())
+            s.quiet = false
+
             for i in 0..<60 {
                 s.tell([secret, put, habit, agent][i % 4], act: i % 4 == 1 || i % 4 == 2 ? {} : nil)
                 i % 2 == 0 ? s.showToast?("Note \(i)") : s.showUndo?("Note \(i)") {}

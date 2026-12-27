@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let drop = PictureDrop()
     private var pill: NSPanel?
     private var toastCount = 0
+    private var notes = NoteLine()
     /// Opened with the shortcut and its keys are still down. Tapping its letter again steps down the list,
     /// and letting go pastes, the way ⌘Tab switches apps.
     private var holding = false, stepped = false
@@ -64,15 +65,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         state.showPanel = { [weak self] in self?.show(quietly: $0) }
         state.hidePanel = { [weak self] in self?.panel.orderOut(nil); self?.updatePill() }
-        state.showToast = { [weak self] in self?.showToast($0) }
+        state.showToast = { [weak self] in self?.show(Note($0)) }
         state.showBubble = { [weak self] in self?.bubble.show($0, act: $1) }
         bubble.icon = { [weak self] in self?.iconFrame }
         bubble.display = { [state] in Placement.display(typingIn: state.mac.typingIn(), pointer: NSEvent.mouseLocation, of: Mac.displays()) }
-        state.showUndo = { [weak self] in self?.showToast($0, undo: $1) }
+        state.showUndo = { [weak self] in self?.show(Note($0, button: "Undo", act: $1)) }
         state.stopListening = { [weak self] in self?.openKey?.remove(); self?.nextKey?.remove() }
         state.onShortcut = { [weak self] in self?.listen() }
         state.showManual = { [weak self] in self?.openManual() }
-        state.showNote = { [weak self] in self?.showToast($0, button: $1, undo: $2) }
+        state.showNote = { [weak self] in self?.show($0) }
         if !testing { listen() }
         state.$gathering.map { $0 != nil }.removeDuplicates().sink { [weak self] on in
             self?.nextKey?.remove()
@@ -87,7 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
 
         drop.onPicture = { [weak self] in self?.state.dropped($0); self?.onDropTested?() }
-        drop.onNothing = { [weak self] in self?.showToast("I could not read that picture.") }
+        drop.onNothing = { [weak self] in self?.show(Note("I could not read that picture.")) }
         drop.attach(to: panel)
         if let icon = status.button?.window { drop.attach(to: icon); icon.delegate = drop }
 
@@ -333,10 +334,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var iconOnScreen: Bool { status.button?.window?.occlusionState.contains(.visible) ?? false }
     func closeBubble() { bubble.hide() }
 
-    /// With `undo`, the note has a button and stays a little longer.
-    private func showToast(_ text: String, button: String = "Undo", undo: (() -> Void)? = nil) {
-        let act = undo.map { undo in { [weak self] in undo(); self?.toast?.orderOut(nil); return } }
-        let view = FirstClickHost(rootView: PointerNote(text: text, button: button, beaky: !state.quiet, undo: act))
+    private func show(_ note: Note) {
+        if let now = notes.add(note) { draw(now) }
+    }
+
+    private func nextNote() {
+        toastCount += 1
+        if let next = notes.next() { draw(next) } else { toast?.orderOut(nil) }
+    }
+
+    /// With a button, a note takes clicks.
+    private func draw(_ n: Note) {
+        let act = n.act.map { act in { [weak self] in self?.nextNote(); act() } }
+        let view = FirstClickHost(rootView: PointerNote(text: n.words, button: n.button ?? "", beaky: !state.quiet, undo: act))
         let note = toast ?? {
             let p = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
             p.level = .statusBar
@@ -349,7 +359,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return p
         }()
         note.contentView = view
-        note.ignoresMouseEvents = undo == nil
+        note.ignoresMouseEvents = act == nil
         let size = view.fittingSize
         note.setFrame(NSRect(origin: Placement.note(size, pointer: NSEvent.mouseLocation, of: Mac.displays()), size: size), display: true)
         note.alphaValue = 1
@@ -357,9 +367,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         toastCount += 1
         let shown = toastCount
         // A newer note keeps its own full time on screen.
-        DispatchQueue.main.asyncAfter(deadline: .now() + (undo == nil ? 2.4 : 8)) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + n.stays) { [weak self] in
             guard let self, toastCount == shown else { return }
-            toast?.orderOut(nil)
+            nextNote()
         }
     }
 
