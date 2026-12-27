@@ -18,6 +18,15 @@ final class InterfaceRulesTests: XCTestCase {
         }
     }
 
+    /// A note between two settings could belong to either. `cell` keeps it with its own, so every note goes through there.
+    func testEachNoteInSettingsBelongsToItsSetting() throws {
+        let screens = try XCTUnwrap(sources().first { $0.name == "Screens.swift" }).text
+        let settings = try XCTUnwrap(screens.components(separatedBy: "struct SettingsScreen").last)
+        let small = settings.components(separatedBy: "\n").filter { $0.contains(".font(.small)") }.map { $0.trimmingCharacters(in: .whitespaces) }
+        XCTAssertEqual(small.count, 2, "Give the note to row(note:) or cell(note:) instead: \(small)")
+        XCTAssertTrue(small.contains { $0.hasPrefix("if let note") } && small.contains { $0.hasPrefix("Text(why)") }, "\(small)")
+    }
+
     /// Words need 4.5 to 1 against what is behind them, and the edge of a control 3 to 1.
     func testColorsAreEasyToRead() throws {
         let style = try XCTUnwrap(sources().first { $0.name == "Style.swift" }).text

@@ -97,6 +97,16 @@ extension AppState {
 
     func canPasteNow() -> Bool { checkPaste(); return canPaste }
 
+    /// What Settings asks you to fix.
+    var needs: [Need] {
+        let key: Need.Key = switch safe {
+        case .open: .open
+        case .opening: .asking
+        case .locked, .refused: .missing
+        }
+        return Need.all(canPaste: canPaste, wentToAllow: needsReopen || sentToSettings, key: key)
+    }
+
     var pasteList: PasteList { PasteList(major: mac.version.majorVersion, minor: mac.version.minorVersion) }
 
     /// Asks macOS the first time, which adds Beaky to its list. After that, or when macOS has no question, opens the list.

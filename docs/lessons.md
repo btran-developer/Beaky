@@ -137,5 +137,17 @@ Caught by: the Habits flow, for the feature. Nothing catches wrong instructions.
 Nobody decided to skip them: the keys, most settings, the filters and "Not a secret" were each added without a thought for the manual. Nothing in it was tied to the app. Its words are now in BeakyCore, and tests compare them with the screens' source.
 Caught by: `ManualTests`, for whatever has a name, a key or a flow. Nothing catches a sentence that is no longer true.
 
+**Settings promised a weekly check that was switched off.**
+The line about updates only knew whether this Beaky can update itself, not whether you want it to. Words about a setting must come from the setting.
+Caught by: `NeedTests`, and the Updates switched off flow.
+
+**Lines that said all was well looked like settings.**
+"Encrypted" and "Allowed" could not be changed, and sat between things that could. Settings now shows such a thing only when it needs you.
+Caught by: the What needs you flow. Nothing catches a new line like that.
+
+**A note in Settings seemed to belong to the setting below it.**
+Every line was the same distance apart, so nothing said which setting a note was about. Each setting is now one cell between two lines, with its note right under it.
+Caught by: `InterfaceRulesTests`, for a note outside a cell.
+
 **⌃ was read as Shift.** Write "Control Command V" in words.
 Caught by: `ManualTests`, in the manual.

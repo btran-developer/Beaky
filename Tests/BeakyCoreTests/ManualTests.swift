@@ -17,7 +17,7 @@ final class ManualTests: XCTestCase {
         "Paste", "Paste next", "Paste it clean", "Paste this", "Paste as a list", "Paste as a table row", "Paste the changes", "Paste and forget", "Copy for 10 s",
         "Copy the original", "Swap sides", "Keep", "Keep everything", "Forget", "Forget it", "Remove", "Open", "Open the tray for an hour", "One more hour", "Throw it away",
         // The manual itself, and the way back.
-        "More", "Manual", "How this works", "How to start one", "Copy this", "Copied", "Back",
+        "More", "Manual", "How this works", "How privacy works", "Copy this", "Copied", "Back",
         // The usual editing keys inside a text field.
         "Cut", "Copy", "Select All",
     ]

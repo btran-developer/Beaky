@@ -395,32 +395,32 @@ struct SettingsScreen: View {
         Head(title: "Settings", help: .settings, back: s.home)
         // It scrolls so that the window fits a small screen. A drawing shows all of it.
         if s.drawing { rows } else { ScrollView { rows }.frame(height: 540) }
-        Foot(s.updater == nil ? "This copy does not update itself, so it makes no connections at all."
-             : "Once a week, a separate helper asks GitHub for a new version. Nothing you copy is sent.")
+        Foot("Beaky never sends your copies anywhere, and what it saves is encrypted.") {
+            Button("How privacy works") { s.openManual(.privacy) }.buttonStyle(WordButton())
+        }
     }
     private var rows: some View {
-        Padded {
-            row("Open Beaky with") {
+        VStack(alignment: .leading, spacing: 0) {
+            needs
+            row("Open Beaky with", note: s.shortcutHeard ? "Heard it. The shortcut works." : s.shortcutTaken ? "Another app is using this one. Pick a different shortcut."
+                : "Press it now to test it.", color: s.shortcutHeard ? .teal : s.shortcutTaken ? .warn : .soft) {
                 Picker($0, selection: $s.shortcut) { ForEach(Shortcut.allCases, id: \.self) { Text("\($0.words)  \($0.rawValue)") } }.fixedSize()
             }
-            Text(s.shortcutHeard ? "Heard it. The shortcut works." : s.shortcutTaken ? "Another app is using this one. Pick a different shortcut."
-                 : "Press it now to test it.")
-                .font(.small).foregroundStyle(s.shortcutHeard ? Color.teal : s.shortcutTaken ? .warn : .soft)
             row("Open Beaky") {
                 Picker($0, selection: $s.openAt) { ForEach(OpenAt.allCases, id: \.self) { Text($0.words) } }.fixedSize()
             }
             row("Quiet: hide Beaky and its lines") { Toggle($0, isOn: $s.quiet) }
-            HStack {
-                Text("Tell me about"); Spacer()
-                Menu(s.silenced.summary) {
-                    ForEach(News.allCases) { n in Toggle(n.name, isOn: Binding(get: { !s.silenced[n] }, set: { s.silenced[n] = !$0 })) }
+            cell(note: "What Beaky may bring up while you work in another app.") {
+                HStack {
+                    Text("Tell me about"); Spacer()
+                    Menu(s.silenced.summary) {
+                        ForEach(News.allCases) { n in Toggle(n.name, isOn: Binding(get: { !s.silenced[n] }, set: { s.silenced[n] = !$0 })) }
+                    }
+                    // The switches below would come out gray inside a menu, and do nothing.
+                    .toggleStyle(.automatic)
+                    .fixedSize().hand().accessibilityLabel("Tell me about")
                 }
-                // The switches below would come out gray inside a menu, and do nothing.
-                .toggleStyle(.automatic)
-                .fixedSize().hand().accessibilityLabel("Tell me about")
             }
-            Text("What Beaky may bring up while you work in another app.")
-                .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
             row("Offer to tidy the day after 6 PM") { Toggle($0, isOn: $s.eveningTidy) }
             row("Open Beaky when you log in") { Toggle($0, isOn: Binding(get: { s.opensAtLogin }, set: { s.opensAtLogin = $0 })) }
             row("Forget copies after") {
@@ -429,81 +429,113 @@ struct SettingsScreen: View {
                 }
                 .fixedSize()
             }
-            row("Only Beaky can paste secrets") { Toggle($0, isOn: $s.strict) }
-            Text("Takes a secret off the clipboard right after you copy it. Command V alone won’t paste it.")
-                .font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Text("Never keep copies from"); Spacer()
-                Menu("Add an app") {
-                    ForEach(s.appsToIgnore) { a in Button(a.name) { s.ignore(a) } }
-                    Text("Not listed? Open the app first.")
+            row("Only Beaky can paste secrets", note: "Takes a secret off the clipboard right after you copy it. Command\u{00A0}V alone won’t paste it.") { Toggle($0, isOn: $s.strict) }
+            cell {
+                HStack {
+                    Text("Never keep copies from"); Spacer()
+                    Menu("Add an app") {
+                        ForEach(s.appsToIgnore) { a in Button(a.name) { s.ignore(a) } }
+                        Text("Not listed? Open the app first.")
+                    }
+                    .fixedSize().hand()
                 }
-                .fixedSize().hand()
-            }
-            leftAlone
-            Divider()
-            HStack {
-                Text("Pasting for you"); Spacer()
-                if s.canPaste { Text("Allowed").foregroundStyle(Color.teal) } else if s.needsReopen || s.sentToSettings { Button("Reopen Beaky") { s.reopen() }.little() }
-                else { Button("Allow…") { s.allowPasting() }.little() }
-            }
-            HStack {
-                Text("Saved history"); Spacer()
-                switch s.safe {
-                case .open: Text("Encrypted").foregroundStyle(Color.teal)
-                case .opening: Text("Waiting for the Keychain").foregroundStyle(Color.soft)
-                default:
-                    Text("Off, no Keychain access").foregroundStyle(Color.warn)
-                    Button("Allow…") { s.openHistory() }.little()
-                }
-            }
-            if s.habits.kept.isEmpty {
-                HStack { Text("Habits, none yet"); Spacer(); Button("How to start one") { s.openManual(.habits) }.little() }
+                leftAlone
             }
             kept
-            HStack { Text("Internet"); Spacer(); Text(s.updater == nil ? "Blocked by macOS" : "Only to look for updates").foregroundStyle(Color.teal) }
             updates
-            Divider()
-            if sure {
-                HStack {
+            HStack {
+                if sure {
                     Button("Forget all but the nest") { s.forgetEverything() }.big(.danger)
                     Button("Cancel") { sure = false }.big()
+                } else {
+                    Button("Forget everything…") { sure = true }.big()
                 }
-            } else {
-                Button("Forget everything…") { sure = true }.big()
             }
+            .padding(.top, 14)
         }
+        .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 16)
         .font(.main).toggleStyle(.switch).controlSize(.small)
     }
     @ViewBuilder private var updates: some View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         if let u = s.updater {
-            row("Keep Beaky up to date") { Toggle($0, isOn: Binding(get: { u.isOn }, set: { u.isOn = $0; s.objectWillChange.send() })) }
-            HStack { Text("Version \(version)"); Spacer(); Button("Check now") { u.checkNow() }.little() }
+            row("Keep Beaky up to date", note: s.updateNote) { Toggle($0, isOn: Binding(get: { u.isOn }, set: { u.isOn = $0; s.objectWillChange.send() })) }
+            cell { HStack { Text("Version \(version)"); Spacer(); Button("Check now") { u.checkNow() }.little() } }
         } else {
-            HStack { Text("Version"); Spacer(); Text(version).foregroundStyle(Color.soft) }
+            cell { HStack { Text("Version"); Spacer(); Text(version).foregroundStyle(Color.soft) } }
         }
     }
-    private var leftAlone: some View {
-        ForEach(s.ignored.apps) { a in
-            HStack {
-                Text(a.name).lineLimit(1)
+    @ViewBuilder private var leftAlone: some View {
+        if !s.ignored.apps.isEmpty {
+            boxed(s.ignored.apps) { a in
+                Text(a.name).fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Button("Remove") { s.stopIgnoring(a) }.little().accessibilityLabel("Remove \(a.name)")
+                Button("Remove") { s.stopIgnoring(a) }.buttonStyle(WordButton()).accessibilityLabel("Remove \(a.name)")
             }
         }
     }
-    private var kept: some View {
-        ForEach(s.habits.kept) { h in
-            HStack {
-                Text(h.words).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Button("Stop") { s.forgetHabit(h) }.little()
+    /// In a box, so the rows read as one list that belongs to the line above. Long words go on, on the next line.
+    private func boxed<Item: Identifiable>(_ items: [Item], @ViewBuilder _ line: @escaping (Item) -> some View) -> some View {
+        VStack(spacing: 0) {
+            ForEach(items) { i in
+                if i.id != items.first?.id { Color.rule.frame(height: 1) }
+                HStack { line(i) }.padding(.horizontal, 12).padding(.vertical, 7)
+            }
+        }
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.rule))
+    }
+    /// What only you can fix. While all is well there is nothing to show, since a line that never changes looks like a setting.
+    @ViewBuilder private var needs: some View {
+        let needs = s.needs
+        if !needs.isEmpty {
+            VStack(alignment: .leading, spacing: 9) {
+                ForEach(needs, id: \.self) { n in
+                    if n != needs.first { Divider() }
+                    switch n {
+                    case .allowPasting: need("Pasting for you is off", "Until you allow it, you press Command\u{00A0}V yourself.") { Button("Allow…") { s.allowPasting() }.little() }
+                    case .reopen: need("Pasting for you is off", "Once you have switched it on, reopen Beaky.") { Button("Reopen Beaky") { s.reopen() }.little() }
+                    case .answerKeychain: need("Waiting for the Keychain", "If macOS asks, choose Always Allow.") { EmptyView() }
+                    case .allowHistory: need("History is not being saved", "Beaky can’t reach its key in the Keychain.") { Button("Allow…") { s.openHistory() }.little() }
+                    }
+                }
+            }
+            .padding(12).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.gold, lineWidth: 1.5))
+            .padding(.top, 10).padding(.bottom, 4)
+        }
+    }
+    private func need(_ what: String, _ why: String, @ViewBuilder _ fix: () -> some View) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(what)
+                Text(why).font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            fix()
+        }
+    }
+    @ViewBuilder private var kept: some View {
+        if !s.habits.kept.isEmpty {
+            cell {
+                Text("Habits")
+                boxed(s.habits.kept) { h in
+                    Text(h.words).fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("Stop") { s.forgetHabit(h) }.buttonStyle(WordButton()).accessibilityLabel("Stop: \(h.words)")
+                }
             }
         }
     }
-    /// The label on the left and its control at the right edge, like the rows below.
-    private func row(_ t: String, @ViewBuilder _ control: (String) -> some View) -> some View {
-        HStack { Text(t).accessibilityHidden(true); Spacer(); control(t).labelsHidden().hand() }
+    /// The label on the left and its control at the right edge.
+    private func row(_ t: String, note: String? = nil, color: Color = .soft, @ViewBuilder _ control: (String) -> some View) -> some View {
+        cell(note: note, color: color) { HStack { Text(t).accessibilityHidden(true); Spacer(); control(t).labelsHidden().hand() } }
+    }
+    /// One setting with all that belongs to it, between two lines, so its note can't be taken for the next one's.
+    private func cell(note: String? = nil, color: Color = .soft, @ViewBuilder _ setting: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 8) { setting() }
+            if let note { Text(note).font(.small).foregroundStyle(color).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10)
+        .overlay(alignment: .bottom) { Color.rule.frame(height: 1) }
     }
 }

@@ -106,14 +106,21 @@ struct Head: View {
     }
 }
 
-struct Foot: View {
-    let text: String
-    init(_ t: String) { text = t }
+struct Foot<More: View>: View {
+    let text: String, more: More
+    init(_ t: String, @ViewBuilder more: () -> More) { text = t; self.more = more() }
     var body: some View {
-        Text(text).font(.small).foregroundStyle(Color(hex: 0x3D4A52)).fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16).padding(.vertical, 11).background(Color.pale)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(text).font(.small).foregroundStyle(Color(hex: 0x3D4A52)).fixedSize(horizontal: false, vertical: true)
+            more
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16).padding(.vertical, 11).background(Color.pale)
     }
+}
+
+extension Foot where More == EmptyView {
+    init(_ t: String) { self.init(t) { EmptyView() } }
 }
 
 struct Bullets: View {
