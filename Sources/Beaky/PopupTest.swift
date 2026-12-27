@@ -73,7 +73,7 @@ enum PopupTest {
             check("After a rush of 60, one bubble and one note are up", bubbles().count == 1 && notes().count == 1, "\(bubbles().count) and \(notes().count)")
             check("The note is whole", notes().first.map { n in displays.contains { $0.area.contains(n.frame) } } == true)
             try? await Task.sleep(for: .seconds(2))
-            check("The note goes by itself", notes().isEmpty)
+            check("The note goes by itself, and the Undo it covered comes back", said() == "Note 59", said())
             try? await Task.sleep(for: .seconds(2.6))
             check("The last bubble has its full time", bubbles().count == 1)
             // The agent's message that waited comes next.
