@@ -63,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         status.button?.setAccessibilityLabel("Beaky")
         state.$mood.removeDuplicates().sink { [weak self] in self?.status.button?.image = Art.menuBar($0) }.store(in: &watching)
 
+        state.window = { [weak self] in self?.panel.isVisible != true ? .closed : self?.panel.isKeyWindow == true ? .inUse : .open }
         state.showPanel = { [weak self] in self?.show(quietly: $0) }
         state.hidePanel = { [weak self] in self?.panel.orderOut(nil); self?.updatePill() }
         state.showToast = { [weak self] in self?.show(Note($0)) }
@@ -88,7 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
 
         drop.onPicture = { [weak self] in self?.state.dropped($0); self?.onDropTested?() }
-        drop.onNothing = { [weak self] in self?.show(Note("I could not read that picture.")) }
+        drop.onNothing = { [weak self] in self?.state.reply(.curious, "I could not read that picture.", outside: "I could not read that picture.") }
         drop.attach(to: panel)
         if let icon = status.button?.window { drop.attach(to: icon); icon.delegate = drop }
 
@@ -147,6 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Quietly means without taking the keyboard from what you are typing.
     private func show(quietly: Bool) {
         bubble.windowOpened()
+        if !panel.isVisible { state.windowReopened() }
         if !quietly {
             stopWatchingDrag()
             state.checkPaste()

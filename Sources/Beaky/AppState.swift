@@ -125,7 +125,12 @@ final class AppState: ObservableObject {
     let vault: Vault
     var showPanel: ((_ quietly: Bool) -> Void)?
     var hidePanel: (() -> Void)?
-    /// A short note beside the pointer. It shows even in Quiet mode.
+    /// What shows at the bottom of the window. See `reply`, `offerUndo` and `tell`.
+    @Published var replies = NoteLine()
+    var replyCount = 0
+    /// Whether you are in Beaky, which decides where a message shows.
+    var window: () -> BeakyWindow = { .closed }
+    /// A short note beside the pointer, for when you are back in another app. It shows even in Quiet mode.
     var showToast: ((String) -> Void)?
     /// Beaky itself, coming out from under the menu bar with a speech bubble. Use `tell`, which asks your settings first.
     var showBubble: ((Message, (() -> Void)?) -> Void)?

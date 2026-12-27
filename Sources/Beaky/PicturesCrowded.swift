@@ -82,6 +82,12 @@ extension Pictures {
         case "bubbleanswerlong":
             let put = StandInTable.hide(in: "Alexandria.Featherstonehaugh-Montgomery@international-harbour-logistics.example, dana@harbour.example, INV-100200, INV-100201").table.swaps
             return AnyView(SpeechBubble(message: .putBack(put, secretKeys: s.shortcut.words), act: {}, still: true))
+        case "reply", "replyquiet":
+            s.quiet = name == "replyquiet"; s.window = { .inUse }
+            s.forget(s.shown[1])
+        case "replytidy": s.window = { .inUse }; s.openTidy(); s.finishTidy()
+        case "replylong": s.window = { .inUse }; s.ignore(app)
+        case "replywords": s.quiet = true; s.window = { .inUse }; s.copyForAI()
         case "undolong": return AnyView(PointerNote(text: "I will leave \(app) alone. Earlier copies stay.") {})
         case "notehabit": return AnyView(PointerNote(text: "\(Message.habit(habit.route).title) \(Message.habit(habit.route).words)", button: "Yes, always", beaky: false) {})
         default: return nil

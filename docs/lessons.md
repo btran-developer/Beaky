@@ -163,3 +163,7 @@ Caught by: the For AI and back flow.
 **An empty filter answered as if a search had failed.**
 One sentence covered every empty list. `EmptyList` now gets the reason.
 Caught by: `EmptyListTests`.
+
+**An Undo popped up beside the pointer while you were in Beaky's window.**
+Every reply went to the pointer, because the first ones were about pastes, which close the window. A message belongs where the person is.
+Caught by: the Answers in the window flow, and `InterfaceRulesTests` for a message that skips the rule.

@@ -5,7 +5,7 @@ import BeakyCore
 extension AppState {
     func compareLastTwo() {
         let texts = history.clips.filter { $0.kind != .secret && $0.kind != .image }.prefix(2)
-        guard texts.count == 2 else { screen = .list; return say(.curious, "I need two copies to compare.") }
+        guard texts.count == 2 else { screen = .list; return reply(.curious, "I need two copies to compare.") }
         let (new, old) = (texts[0], texts[1])
         let c = Comparison(old.text, new.text)
         screen = .compare(c, old, new)
@@ -83,11 +83,11 @@ extension AppState {
         changed()
         endTidy(.sleep, "All tidy.")
         guard !rows.isEmpty else { return }
-        showUndo?(rows.done) { [weak self] in
+        offerUndo(rows.done) { [weak self] in
             guard let self else { return }
             history.undoTidy(rows.filter { $0.keep || $0.clip.imageFile == nil || pictures[$0.id].flatMap(self.vault.savePicture) != nil })
             changed()
-            say(.perched, "Back the way it was.")
+            reply(.perched, "Back the way it was.")
         }
     }
 

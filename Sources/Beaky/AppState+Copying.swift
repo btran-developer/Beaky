@@ -74,10 +74,9 @@ extension AppState {
 
     /// A picture dragged onto Beaky. You put it there on purpose, so it counts even while paused.
     func dropped(_ png: Data) {
-        guard safe != .refused else { showToast?("I can’t keep pictures without the Keychain."); return }
+        guard safe != .refused else { let no = "I can’t keep pictures without the Keychain."; return reply(.curious, no, outside: no) }
         addPicture(png, source: nil)
-        say(.carry, "Got it. I will read the words in it.")
-        showToast?("Beaky has your picture.")
+        reply(.carry, "Got it. I will read the words in it.", outside: "Beaky has your picture.")
     }
 
     // MARK: Warnings
@@ -88,21 +87,21 @@ extension AppState {
         for c in gathering?.items ?? [] where c.text == text { gathering?.remove(c.id) }
         changed()
         home()
-        say(.perched, "Gone. Good call.")
+        reply(.perched, "Gone. Good call.")
     }
 
     /// Only the warning stops. Nothing is pasted.
     func stopWarning(about text: String) {
         trusted.insert(text)
         home()
-        say(.perched, "Fine. Pasting it is up to you.")
+        reply(.perched, "Fine. Pasting it is up to you.")
     }
 
     func putMineBack(_ alarm: SwapAlarm) {
         clipboard.write(text: alarm.original)
         intake.watcher.accept(alarm.original, inputCount: mac.inputCount())
         home()
-        say(.guarding, "Yours is back. Check it once more when you paste.")
+        reply(.guarding, "Yours is back. Check it once more when you paste.")
     }
 
     func keepNew(_ alarm: SwapAlarm) {

@@ -26,7 +26,7 @@ extension AppState {
         yes ? habits.accept(h) : habits.decline(h)
         habitOffer = nil
         vault.save(habits)
-        say(yes ? .pebble : .perched, yes ? "I will do it from now on." : "Fine. I won’t ask again.")
+        reply(yes ? .pebble : .perched, yes ? "I will do it from now on." : "Fine. I won’t ask again.")
     }
 
     func forgetHabit(_ h: Habit) { habits.forget(h); vault.save(habits) }
@@ -43,7 +43,7 @@ extension AppState {
             _ = asksFirst(text, from: c.source)
             return
         case .picture(let file):
-            guard let png = file.flatMap(vault.picture) else { return say(.curious, "I can't open that picture any more.") }
+            guard let png = file.flatMap(vault.picture) else { return reply(.curious, "I can't open that picture any more.") }
             clipboard.write(png: png)
         case .cleaned(let text):
             clipboard.write(text: text)
@@ -111,7 +111,7 @@ extension AppState {
 
     func togglePin(_ clip: Clip? = nil) {
         guard let c = clip ?? current else { return }
-        guard history.setPinned(c.id, !c.pinned) else { return say(.guarding, "Not that one. Secrets never go in the nest.") }
+        guard history.setPinned(c.id, !c.pinned) else { return reply(.guarding, "Not that one. Secrets never go in the nest.") }
         say(c.pinned ? .perched : .pebble, c.pinned ? "Out of the nest." : "In the nest. It stays until you say so.")
         changed()
     }
@@ -123,12 +123,12 @@ extension AppState {
         say(.perched, "Forgotten.")
         changed()
         guard clip.kind != .secret else { return }
-        showUndo?("Forgotten.") { [weak self] in
+        offerUndo("1 copy forgotten.") { [weak self] in
             // The picture's file goes with the copy, so it is written again.
             guard let self, clip.imageFile == nil || picture.flatMap(vault.savePicture) != nil else { return }
             history.restore(clip)
             changed()
-            say(.perched, "Back where it was.")
+            reply(.perched, "Back where it was.")
         }
     }
 

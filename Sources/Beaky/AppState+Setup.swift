@@ -129,7 +129,7 @@ extension AppState {
             Task { @MainActor in
                 if opened { return NSApp.terminate(nil) }
                 self?.onShortcut?()
-                self?.say(.curious, "I could not reopen myself. Please quit me and open me again.")
+                self?.reply(.curious, "I could not reopen myself. Please quit me and open me again.")
             }
         }
     }

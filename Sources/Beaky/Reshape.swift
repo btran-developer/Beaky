@@ -38,8 +38,8 @@ enum Reshape: String, CaseIterable {
 
 extension AppState {
     func reshape(_ clip: Clip, _ how: Reshape) {
-        guard clip.kind != .secret, !clip.text.isEmpty else { return say(.guarding, "Not that one.") }
-        guard clip.text.count <= Reshape.longest else { return say(.curious, "That is too long for me. A few pages at most.") }
+        guard clip.kind != .secret, !clip.text.isEmpty else { return reply(.guarding, "Not that one.") }
+        guard clip.text.count <= Reshape.longest else { return reply(.curious, "That is too long for me. A few pages at most.") }
         reshapeCount += 1
         let run = reshapeCount
         screen = .reshape(clip, how, nil)

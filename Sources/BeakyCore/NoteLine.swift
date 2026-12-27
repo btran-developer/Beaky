@@ -1,6 +1,7 @@
 import Foundation
 
-/// A small note beside the pointer: a reply to what you just did in Beaky or, in Quiet, news that would otherwise come in the speech bubble.
+/// A short message in Beaky's window or beside the pointer: a reply to what you just did in Beaky, or news that doesn't come in the speech bubble.
+/// `MessagePlace` says which.
 public struct Note {
     public let words: String
     /// The news it brings. Nil for a reply.
@@ -23,6 +24,10 @@ public struct Note {
 
     /// A reply is a few words that you expect. News takes as long to read here as in the bubble.
     public var stays: TimeInterval { message?.stays ?? (button == nil ? 2.4 : 8) }
+
+    /// In Beaky's window nothing is in your way, so there is time to notice a mistake.
+    public static let undoFor: TimeInterval = 60
+    public var staysInWindow: TimeInterval { kind == .undo ? Self.undoFor : message?.stays ?? 5 }
 }
 
 /// Which note is up and which come after it. There is room for one, and none that you still need is lost to a newer one.
@@ -53,6 +58,9 @@ public struct NoteLine {
         up = note
         return note
     }
+
+    /// The window opens again. An Undo is still there, but words about something you did before are not.
+    public mutating func reopened() { while let now = up, now.button == nil { _ = next() } }
 
     /// The one that is up has had its time, or its button was clicked. Gives the next one that is still true.
     public mutating func next() -> Note? {

@@ -60,6 +60,28 @@ final class NoteLineTests: XCTestCase {
         XCTAssertEqual(rest(&line), [put])
     }
 
+    func testAnUndoWaitsForTheWindow() {
+        var line = NoteLine()
+        _ = line.add(Note("1 copy forgotten.", button: "Undo") {}); _ = line.add(Note("Copied."))
+        line.reopened()
+        XCTAssertEqual(line.up?.words, "1 copy forgotten.", "Old words go, and the Undo they covered is back")
+        line.reopened()
+        XCTAssertEqual(line.up?.button, "Undo")
+        XCTAssertEqual(line.up?.staysInWindow, Note.undoFor)
+        XCTAssertGreaterThan(line.up!.staysInWindow, line.up!.stays, "In the window it is in nobody's way")
+        XCTAssertEqual(span(Note.undoFor), "a minute", "Tidy today says so")
+    }
+
+    func testAMessageShowsWhereYouAre() {
+        XCTAssertEqual(MessagePlace.reply(.inUse), .window)
+        XCTAssertEqual(MessagePlace.reply(.open), .window)
+        XCTAssertEqual(MessagePlace.reply(.closed), .pointer)
+        for quiet in [false, true] {
+            XCTAssertEqual(MessagePlace.news(.inUse, quiet: quiet), .window)
+            for window in [BeakyWindow.open, .closed] { XCTAssertEqual(MessagePlace.news(window, quiet: quiet), quiet ? .pointer : .bubble) }
+        }
+    }
+
     func testAButtonNeedsSomethingToDo() {
         XCTAssertNil(Note(put).button)
         XCTAssertEqual(Note(put) {}.button, "Undo")

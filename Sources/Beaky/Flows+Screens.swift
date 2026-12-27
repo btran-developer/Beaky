@@ -40,4 +40,54 @@ extension Flows {
         s.home()
         check("Back on the list, Beaky guards again", s.mood == .guarding)
     }
+
+    static func answersInWindow() {
+        let w = World(), s = w.launch()
+        s.historyOpened(with: w.key)
+        func up() -> String { s.replies.up?.words ?? "nothing" }
+        func popups() -> Int { w.toasts.count + w.bubbles.count + (w.undo == nil ? 0 : 1) }
+        for t in ["one", "two", "three"] { w.copy(t, from: "Notes") }
+        w.window = .inUse
+        s.openTidy(); s.finishTidy()
+        check("Tidying is answered in the window, with Undo", s.replies.up?.button == "Undo" && popups() == 0, up())
+        s.nextReply()
+        w.copy("four", from: "Notes"); s.forget(s.history.clips[0])
+        check("So is forgetting", up() == "1 copy forgotten." && popups() == 0, up())
+        w.window = .closed; w.window = .inUse; s.windowReopened()
+        check("The Undo is still there when the window opens again", s.replies.up?.button == "Undo", up())
+        s.replies.up?.act?()
+        check("And it works", s.history.clips.first?.text == "four")
+        w.runLater()
+        check("After its time it is gone", s.replies.up == nil, up())
+
+        s.ignore("Safari")
+        check("Leaving an app alone is answered there too", s.replies.up?.button == "Undo" && popups() == 0, up())
+        s.nextReply()
+        s.copyTrayCommand(forClaude: true)
+        check("With Beaky there, its line is enough for the rest", s.replies.up == nil && s.line.contains("Terminal"))
+        s.quiet = true
+        s.copyTrayCommand(forClaude: true)
+        check("In Quiet, that is in the window too", up().contains("Terminal") && popups() == 0, up())
+        w.window = .closed; s.windowReopened()
+        check("Words about something earlier don't wait", s.replies.up == nil, up())
+        s.quiet = false
+
+        s.tell(.handedBack(by: "agent", ["Fix"]))
+        check("News comes to the app you are in", w.bubbles.count == 1 && s.replies.up == nil)
+        w.window = .open
+        s.tell(.handedBack(by: "agent", ["Fix"]))
+        check("Also when Beaky's window is only open", w.bubbles.count == 2 && s.replies.up == nil)
+        w.window = .inUse
+        s.tell(.handedBack(by: "agent", ["Fix"]))
+        check("While you are in Beaky, it shows there", w.bubbles.count == 2 && up().contains("Fix"), up())
+        w.copy("last", from: "Notes"); s.paste()
+        w.allowed = false
+        w.window = .inUse; s.paste()
+        check("A paste closes the window, so its answer is where you paste", w.toasts.last?.contains("Press Command V") == true, w.toasts.last ?? "nothing")
+        s.dropped(Data([1]))
+        check("A picture dropped on the menu bar icon is answered beside it", w.toasts.last == "Beaky has your picture.")
+        let before = w.toasts.count
+        w.window = .open; s.dropped(Data([1]))
+        check("One dropped on the window is answered in it", w.toasts.count == before && s.line.hasPrefix("Got it"))
+    }
 }

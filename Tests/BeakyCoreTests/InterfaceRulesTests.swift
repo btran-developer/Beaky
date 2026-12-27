@@ -41,6 +41,15 @@ final class InterfaceRulesTests: XCTestCase {
         }
     }
 
+    /// An answer beside the pointer is odd while Beaky's window is open, so where it goes is decided in one place.
+    func testAnswersGoThroughOnePlace() throws {
+        for file in try sources() where !file.name.hasSuffix("Test.swift") && !["App.swift", "AppState+Speaking.swift", "FlowWorld.swift"].contains(file.name) {
+            for direct in ["showUndo?(", "showNote?(", "showBubble?("] { XCTAssertFalse(file.text.contains(direct), "\(file.name): use offerUndo, reply or tell, not \(direct)") }
+            // Pasting closes the window first, so what it says is always for the other app.
+            if !["AppState+Pasting.swift", "AppState+Several.swift"].contains(file.name) { XCTAssertFalse(file.text.contains("showToast?("), "\(file.name): use reply") }
+        }
+    }
+
     /// Beaky's line about it is replaced by the next one, and in Quiet there is none.
     func testTheListSaysThatItIsPaused() throws {
         let main = try XCTUnwrap(sources().first { $0.name == "MainView.swift" }).text

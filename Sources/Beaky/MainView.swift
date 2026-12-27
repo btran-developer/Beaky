@@ -21,6 +21,8 @@ struct RootView: View {
                 .background(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0xA9BDC3)))
+            // Below the rest, so nothing you may be about to click moves when it comes or goes.
+            if let note = s.replies.up { ReplyBar(note: note).padding(.top, s.quiet ? 10 : 20) }
         }
         .overlay {
             if s.dropReady {
@@ -52,6 +54,25 @@ struct RootView: View {
         case .tidy: TidyScreen()
         case .settings: SettingsScreen()
         }
+    }
+}
+
+/// Answers what you just did in Beaky, with an Undo when there is something to undo.
+struct ReplyBar: View {
+    @EnvironmentObject var s: AppState
+    let note: Note
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(note.words).font(.system(size: 13, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            if let button = note.button, let act = note.act {
+                Button(button) { s.nextReply(); act() }.buttonStyle(WordButton(color: .gold, font: .system(size: 13, weight: .bold)))
+            }
+        }
+        .foregroundStyle(.white).padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 40)
+        .background(Color.ink, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .contain)
     }
 }
 
