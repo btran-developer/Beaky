@@ -18,6 +18,9 @@ public struct Note {
         (self.words, self.message, self.button, self.act, self.still) = ("\(message.title) \(message.words)", message, act == nil ? nil : message.button, act, still)
     }
 
+    enum Kind: Equatable { case news(News), undo, words }
+    var kind: Kind { message.map { .news($0.news) } ?? (button == nil ? .words : .undo) }
+
     /// A reply is a few words that you expect. News takes as long to read here as in the bubble.
     public var stays: TimeInterval { message?.stays ?? (button == nil ? 2.4 : 8) }
 }
@@ -43,10 +46,10 @@ public struct NoteLine {
             up = Note(new.after(old), still: note.still, act: note.act)
             return up
         }
-        // What you just did is answered at once. News that it covers comes back, unless this is newer news of the same kind.
-        // A reply it covers does not: it was about something you did before this.
-        waiting.removeAll { $0.message?.news == note.message?.news }
-        if let old = now.message, old.news != note.message?.news { waiting.insert(now, at: 0) }
+        // What you just did is answered at once. News or an Undo that it covers comes back, unless this is a newer one of the same kind.
+        // A reply without a button does not: it was about something you did before this.
+        waiting.removeAll { $0.kind == note.kind }
+        if now.kind != .words, now.kind != note.kind { waiting.insert(now, at: 0) }
         up = note
         return note
     }

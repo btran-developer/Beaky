@@ -38,10 +38,16 @@ final class NoteLineTests: XCTestCase {
         XCTAssertEqual(rest(&line), [put])
     }
 
-    func testARepliesPlaceIsTakenByTheNext() {
+    func testAnUndoComesBackAndOtherRepliesDoNot() {
         var line = NoteLine()
-        _ = line.add(Note("Forgotten.", button: "Undo") {})
+        _ = line.add(Note("One forgotten.", button: "Undo") {})
+        XCTAssertEqual(line.add(Note(secret))?.message, secret)
         XCTAssertEqual(line.add(Note("Copied."))?.words, "Copied.")
+        XCTAssertEqual(line.next()?.message, secret)
+        XCTAssertEqual(line.next()?.words, "One forgotten.")
+        XCTAssertEqual(line.add(Note("Two forgotten.", button: "Undo") {})?.words, "Two forgotten.")
+        XCTAssertEqual(rest(&line), [], "The newer Undo takes its place")
+        _ = line.add(Note("Copied.")); _ = line.add(Note("Pasted."))
         XCTAssertEqual(rest(&line), [])
     }
 

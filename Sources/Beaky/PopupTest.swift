@@ -53,7 +53,7 @@ enum PopupTest {
             s.tell(secret)
             s.tell(agent)
             try? await Task.sleep(for: .seconds(0.5))
-            func said() -> String { (notes().first?.contentView as? FirstClickHost<PointerNote>)?.rootView.text ?? "nothing" }
+            @MainActor func said() -> String { (notes().first?.contentView as? FirstClickHost<PointerNote>)?.rootView.text ?? "nothing" }
             check("In Quiet, the newest note is up", notes().count == 1 && said().contains(secret.title), said())
             try? await Task.sleep(for: .seconds(6))
             check("The one it covered comes back", said().contains(put.title), said())

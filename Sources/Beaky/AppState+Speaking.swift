@@ -12,6 +12,7 @@ extension AppState {
     /// `act` is what the message's button does. `still` says whether it is worth reading later, when something else came first.
     func tell(_ m: Message, still: @escaping () -> Bool = { true }, act: (() -> Void)? = nil) {
         guard !silenced[m.news] else { return }
-        quiet ? showNote?(Note(m, still: still, act: act)) : showBubble?(m, act)
+        guard quiet else { showBubble?(m, act); return }
+        showNote?(Note(m, still: { [weak self] in self?.silenced[m.news] == false && still() }, act: act))
     }
 }
