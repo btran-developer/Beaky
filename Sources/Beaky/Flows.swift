@@ -48,6 +48,8 @@ enum Flows {
             ("Evening tidy", .nest, "To be asked each evening", eveningTidy),
             ("Tidy and Undo", .nest, "Undo brings it all back", tidyUndone),
             ("Names", .nest, "The name shows above the copy", names),
+            ("Editing a copy", .edit, "The first copy stays as it was", editing),
+            ("The box you edit in", .edit, "Command Z takes back a change", editBox),
             ("Answers in the window", .settings, "What you do in Beaky’s window is answered there", answersInWindow),
             ("Lines that fit", nil, "Beaky only says something else", linesThatFit),
             ("Test settings", nil, "Only for testing Beaky", testSettings),

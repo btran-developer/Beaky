@@ -66,6 +66,10 @@ struct BigButton: ButtonStyle {
 }
 
 extension View {
+    /// A button's word with its key beside it, so the keys are learned by looking.
+    func keyed(_ word: String, _ key: String) -> some View {
+        HStack(spacing: 5) { Text(word); Text(key).opacity(0.65) }
+    }
     func big(_ kind: BigButton.Kind = .quiet, fill: Bool = true) -> some View { buttonStyle(BigButton(kind: kind, fill: fill)) }
     /// For a button at the end of a row, such as in Settings.
     func little() -> some View { buttonStyle(BigButton(fill: false, small: true)) }

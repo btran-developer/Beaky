@@ -53,6 +53,7 @@ struct RootView: View {
         case .compare(let c, let a, let b): CompareScreen(c: c, a: a, b: b)
         case .tidy: TidyScreen()
         case .name(let clip): NameScreen(clip: clip)
+        case .edit(let clip): EditScreen(clip: clip)
         case .settings: SettingsScreen()
         }
     }
@@ -217,10 +218,6 @@ struct ListScreen: View {
         .onAppear { searching = true }
     }
 
-    /// A button's word with its key beside it, so the keys are learned by looking.
-    private func keyed(_ word: String, _ key: String) -> some View {
-        HStack(spacing: 5) { Text(word); Text(key).opacity(0.65) }
-    }
 }
 
 /// Shows that pasting works, or gets it working, right where you would notice it doesn't.
@@ -287,6 +284,10 @@ struct ClipRow: View {
                 Text(meta).font(.small).foregroundStyle(Color.soft).lineLimit(1)
             }
             Spacer(minLength: 0)
+            if picked, s.picks.isEmpty, Draft.refusal(for: clip) == nil {
+                Button { s.openEdit(clip) } label: { Image(systemName: "pencil").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.teal).frame(width: 26, height: 26) }
+                    .buttonStyle(BareButton()).help("Edit…").accessibilityLabel("Edit…")
+            }
             if let order = s.picks.firstIndex(of: clip.id) {
                 Text("\(order + 1)").font(.label).foregroundStyle(.white).frame(width: 22, height: 22).background(Color.teal, in: Circle())
                     .accessibilityLabel("Picked \(order + 1)")
@@ -316,6 +317,7 @@ struct ClipRow: View {
             Button("Forget") { s.forget(clip) }
             if clip.kind != .secret {
                 Divider()
+                if clip.kind != .image { Button("Edit…") { s.openEdit(clip) } }
                 Button(clip.name == nil ? "Give it a name…" : "Change the name…") { s.openName(clip) }
                 Button("Put on the agent tray") { s.putOnTray(clip) }
                 if !clip.text.isEmpty, Reshape.ready {
