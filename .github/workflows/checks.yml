@@ -1,8 +1,7 @@
 name: Checks
 on:
+  # Not again on main after a merge: the pull request already checked the merged code, unless main moved in between.
   pull_request:
-  push:
-    branches: [main]
 permissions:
   contents: read
 concurrency:
@@ -11,9 +10,10 @@ concurrency:
 jobs:
   # Linux only. A Mac runner costs about ten times as much, and the Mac flows run in scripts/build.sh.
   rules-and-tests:
-    runs-on: ubuntu-latest
+    # This machine comes with Swift. Downloading a Swift image took two thirds of the time, and GitHub bills whole minutes.
+    # Not ubuntu-latest, which can move to a machine without Swift.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
-    container: swift:6.1-noble
     steps:
       - uses: actions/checkout@v4
       - run: scripts/check.sh
