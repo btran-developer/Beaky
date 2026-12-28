@@ -125,6 +125,11 @@ final class PlainTextView: NSTextView {
         textContainer?.widthTracksTextView = true
     }
 
+    /// macOS scrolls only as far as the words, which leaves the first line against the edge of the box.
+    override func scrollToVisible(_ rect: NSRect) -> Bool {
+        super.scrollToVisible(rect.minY <= textContainerInset.height ? rect.offsetBy(dx: 0, dy: -rect.minY) : rect)
+    }
+
     override var mouseDownCanMoveWindow: Bool { false }
 
     override func viewDidMoveToWindow() {

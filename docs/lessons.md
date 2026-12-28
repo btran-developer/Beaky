@@ -179,3 +179,7 @@ Caught by: the flow called The box you edit in.
 **The right-click menu of a text box can send words to the internet.**
 macOS adds a web search, Look Up and more, and Writing Tools can use Apple's servers. That breaks what the Privacy page says. `PlainTextView` keeps only the usual editing and the spelling.
 Caught by: the flow called The box you edit in. The older one-line fields still have the whole menu.
+
+**A long copy opened with its first line against the edge of the box.**
+When the scroll bar appears, the lines break anew and macOS scrolls to the cursor, but only as far as the words and not to the margin above them. `PlainTextView` takes the margin along. It shows on a Mac whose scroll bars are always there.
+Caught by: the flow called The box you edit in.

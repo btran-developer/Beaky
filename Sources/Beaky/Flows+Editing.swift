@@ -21,6 +21,8 @@ extension Flows {
 
         s.saveName("Boat", for: s.history.clips[2])
         let before = s.history.clips
+        // Pasting closed the window, and an Undo only shows in an open one.
+        w.window = .inUse; s.windowReopened()
         w.undo = nil; s.nextReply()
         s.openEdit(s.history.clips[2])
         s.draft?.text = "the boat leaves at ten"
@@ -100,6 +102,12 @@ extension Flows {
         check("Quotes and dashes stay as typed", text() == "\"it's\" -- 1/2", text())
         editor.show(1)
         check("A place can be selected", box.selectedRange() == NSRange(location: 1, length: 1))
+
+        box.insertText(String(repeating: "a line\n", count: 60), replacementRange: NSRange(location: 0, length: (box.string as NSString).length))
+        let wentDown = box.visibleRect.minY > 0
+        // What macOS asks for when the scroll bar appears and the lines break anew.
+        _ = box.scrollToVisible(NSRect(x: 0, y: box.textContainerInset.height, width: 100, height: 17))
+        check("The first line keeps its margin", wentDown && box.visibleRect.minY == 0, "\(box.visibleRect)")
 
         let click = NSEvent.mouseEvent(with: .rightMouseDown, location: box.convert(NSPoint(x: 20, y: 15), to: nil), modifierFlags: [], timestamp: 0,
                                        windowNumber: box.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
