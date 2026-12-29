@@ -29,23 +29,12 @@ Look over the front page, `README.md`, too. Nothing ties it to the app.
    - The certificate: exported from Keychain Access with its private key. With another one, everyone has to allow pasting again.
 3. In the clone, `git config user.email` set to the address that GitHub made for you, ending in `users.noreply.github.com`. The script refuses any other, because these commits are public.
 
-## The move from beaky-downloads, once
+## The move from beaky-downloads
 
-Up to 2.4, Beaky looks for updates in `beaky-downloads`. The feed there only has to name the new version once. It may point anywhere, because Beaky trusts the signature and not the place.
+Up to 2.4, Beaky looked for updates in `beaky-downloads`. On 28 December 2026 an installed 2.4 updated from there to 2.5.0, the first version that looks here.
+The latest release there holds only the feed of 2.5.0. A feed may point anywhere, because Beaky trusts the signature and not the place.
 
-1. Tag what 2.4 was built from. Without the tag, the script takes 2.4 for a version that never came out and uses the number again: `git tag v2.4 9a4350c && git push origin v2.4`
-2. Make `btran-developer/Beaky` public.
-3. Start the check of `main` by merging something, or on GitHub under Actions, and wait until it passes.
-4. `scripts/ship.sh`. The new version carries the new address.
-5. Give the old place the same feed, with the new version for `VERSION`. The file must be the one the script made, unchanged, or its signature breaks:
-
-       gh release create vVERSION --repo btran-developer/beaky-downloads --title "Beaky has moved" \
-         --notes "Get it at https://github.com/btran-developer/Beaky" .build-ship/VERSION/files/appcast.xml
-
-6. In an installed 2.4, choose **Check now** in Settings. It should become the new version, and **Check now** in that one should find nothing newer.
-7. Point the page of `beaky-downloads` to the new place. Its download button looks in the latest release, which now holds only the feed.
-
-`beaky-downloads` can go once no copy of 2.4 or older is left. One that still looks there after that never hears of a new version, and has to be installed again by hand.
+While `beaky-downloads` is up, a copy of 2.4 or older still finds its way here. Without it, such a copy never hears of a new version and has to be installed again by hand.
 
 ## How an update arrives
 
@@ -58,4 +47,4 @@ A real one worked on 26 December 2026: a copy relabelled 1.9, in Applications, f
 
 - A changed download behind a genuine feed. The rehearsal's stranger is already refused at the feed.
 - The setup steps on macOS 27.3, which moved the paste permission. They follow other apps' published instructions.
-- The move above, and installing with Homebrew.
+- Installing with Homebrew, and an update from one version here to the next.
