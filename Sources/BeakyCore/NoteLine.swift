@@ -25,8 +25,8 @@ public struct Note {
     /// A reply is a few words that you expect. News takes as long to read here as in the bubble.
     public var stays: TimeInterval { message?.stays ?? (button == nil ? 2.4 : 8) }
 
-    /// In Beaky's window nothing is in your way, so there is time to notice a mistake.
-    public static let undoFor: TimeInterval = 60
+    /// As long as news with a button. A minute looked as if it stayed until the next message.
+    public static let undoFor: TimeInterval = 10
     public var staysInWindow: TimeInterval { kind == .undo ? Self.undoFor : message?.stays ?? 5 }
 }
 

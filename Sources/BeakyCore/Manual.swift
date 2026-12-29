@@ -139,7 +139,8 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// A length of time the way a person says it, such as "an hour".
-func span(_ seconds: TimeInterval) -> String {
+public func span(_ seconds: TimeInterval) -> String {
+    if seconds < 60 { return "\(Int(seconds)) seconds" }
     let minutes = Int((seconds / 60).rounded())
     if minutes == 1 { return "a minute" }
     if minutes == 60 { return "an hour" }

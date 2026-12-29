@@ -170,7 +170,7 @@ final class ManualTests: XCTestCase {
     }
 
     func testLengthsOfTime() {
-        XCTAssertEqual([60, 600, 3_600, 7_200, 5_400].map { span($0) }, ["a minute", "10 minutes", "an hour", "2 hours", "90 minutes"])
+        XCTAssertEqual([10, 60, 600, 3_600, 7_200, 5_400].map { span($0) }, ["10 seconds", "a minute", "10 minutes", "an hour", "2 hours", "90 minutes"])
     }
 
     /// ⌃ was read as Shift, so the manual spells keys out.

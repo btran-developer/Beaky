@@ -164,6 +164,10 @@ Caught by: `InterfaceRulesTests`, for the bar while paused. Nothing catches the 
 For AI said "not the names" also when it had found none, just when a missed name matters most. Words about a result must come from the result.
 Caught by: the For AI and back flow.
 
+**The Undo at the bottom of the window seemed to stay for good.**
+It had a minute, to leave time to notice a mistake. Nobody waits that long to see it go. It now has as long as news with a button.
+Caught by: `NoteLineTests`, for anything that stays longer than 10 seconds.
+
 **An empty filter answered as if a search had failed.**
 One sentence covered every empty list. `EmptyList` now gets the reason.
 Caught by: `EmptyListTests`.

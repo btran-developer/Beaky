@@ -376,7 +376,7 @@ struct TidyScreen: View {
         } else {
             Padded { Text("Everything from today is already sorted.").font(.main).foregroundStyle(Color.soft) }
         }
-        Foot(s.tidyRows.isEmpty ? "Only today’s copies are listed here." : "Only today’s copies are listed. What you tick is pinned. You can undo this for a minute.")
+        Foot(s.tidyRows.isEmpty ? "Only today’s copies are listed here." : "Only today’s copies are listed. What you tick is pinned. You can undo this for \(span(Note.undoFor)).")
     }
 }
 
