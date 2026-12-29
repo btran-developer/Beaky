@@ -118,6 +118,9 @@ Caught by: nothing for versions published by hand. Compare `git tag` with the re
 **A release could put a private email address on a public page.** The script commits with whatever address this Mac's git has.
 Caught by: `ship.conf`, which stops before the first commit.
 
+**An old tray helper was built into a new version.** Its version number is inside it, put there by the linker, and the build tool doesn't notice when only `Tray-Info.plist` changed. After `build.sh`, `ship.sh` raised the number to 2.6.0 and got one half with 2.5.0. `codesign` then said "invalid Info.plist". `build.sh` now links the helper anew each time.
+Caught by: `build.sh`, which looks for the number in each half.
+
 ## Saved data
 
 **A new field can make the whole history unreadable.**
