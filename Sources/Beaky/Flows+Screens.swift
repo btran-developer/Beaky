@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import BeakyCore
 
 /// The flows about what a screen says and offers. `Flows` lists them.
@@ -127,5 +128,29 @@ extension Flows {
         let before = w.toasts.count
         w.window = .open; s.dropped(Data([1]))
         check("One dropped on the window is answered in it", w.toasts.count == before && s.line.hasPrefix("Got it"))
+    }
+
+    /// Beaky is open all day, and its window is not. What happens each second must not draw anything while it is closed.
+    static func closedWindowRests() {
+        let w = World(), s = w.launch()
+        w.copy("lunch at noon", from: "Mail")
+        // Just after a full minute, since Beaky also cleans up once a minute.
+        let start = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 / 60).rounded(.up) * 60)
+        s.everySecond(at: start + 1)
+        var changes = 0
+        let watch = s.objectWillChange.sink { _ in changes += 1 }
+        for second in 2...50 { s.everySecond(at: start + Double(second)) }
+        check("With the window closed, nothing is drawn again", changes == 0, "\(changes) times")
+        watch.cancel()
+
+        w.window = .inUse; s.windowReopened()
+        check("Opening it shows the right time", abs(s.now.timeIntervalSinceNow) < 5)
+        s.everySecond(at: start + 51)
+        check("While it is open, the time goes on", s.now == start + 51)
+
+        let row = MenuReader(ClipRow(clip: s.history.clips[0], picked: true).environmentObject(s)) {}
+        defer { row.close() }
+        for _ in 0..<5 { s.now += 1; RunLoop.main.run(until: Date() + 0.1) }
+        check("macOS is asked about its AI once, and not for each drawing", s.canReshape && w.askedForAI == 1, "\(w.askedForAI) times")
     }
 }

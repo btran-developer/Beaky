@@ -84,7 +84,10 @@ final class AppState: ObservableObject {
     @Published var agents = AgentSkill.State.missing
     @Published var agentProblem: String?
     @AppStorage("pasteAsked", store: Preferences.store) var pasteAsked = false
+    /// The time that the window shows. It stands still while the window is closed, so nothing is drawn for nobody.
     @Published var now = Date()
+    /// Whether a copy's menu offers what the AI in macOS can do.
+    @Published var canReshape = false
 
     // The agent tray. In memory only.
     @Published var trayClips: [UUID] = []
@@ -215,24 +218,24 @@ final class AppState: ObservableObject {
     // MARK: Housekeeping
 
     func everySecond(at time: Date = Date()) {
-        now = time
+        if window() != .closed { now = time }
         checkPaste()
         watchTray(at: time)
         let secretsBefore = history.clips.filter { $0.kind == .secret }.count
         if secretsBefore > 0 {
-            history.purge(now: now)
+            history.purge(now: time)
             if let s = secretOnBoard, !history.clips.contains(where: { $0.id == s.id }) {
                 clipboard.wipeSecret()
                 secretOnBoard = nil
             }
             if history.clips.filter({ $0.kind == .secret }).count < secretsBefore, case .list = screen { greet() }
         }
-        guard Int(now.timeIntervalSince1970) % 60 == 0 else { return }
+        guard Int(time.timeIntervalSince1970) % 60 == 0 else { return }
         let count = history.clips.count
-        history.purge(now: now)
+        history.purge(now: time)
         if history.clips.count != count { changed() } // what is forgotten leaves the disk too
-        if eveningTidy, !paused, setup == nil, history.tidyIsDue(last: Date(timeIntervalSince1970: lastTidy), now: now) {
-            lastTidy = now.timeIntervalSince1970
+        if eveningTidy, !paused, setup == nil, history.tidyIsDue(last: Date(timeIntervalSince1970: lastTidy), now: time) {
+            lastTidy = time.timeIntervalSince1970
             openTidy()
             showPanel?(true)
         }
