@@ -449,6 +449,15 @@ struct SettingsScreen: View {
             }
             .padding(.top, 12)
 
+            group("Coding agents")
+            cell(note: s.agentProblem ?? agentNote, color: s.agentProblem == nil ? .soft : .warn) {
+                HStack {
+                    Text("Let them use the tray"); Spacer()
+                    if s.agents != .missing { Button("Disconnect") { s.disconnectAgents() }.little() }
+                    if s.agents != .connected { Button("Connect") { s.connectAgents() }.little() }
+                }
+            }
+
             group("This app")
             updates
         }
@@ -457,6 +466,13 @@ struct SettingsScreen: View {
     }
     private func group(_ name: String) -> some View {
         Text(name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.teal).padding(.top, 16).padding(.bottom, 2).accessibilityAddTraits(.isHeader)
+    }
+    private var agentNote: String {
+        switch s.agents {
+        case .missing: "Tells Claude Code, Codex and others on this Mac how, with one small file in your home folder. They see only what you put on the tray."
+        case .outdated: "They know an earlier Beaky. Connect them once more."
+        case .connected: "Connected. Start your agent anew, and ask it to look at your Beaky tray."
+        }
     }
     @ViewBuilder private var updates: some View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""

@@ -80,7 +80,9 @@ final class AppState: ObservableObject {
     /// Pasting worked on this Mac before. If it stops, macOS most likely forgot after a rebuild.
     @AppStorage("pasteWasAllowed", store: Preferences.store) var pasteWasAllowed = false
     /// An agent has used the tray before, so how to connect one is folded away.
-    @AppStorage("agentConnected", store: Preferences.store) var agentConnected = false
+    /// Whether a person's agents know the tray, and what went wrong when that was to change.
+    @Published var agents = AgentSkill.State.missing
+    @Published var agentProblem: String?
     @AppStorage("pasteAsked", store: Preferences.store) var pasteAsked = false
     @Published var now = Date()
 
@@ -244,6 +246,8 @@ final class AppState: ObservableObject {
 
     func openSettings() {
         screen = .settings
+        agentProblem = nil
+        lookForAgents()
         say(.perched, "Make yourself at home.")
     }
 

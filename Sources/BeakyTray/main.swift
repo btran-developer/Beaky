@@ -1,7 +1,7 @@
 import AppKit
 import BeakyCore
 
-// A coding agent starts this small helper to reach the tray. It is sandboxed with no network, like Beaky itself,
+// A coding agent runs this small command to use the tray. It is sandboxed with no network, like Beaky itself,
 // and sees only the private clipboard that Beaky puts the shared clips on.
 
 let type = NSPasteboard.PasteboardType(Tray.type)
@@ -19,10 +19,9 @@ func report(_ event: TrayEvent) {
     board.setData(data, forType: type)
 }
 
-let server = TrayServer(tray: openTray, report: report)
-while let line = readLine() {
-    autoreleasepool {
-        guard let reply = server.answer(line) else { return }
-        FileHandle.standardOutput.write(Data((reply + "\n").utf8))
-    }
-}
+let agent = TrayCommand.agent(in: ProcessInfo.processInfo.environment)
+let answer = TrayCommand(agent: agent, tray: openTray, report: report)
+    .run(Array(CommandLine.arguments.dropFirst())) { FileHandle.standardInput.readDataToEndOfFile() }
+FileHandle.standardOutput.write(answer.out)
+if !answer.problem.isEmpty { FileHandle.standardError.write(Data((answer.problem + "\n").utf8)) }
+exit(answer.code)

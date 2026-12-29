@@ -1,8 +1,6 @@
 {
-  "mcp": "beaky",
-  "allow": [
-    "mcp__beaky__*"
-  ],
+  "skill": "beaky",
+  "allow": [],
   "write": [],
   "hide": [
     "{repo}",

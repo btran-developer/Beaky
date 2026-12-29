@@ -31,7 +31,7 @@ To change a copy before you paste it, press **Command E**.
 </tr>
 </table>
 
-Beaky can also share the copies you choose with a coding agent such as Claude Code. The manual inside the app covers everything.
+Beaky can also share the copies you choose with a coding agent such as Claude Code. One click in Settings connects them. The manual inside the app covers everything.
 
 ## Install it
 
@@ -72,7 +72,7 @@ Run `shasum -a 256 ~/Downloads/Beaky.dmg` in Terminal, and compare the result wi
 
 ## Remove it
 
-Quit Beaky from its menu bar icon and move it to the Trash. Your history is in `~/Library/Containers/app.beaky.Beaky`, so delete that folder too.
+Quit Beaky from its menu bar icon and move it to the Trash. Your history is in `~/Library/Containers/app.beaky.Beaky`, so delete that folder too. If you connected your coding agents, click **Disconnect** in Settings first.
 
 ## Build it yourself
 
@@ -87,7 +87,7 @@ You need macOS 14 or later and Apple's Command Line Tools, not Xcode.
 
 To keep the paste permission between builds, sign with a certificate named "Beaky Local Signing" or set `BEAKY_SIGN`. Without one, macOS can forget that Beaky may paste. Beaky then copies instead, and shows how to allow it again.
 
-A coding agent reads the tray through `Beaky.app/Contents/Helpers/beaky-tray`, over MCP. That helper is sandboxed with no network, and sees only the tray, which lives in memory and closes by itself.
+A coding agent uses the tray with the command `Beaky.app/Contents/Helpers/beaky-tray`. **Connect** in Settings tells it how, with a skill in `~/.claude/skills/beaky` or `~/.agents/skills/beaky`, the only folders outside its own that macOS lets Beaky write in by itself. The command is sandboxed with no network, and sees only the tray, which lives in memory and closes by itself.
 
 ## License
 

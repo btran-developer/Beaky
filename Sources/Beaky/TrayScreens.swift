@@ -5,7 +5,6 @@ import BeakyCore
 struct TrayScreen: View {
     @EnvironmentObject var s: AppState
     @State private var looking: UUID?
-    @State private var connecting = false
 
     var body: some View {
         Head(title: "Agent tray", note: s.trayCloses.map { "Closes at \($0.formatted(date: .omitted, time: .shortened))" } ?? "Closed", help: .tray, back: s.home)
@@ -47,31 +46,15 @@ struct TrayScreen: View {
                 Text("What happened").font(.label).foregroundStyle(Color.soft)
                 ForEach(s.trayLog.suffix(4).reversed()) { e in Text(words(e)).font(.small).lineLimit(1) }
             }
-            // You need it once, so it folds away after an agent has been here.
-            if s.agentConnected {
-                Button { connecting.toggle() } label: {
-                    HStack(spacing: 4) { Text("Connect another agent"); Image(systemName: connecting ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .bold)) }
-                }
-                .buttonStyle(WordButton()).accessibilityValue(connecting ? "Open" : "Folded")
-            } else {
-                Text("Connect an agent, once").font(.label).foregroundStyle(Color.soft)
-            }
-            if connecting || !s.agentConnected {
-                HStack(alignment: .top) {
-                    connection("Copy setup line", "For Claude Code. Paste it in Terminal.") { s.copyTrayCommand(forClaude: true) }
-                    connection("Copy settings", "For any other agent.") { s.copyTrayCommand(forClaude: false) }
-                }
+            // You need it once. After that, it is in Settings.
+            if s.agents != .connected {
+                Text(s.agents == .outdated ? "Your agents know an earlier Beaky. Connect them once more." : "Connect your agents, once. It puts one small file in your home folder.")
+                    .font(.label).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
+                Button("Connect") { s.connectAgents() }.big()
+                if let problem = s.agentProblem { Text(problem).font(.small).foregroundStyle(Color.warn).fixedSize(horizontal: false, vertical: true) }
             }
         }
         .padding(16)
-    }
-
-    private func connection(_ name: String, _ what: String, _ copy: @escaping () -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Button(name, action: copy).big()
-            Text(what).font(.small).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private func back(_ e: TrayEvent) -> some View {

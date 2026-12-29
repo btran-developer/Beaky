@@ -64,7 +64,7 @@ enum Pictures {
             s.trayCloses = now + 3_600
             s.trayLog = [TrayEvent(at: now - 60, agent: "claude-code", what: .read(title: items[2].title))]
             if name == "trayback" { s.handedBack = [TrayEvent(at: now, agent: "claude-code", what: .gave(title: "Suggested fix", text: "let plan = user.plan ?? .free"))] }
-            s.agentConnected = true; s.showTray()
+            s.showTray(); s.agents = .connected
         case "trayclosed": s.showTray()
         case "ask": s.query = "the address from notes"
         case "habit": s.habitOffer = Habit(route: Route(from: "Numbers", to: "Mail", kind: .text)); s.say(.curious, "I noticed something.")

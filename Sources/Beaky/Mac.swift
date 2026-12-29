@@ -72,6 +72,12 @@ struct Mac {
     var key: @Sendable () -> SymmetricKey? = { Keychain.key() }
     var after: (_ seconds: Double, _ work: @escaping () -> Void) -> Void = { DispatchQueue.main.asyncAfter(deadline: .now() + $0, execute: $1) }
 
+    /// The file that tells agents about the tray. A test never sees the real home folder. In the sandbox, `NSHomeDirectory` is Beaky's own.
+    var skill: (_ command: String) -> AgentSkill = { command in
+        let home = Preferences.testing ? nil : getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) }
+        return AgentSkill(home: home ?? NSTemporaryDirectory() + "beaky-test-home", command: command)
+    }
+
     var names: (String) -> [String] = { OnDevice.names(in: $0) }
     var near: (String) -> [String] = { OnDevice.near($0) }
     var words: (Data) async -> String = { await OnDevice.words(inPicture: $0) }

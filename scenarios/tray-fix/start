@@ -12,8 +12,19 @@ node -p 'JSON.stringify(require(process.argv[1]).steps)' "$RUN/copies.json" > "$
 echo $! > "$RUN/beaky.pid"
 for _ in {1..100}; do
   if [[ -s "$RUN/beaky.log" ]]; then
-    # Beaky's own "Copy settings", so a wrong path or name in there fails the test too.
-    node -e 'const fs = require("node:fs"); fs.writeFileSync(process.argv[2], JSON.parse(fs.readFileSync(process.argv[1], "utf8").split("\n")[0]).settings)' "$RUN/beaky.log" "$PROJECT/.mcp.json"
+    # The same words that Connect puts into the home folder, here in the project alone. Only the path is another: see `doorway`.
+    helper="$(dirname "$beaky")" helper="${helper%/MacOS}/Helpers/beaky-tray" door="$PROJECT/.beaky"
+    mkdir -p "$door/calls"
+    cp "$here/doorway" "$door/beaky-tray"
+    "$here/doorway" --serve "$door/calls" "$helper" > /dev/null 2> "$RUN/doorway.err" &
+    node - "$RUN/beaky.log" "$PROJECT/.claude/skills/beaky" "$helper" "$door/beaky-tray" <<'JS'
+    const { mkdirSync, readFileSync, writeFileSync } = require("node:fs")
+    const [log, folder, helper, door] = process.argv.slice(2)
+    const skill = JSON.parse(readFileSync(log, "utf8").split("\n")[0]).skill
+    if (!skill.includes(`'${helper}' list`)) throw new Error("the skill doesn't name this copy's own command")
+    mkdirSync(folder, { recursive: true })
+    writeFileSync(folder + "/SKILL.md", skill.replaceAll(helper, door))
+JS
     exit 0
   fi
   if ! kill -0 $! 2> /dev/null; then break; fi

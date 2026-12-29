@@ -33,7 +33,6 @@ final class ManualTests: XCTestCase {
         "s.silenced.summary", // how much of the news is on
         "a.name", // the name of an open app
         "s.tidyRows.button", // TidyWordsTests
-        "name", // the two buttons that connect an agent, read from connection(
         "r.clip.heading", // a copy in Tidy today
     ]
 

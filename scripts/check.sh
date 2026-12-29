@@ -34,13 +34,14 @@ for switch in $(grep -oE 'arguments\.(contains\(|firstIndex\(of: )"--[a-z]+"' So
   grep -q "testSwitches.*\"$switch\"" Sources/Beaky/Mac.swift || { failed=1; echo "FAIL  Add $switch to Preferences.testSwitches in Mac.swift, or it runs with your own settings."; }
 done
 
-# The sandbox is the only permission in Beaky's signature, plus the two names it needs to hand an update to its installer.
+# The sandbox is the only permission in Beaky's signature, plus the two names it needs to hand an update to its installer, and its own folder
+# among the skills of a person's agents. A path without a slash at its end is only that folder itself, so Beaky can make it, and not what is in it.
 keys() { grep -oE '<(key|string)>[^<]+' "$1" | sed 's/.*>//' | tr '\n' ' '; }
 if [[ "$(keys scripts/Tray.entitlements)" != "com.apple.security.app-sandbox " ]]; then
   failed=1; echo "FAIL  scripts/Tray.entitlements must hold the app sandbox and nothing else."
 fi
-if [[ "$(keys scripts/Beaky.entitlements)" != "com.apple.security.app-sandbox com.apple.security.temporary-exception.mach-lookup.global-name app.beaky.Beaky-spks app.beaky.Beaky-spki " ]]; then
-  failed=1; echo "FAIL  scripts/Beaky.entitlements must hold the app sandbox and the two update names, and nothing else."
+if [[ "$(keys scripts/Beaky.entitlements)" != "com.apple.security.app-sandbox com.apple.security.temporary-exception.files.home-relative-path.read-write /.claude/skills /.claude/skills/beaky/ /.agents /.agents/skills /.agents/skills/beaky/ com.apple.security.temporary-exception.mach-lookup.global-name app.beaky.Beaky-spks app.beaky.Beaky-spki " ]]; then
+  failed=1; echo "FAIL  scripts/Beaky.entitlements must hold the app sandbox, the two update names and the folders for the agent skill, and nothing else."
 fi
 
 # People, the updater and agents all read the version, so there is only one.

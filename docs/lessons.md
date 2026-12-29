@@ -98,6 +98,13 @@ Caught by: nothing. Zoom in on the text.
 **A test of the tray met the Beaky that was open.** The app and its helper find each other by a fixed name, so two copies share one tray. `scripts/build.sh --test` makes a copy with names of its own, and `--traytest` refuses to run in any other. The released app has no switch for this, since that would be a second way to a tray.
 Caught by: `--traytest` itself.
 
+**The agent's command dies with "Abort trap" inside an agent's own sandbox.**
+macOS can't start a sandboxed program inside another sandbox, and Claude Code and Codex may run commands in one. The private clipboard is out of reach there too, so a command without a sandbox of its own would not help. The skill tells the agent to run it outside. Claude Code can also leave out a command by name (`sandbox.excludedCommands`), but not one that takes its text from `<<`, which `give` does. In the scenario, `doorway` passes the calls on to the real command outside.
+Caught by: nothing.
+
+**A sandboxed app can write in the real home folder, but only in the places its signature names.** A path with a slash at its end is a folder and all in it. Without one it is only that folder itself, which is enough to make it. So Beaky can make `~/.agents/skills` and not see what else is there.
+Caught by: `check.sh`, for the list. `--selftest` tries it.
+
 **A log with a key in it counts as a secret, all of it.** So it can't go on the tray until you press "Not a secret". The tray still takes the key out then.
 Caught by: the scenario `tray-fix`.
 

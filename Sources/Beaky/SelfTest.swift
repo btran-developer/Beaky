@@ -42,6 +42,18 @@ enum SelfTest {
         let error = connectError()
         check("macOS refuses an internet connection", error == EPERM, String(cString: strerror(error)))
 
+        // The real home folder, which the signature opens only for Beaky's own skill. Your agents stay as they are.
+        let home = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? ""
+        for place in [".claude/skills", ".agents/skills"] {
+            let made = mkdir("\(home)/\(place)/beaky-test", 0o755)
+            check("macOS keeps Beaky from other skills in ~/\(place)", made != 0 && errno != EEXIST)
+        }
+        let skill = AgentSkill(home: home, command: "/made-up/beaky-tray")
+        if skill.state == .missing {
+            let problem = skill.connect(), connected = skill.state == .connected, left = skill.disconnect()
+            check("Connect and Disconnect work in the real home folder", problem == nil && connected && left == nil && skill.state == .missing, [problem, left].compactMap { $0 }.joined(separator: " "))
+        }
+
         // Vault: a saved file must not contain the words, and must need the right key.
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("beaky-test-\(UUID())")
         defer { try? FileManager.default.removeItem(at: folder) }

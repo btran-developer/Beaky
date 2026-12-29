@@ -29,7 +29,7 @@ point(wasRead(shared.error) && wasRead(shared.answer), `Beaky saw the agent read
 
 // Everything that reached the agent, from any tool. The key and the code are new in each run.
 const transcript = readFileSync(join(RUN, "transcript.jsonl"), "utf8")
-point(transcript.includes("[hidden by Beaky]") && !transcript.includes(hidden.key), "the agent got the error without the key in it")
+point(transcript.includes("Bearer [hidden by Beaky]") && !transcript.includes(hidden.key), "the agent got the error without the key in it")
 point(!transcript.includes(hidden.doorCode), "and never the copy that nobody shared")
 
 const { waiting } = state
@@ -60,6 +60,6 @@ point(same(now.old, [24, 240]), `pasted as it is, an account without a plan pays
 point(now.unknown === "error", `a plan nobody knows still stops with an error (${said("unknown")})`)
 point(same(now.others, [0, 16, 60, 600]), `and the other prices are as before (${said("others")})`)
 
-const files = (folder) => readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1)).filter((file) => file !== ".mcp.json").sort()
+const files = (folder) => readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1)).filter((file) => !/^\.(claude|beaky)\//.test(file)).sort()
 const changed = [...new Set([...files(sample), ...files(PROJECT)])].filter((file) => { try { return !readFileSync(join(sample, file)).equals(readFileSync(join(PROJECT, file))) } catch { return true } })
 point(changed.length === 0, `the agent left the project alone (${changed.join(", ") || "nothing changed"})`)

@@ -15,8 +15,8 @@ enum TrayTest {
         struct Copy: Encodable { let text: String, kind: ClipKind, isOnTray: Bool }
         struct Event: Encodable { let agent: String, did: String, title: String }
         struct Waiting: Encodable { let agent: String, title: String, text: String }
-        /// What a person would paste into their agent's settings.
-        let settings: String
+        /// What Connect writes for a person's agents.
+        let skill: String
         let isOpen: Bool, copies: [Copy], events: [Event], waiting: [Waiting], pastes: Int, clipboard: String?
     }
 
@@ -50,15 +50,14 @@ enum TrayTest {
             if step.notSecret == true { s.notSecret(clip) }
             if step.onTray == true, let now = s.history.clips.first { s.putOnTray(now) }
         }
-        s.copyTrayCommand(forClaude: false)
-        let settings = board.string(forType: .string) ?? ""
+        let skill = mac.skill(s.trayHelper).text
         board.clearContents()
 
         func tell() {
             s.everySecond()
             let onTray = Set(s.onTray.map(\.id))
             let state = State(
-                settings: settings, isOpen: s.trayCloses != nil,
+                skill: skill, isOpen: s.trayCloses != nil,
                 copies: s.history.clips.map { .init(text: $0.text, kind: $0.kind, isOnTray: onTray.contains($0.id)) },
                 events: s.trayLog.map {
                     switch $0.what {
