@@ -8,7 +8,7 @@ Read `docs/architecture.md` before adding a feature and `docs/lessons.md` before
 - **Each feature and each fixed bug gets a check that fails without it:** a test in `Tests/BeakyCoreTests` for a rule, or a flow in `Sources/Beaky/Flows.swift` for a journey.
 - **The manual is part of the feature.** Whatever changes for the person goes in `Sources/BeakyCore/Manual.swift` in the same change. `ManualTests` fails when a button, setting, key, screen or flow is missing there, or when the manual names something that is gone. It can't tell whether a sentence is still true, so read the page of anything you changed.
 - **Something surprised you?** Add it to `docs/lessons.md` in the same change, with the check that now catches it, or "nothing catches this".
-- **Test versions on the Mac go in one folder:** `beaky-tests`, beside the main clone, one folder inside it per version. On Bill's Mac that is `/Users/btran/dev/beaky-tests`. `scripts/test-copy.sh <name> [branch]` makes one, and without a name it lists them. Pictures, trial builds and notes go in there too, never beside it. `build.sh` refuses to build in a `beaky-…` folder anywhere else. Ask before you delete one, and never move or delete one while its Beaky is running.
+- **Test versions on the Mac go in one folder:** `beaky-tests`, beside the main clone, one folder inside it per version. `scripts/test-copy.sh <name> [branch]` makes one, and without a name it lists them. Pictures, trial builds and notes go in there too, never beside it. `build.sh` refuses to build in a `beaky-…` folder anywhere else. Ask before you delete one, and never move or delete one while its Beaky is running.
 - **Before you finish:** `scripts/check.sh` everywhere, and `scripts/build.sh` on a Mac, which also runs the flows.
 - **Never edit** `Tests/BeakyCoreTests/Saved` to make a test pass. Those are files that people have.
 
@@ -25,7 +25,7 @@ New ones follow [Conventional Commits](https://www.conventionalcommits.org/en/v1
 - **Scope** is optional: one word for the part, such as `list`, `paste`, `secrets`, `standins`, `gather`, `messages`, `tray`, `settings`, `setup`, `manual`, `updates`.
 - **`!` before the colon** marks a change that takes something away or changes a habit, such as another shortcut. The body says what people do instead.
 - **A pull request's title** has the same form, and so does the first line of the commit that merges it. Bringing main or another branch into yours keeps git's own "Merge …".
-- **A new version** is `chore(release): 2.3`.
+- **A new version** is `chore(release): 2.3`. `scripts/ship.sh` makes that commit itself.
 
 ## Names of branches
 

@@ -77,11 +77,11 @@ Caught by: the flows, which can't start without it.
 **The Command Line Tools need help to build.** Their default build engine fails even on an empty package, and the 27 SDK lacks a SwiftUI plugin. `build.sh` uses the `native` engine with the 26 SDK. Swift warns that `native` will be removed, so a later Swift will need another way.
 Caught by: nothing until then. The build will fail.
 
-**`lipo -verify_arch arm64 x86_64` fails on a good app.** The `lipo` in newer Command Line Tools takes the second name for another file. `release.sh` asks about one kind of Mac at a time.
-Caught by: `scripts/release.sh --trial`.
+**`lipo -verify_arch arm64 x86_64` fails on a good app.** The `lipo` in newer Command Line Tools takes the second name for another file. `ship.sh` asks about one kind of Mac at a time.
+Caught by: `scripts/ship.sh --trial`.
 
-**macOS said "Support Ending for Intel-based Apps" about Beaky.** `release.sh` runs the Intel half on purpose, to test it, and macOS 26.4 and later warn about that. Opened normally on Apple silicon, Beaky and every part of Sparkle run without Rosetta.
-Caught by: nothing. `release.sh` prints a note.
+**macOS said "Support Ending for Intel-based Apps" about Beaky.** `ship.conf` runs the Intel half on purpose, to test it, and macOS 26.4 and later warn about that. Opened normally on Apple silicon, Beaky and every part of Sparkle run without Rosetta.
+Caught by: nothing. `ship.sh` says so first.
 
 **`python3 -m http.server` hangs, and macOS asks about the local network.** It looks up the Mac's name before it listens, even for `localhost`. `rehearse.sh` starts a small server on 127.0.0.1 instead.
 Caught by: `rehearse.sh`, which waits for its feed to answer.
@@ -96,6 +96,12 @@ Caught by: `check.sh`, and the Test settings flow.
 Caught by: nothing. Zoom in on the text.
 
 **`--traytest` and an open Beaky share one tray.** Quit Beaky first. `--flowtest` has a tray of its own.
+
+**A version without its tag would be released a second time.** `ship.sh` knows what is out only from the tags. Of the versions published by hand, only 2.2 and 2.2.1 have one, so it would have made another 2.4, which no copy of 2.4 takes for an update. It now sets the tag itself.
+Caught by: nothing for versions published by hand. Compare `git tag` with the releases on GitHub.
+
+**A release could put a private email address on a public page.** The script commits with whatever address this Mac's git has.
+Caught by: `ship.conf`, which stops before the first commit.
 
 ## Saved data
 

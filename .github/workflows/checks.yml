@@ -1,7 +1,10 @@
 name: Checks
 on:
-  # Not again on main after a merge: the pull request already checked the merged code, unless main moved in between.
   pull_request:
+  # scripts/ship.sh only releases a main that passed here.
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -10,6 +13,8 @@ concurrency:
 jobs:
   # Linux only. A Mac runner costs about ten times as much, and the Mac flows run in scripts/build.sh.
   rules-and-tests:
+    # In a private repository each run costs money, so there only pull requests are checked. In a public one they are free.
+    if: github.event_name != 'push' || !github.event.repository.private
     # This machine comes with Swift. Downloading a Swift image took two thirds of the time, and GitHub bills whole minutes.
     # Not ubuntu-latest, which can move to a machine without Swift.
     runs-on: ubuntu-24.04
