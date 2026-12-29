@@ -26,6 +26,7 @@ enum Screen {
     case compare(Comparison, Clip, Clip)
     case tidy
     case name(Clip)
+    case edit(Clip)
     case settings
 }
 
@@ -41,6 +42,8 @@ final class AppState: ObservableObject {
     @Published var mood: Mood = .perched
     @Published var line = ""
     @Published var gathering: Gathering?
+    /// The copy you are fixing. See `AppState+Editing`.
+    @Published var draft: Draft?
     /// Pasting from the stack has begun, so the open shortcut pastes the next item.
     @Published var stackLoaded = false
     /// Rows picked with ⌘-click or ⇧-click, in the order picked.
@@ -233,7 +236,11 @@ final class AppState: ObservableObject {
         }
     }
 
-    func home() { screen = setup == nil && !misplaced ? .list : .setup; greet() }
+    func home() {
+        screen = setup == nil && !misplaced ? .list : .setup
+        greet()
+        resumeEdit()
+    }
 
     func openSettings() {
         screen = .settings

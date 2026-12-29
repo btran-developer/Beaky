@@ -154,8 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             state.checkPaste()
             state.query = ""; state.filter = .all; state.selected = nil; state.picks = []
             if state.gathering != nil, !warning { state.screen = .gather }
-            if state.setup != nil, case .list = state.screen { state.home() }
-            if case .list = state.screen { state.greet() }
+            if case .list = state.screen { state.home() }
         }
         place()
         quietly ? panel.orderFrontRegardless() : panel.makeKeyAndOrderFront(nil)
@@ -409,6 +408,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             stepped = false
             if !state.picks.isEmpty { state.picks = []; return true }
             if case .setup = state.screen { panel.orderOut(nil); return true }
+            if case .edit = state.screen { state.leaveEdit(); return true }
             if case .list = state.screen { panel.orderOut(nil) } else if !warning { state.home() } else { panel.orderOut(nil) }
             return true
         }
@@ -421,6 +421,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case kVK_Return: e.modifierFlags.contains(.shift) ? state.clean() : state.paste()
         case kVK_ANSI_P where command: state.togglePin()
         case kVK_ANSI_R where command: state.openName()
+        case kVK_ANSI_E where command: state.openEdit()
         case kVK_Delete where command: if let c = state.current { state.forget(c) }
         default:
             guard command, let n = Int(e.charactersIgnoringModifiers ?? ""), (1...9).contains(n), n <= state.shown.count else { return false }
@@ -461,6 +462,8 @@ enum Main {
         app.setActivationPolicy(.accessory)
         // An app without a menu bar still needs these for ⌘C, ⌘V and ⌘A in its own text fields.
         let bar = NSMenu(), item = NSMenuItem(), edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: #selector(PlainTextView.undo(_:)), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: #selector(PlainTextView.redo(_:)), keyEquivalent: "Z")
         edit.addItem(withTitle: "Cut", action: #selector(NSText.cut), keyEquivalent: "x")
         edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
         edit.addItem(withTitle: "Paste", action: #selector(NSText.paste), keyEquivalent: "v")

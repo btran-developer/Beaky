@@ -28,7 +28,7 @@ struct ManualView: View {
                         Button { s.manualPage = p } label: {
                             HStack(spacing: 7) { Image(systemName: p.symbol).frame(width: 20); Text(p.rawValue).lineLimit(1) }
                                 .font(.system(size: 13, weight: s.manualPage == p ? .semibold : .regular))
-                                .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading).padding(.horizontal, 9)
+                                .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading).padding(.horizontal, 9)
                                 .background(s.manualPage == p ? Color.picked : .clear, in: RoundedRectangle(cornerRadius: 7)).contentShape(Rectangle())
                         }
                         .buttonStyle(BareButton(corner: 7)).accessibilityAddTraits(s.manualPage == p ? .isSelected : [])

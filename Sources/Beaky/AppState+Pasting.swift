@@ -31,10 +31,10 @@ extension AppState {
 
     func forgetHabit(_ h: Habit) { habits.forget(h); vault.save(habits) }
 
-    /// `asCopied` skips a learned habit for this one paste.
-    func paste(_ clip: Clip? = nil, asCopied: Bool = false) {
+    /// `asCopied` skips a learned habit for this one paste. So does `asEdited`, which says nothing about the habit either.
+    func paste(_ clip: Clip? = nil, asCopied: Bool = false, asEdited: Bool = false) {
         guard let c = clip ?? current else { return say(.curious, "Pick something first and I will fetch it.") }
-        let habit = !asCopied && route(c).map(habits.does) == true
+        let habit = !asCopied && !asEdited && route(c).map(habits.does) == true
         var words = "Delivered."
         switch PastePlan(for: c, restored: restored(c.text), trusted: trusted, alwaysClean: habit) {
         case .secret:
@@ -49,7 +49,7 @@ extension AppState {
             clipboard.write(text: text)
             words = "Cleaned first, as you like it."
         case .asCopied(let text, let rtf, let wasMessy):
-            if wasMessy { learn(c, cleaned: false) }
+            if wasMessy, !asEdited { learn(c, cleaned: false) }
             clipboard.write(text: text, rtf: rtf)
         }
         history.pasted(c.id)

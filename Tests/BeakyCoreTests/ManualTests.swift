@@ -14,18 +14,19 @@ final class ManualTests: XCTestCase {
         // Answers to a question or a warning that is on screen.
         "Yes", "No", "Not now", "Cancel", "Done", "Don’t paste, forget it", "Keep the new one", "Yes, forget them", "Pick them",
         // The one thing a screen is for, or a small choice on it.
-        "Paste", "Paste next", "Paste it clean", "Paste this", "Paste as a list", "Paste as a table row", "Paste the changes", "Paste and forget", "Copy for 10 s",
+        "Paste next", "Paste it clean", "Paste this", "Paste as a list", "Paste as a table row", "Paste the changes", "Paste and forget", "Copy for 10 s",
         "Copy the original", "Swap sides", "Leave it all as it is", "Forget", "Forget it", "Remove", "Open", "Open the tray for an hour", "One more hour", "Throw it away",
         // The manual itself, and the way back.
         "More", "Manual", "How this works", "How privacy works", "Copy this", "Copied", "Back",
         // The usual editing keys inside a text field.
-        "Cut", "Copy", "Select All",
+        "Redo", "Cut", "Copy", "Select All",
     ]
 
     /// Buttons whose name is not written where they are drawn, and where it comes from.
     private static let namedElsewhere: Set<String> = [
         "f.rawValue", // ClipFilter, checked below
         "how.rawValue", // Reshape, checked below
+        "way.rawValue", // Capitals, checked below
         "p.rawValue", // the manual's own pages
         "button", // Undo or Yes, on a note beside the pointer or in the speech bubble
         "n.name", // News, checked below
@@ -42,7 +43,7 @@ final class ManualTests: XCTestCase {
     /// The words in the manual for each key that Beaky listens to.
     private static let keys = [
         "kVK_Escape": "Escape", "kVK_UpArrow": "the arrow keys", "kVK_DownArrow": "the arrow keys", "kVK_Return": "Shift Return",
-        "kVK_ANSI_P": "Command P", "kVK_ANSI_R": "Command R", "kVK_Delete": "Command Delete", "kVK_ANSI_N": "Control Command N",
+        "kVK_ANSI_P": "Command P", "kVK_ANSI_R": "Command R", "kVK_ANSI_E": "Command E", "kVK_Delete": "Command Delete", "kVK_ANSI_N": "Control Command N",
     ]
 
     private let app = InterfaceRulesTests.folder
@@ -69,6 +70,7 @@ final class ManualTests: XCTestCase {
 
     func testEveryFilterAndReworkIsInTheManual() throws {
         for f in ClipFilter.allCases { XCTAssertTrue(Self.namesInManual.contains(f.rawValue), f.rawValue) }
+        for c in Capitals.allCases { XCTAssertTrue(Self.names(on: .edit).contains(c.rawValue), c.rawValue) }
         let cases = try XCTUnwrap(source("Reshape.swift").components(separatedBy: "\n").first { $0.contains("case ") && $0.contains("\"") })
         let names = Controls.literals(in: cases)
         XCTAssertFalse(names.isEmpty)
@@ -119,7 +121,7 @@ final class ManualTests: XCTestCase {
     // MARK: The manual says it, so the app must have it
 
     func testEveryNameInTheManualIsInTheApp() throws {
-        var known = Self.fromMacOS.union(ClipFilter.allCases.map(\.rawValue)).union(News.allCases.map(\.name))
+        var known = Self.fromMacOS.union(ClipFilter.allCases.map(\.rawValue)).union(Capitals.allCases.map(\.rawValue)).union(News.allCases.map(\.name))
         for (_, text) in try sources() { known.formUnion(Controls.literals(in: text).map(Controls.shown)) }
         for page in ManualPage.allCases {
             for name in Self.names(on: page) where !known.contains(name) {
@@ -137,6 +139,9 @@ final class ManualTests: XCTestCase {
             switch page {
             case .find: XCTAssertEqual(History(clips: [Clip(kind: .text, text: text)]).find("plumber").count, 1)
             case .clean: XCTAssertEqual(CleanPaste.clean(text).text, "https://harbour.example/plan")
+            case .edit:
+                XCTAssertTrue(TidyJSON.fits(text))
+                XCTAssertNotEqual(try TidyJSON.tidy(text).get(), text)
             case .forAI: XCTAssertFalse(StandInTable.hide(in: text).table.swaps.isEmpty)
             case .tray: XCTAssertEqual(Tray.safe(text), text)
             case .nest:
