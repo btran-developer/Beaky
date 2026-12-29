@@ -69,7 +69,13 @@ final class NoteLineTests: XCTestCase {
         XCTAssertEqual(line.up?.button, "Undo")
         XCTAssertEqual(line.up?.staysInWindow, Note.undoFor)
         XCTAssertGreaterThan(line.up!.staysInWindow, line.up!.stays, "In the window it is in nobody's way")
-        XCTAssertEqual(span(Note.undoFor), "a minute", "Tidy today says so")
+    }
+
+    /// One that stays much longer looks as if it never goes.
+    func testNothingStaysLongInTheWindow() {
+        for note in [Note("Copied."), Note("1 copy forgotten.", button: "Undo") {}] + [secret, put, habit, agent].flatMap({ m in [Note(m), Note(m) {}] }) {
+            XCTAssertTrue((5...10).contains(note.staysInWindow), "\(note.words) stays \(note.staysInWindow) seconds")
+        }
     }
 
     func testAMessageShowsWhereYouAre() {

@@ -93,6 +93,8 @@ extension Flows {
         check("The Undo is still there when the window opens again", s.replies.up?.button == "Undo", up())
         s.replies.up?.act?()
         check("And it works", s.history.clips.first?.text == "four")
+        s.forget(s.history.clips[0])
+        check("An Undo is there for a few seconds", s.replies.up?.button == "Undo" && w.waits.last == Note.undoFor, "\(w.waits.last ?? 0)")
         w.runLater()
         check("After its time it is gone", s.replies.up == nil, up())
 
