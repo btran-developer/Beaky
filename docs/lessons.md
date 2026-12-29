@@ -171,3 +171,15 @@ Caught by: `EmptyListTests`.
 **An Undo popped up beside the pointer while you were in Beaky's window.**
 Every reply went to the pointer, because the first ones were about pastes, which close the window. A message belongs where the person is.
 Caught by: the Answers in the window flow, and `InterfaceRulesTests` for a message that skips the rule.
+
+**A text box from SwiftUI turned straight quotes curly.**
+It follows the Mac's typing settings, which breaks JSON and commands. A button that changes its text also can't be taken back with Command Z. `PlainTextView` switches the typing help off, and `Editor` makes each change the way typing would.
+Caught by: the flow called The box you edit in.
+
+**The right-click menu of a text box can send words to the internet.**
+macOS adds a web search, Look Up and more, and Writing Tools can use Apple's servers. That breaks what the Privacy page says. `PlainTextView` keeps only the usual editing and the spelling.
+Caught by: the flow called The box you edit in. The older one-line fields still have the whole menu.
+
+**A long copy opened with its first line against the edge of the box.**
+When the scroll bar appears, the lines break anew and macOS scrolls to the cursor, but only as far as the words and not to the margin above them. `PlainTextView` takes the margin along. It shows on a Mac whose scroll bars are always there.
+Caught by: the flow called The box you edit in.

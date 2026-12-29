@@ -7,7 +7,7 @@ import Foundation
 /// A line break ends a short lead, such as the kind of warning. It shows in bold above the rest, so a page of facts is easy to scan.
 /// Numbers come from the rules themselves, so they can't drift.
 public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
-    case start = "Start here", find = "Find a copy", clean = "Clean", habits = "Habits", forAI = "For AI", tray = "Agent tray"
+    case start = "Start here", find = "Find a copy", clean = "Clean", edit = "Edit a copy", habits = "Habits", forAI = "For AI", tray = "Agent tray"
     case pictures = "Pictures", order = "Paste in order", compare = "Spot the difference", rework = "Shorten and dates"
     case guards = "Warnings", nest = "Pin and tidy", keys = "Keyboard", settings = "Settings", privacy = "Privacy"
 
@@ -18,6 +18,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
         case .start: "hand.wave"
         case .find: "magnifyingglass"
         case .clean: "sparkles"
+        case .edit: "pencil"
         case .habits: "repeat"
         case .forAI: "bubble.left.and.text.bubble.right"
         case .tray: "tray"
@@ -47,6 +48,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
         case .start: "Beaky remembers what you copy, so you can paste something from earlier without going back for it."
         case .find: "You don’t need the exact words. Type what you remember, such as where it came from or when."
         case .clean: "Pastes without the bits that stick to a copy: odd fonts, tracking codes in links and lines broken in the wrong places."
+        case .edit: "Fix a typo, change the capitals or tidy up JSON before you paste, instead of pasting first and fixing it there."
         case .habits: "When you keep cleaning copies between the same two apps, Beaky offers to do it for you every time."
         case .forAI: "For chatbots that you paste into, such as ChatGPT. Beaky swaps private details for stand-ins, and puts the real ones back when you copy the answer."
         case .tray: "For coding agents that run on your Mac, such as Claude Code. The agent reads the copies you put on the tray by itself. Beaky shares nothing else with it."
@@ -73,6 +75,12 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                      "To see only some copies, click **Links**, **Images**, **Code** or **Pinned**. **All** brings the rest back."]
         case .clean: ["Press \(keys) and pick a copy.", "Press Shift Return, or click **Clean**. The button says **Clean link** or **Fix lines** when Beaky has spotted what to clean.",
                       "If the words change, Beaky shows you first, and **Paste as copied** leaves them alone. If only the fonts go, it pastes right away."]
+        case .edit: ["Pick a copy and press Command E, or click the pencil on it. Right-clicking it and choosing **Edit…** does the same.",
+                     "Change the text. A red line marks a word that may be misspelled, and a right-click on it suggests others.",
+                     "For the capitals, open **Capitals** and choose **\(Capitals.sentence.rawValue)**, **\(Capitals.title.rawValue)**, **\(Capitals.upper.rawValue)** or **\(Capitals.lower.rawValue)**. Select a part first to change only that. Web and email addresses stay as they are.",
+                     "When the text starts like JSON, **Tidy JSON** puts each thing on a line of its own. Names, numbers and their order don’t change. If something is wrong in it, Beaky says what, and selects the place.",
+                     "Click **Paste**, or press Command Return. The first copy stays as it was, and the edited one is added to your list. To change the copy itself, click **Save**, or press Command S. For \(span(Note.undoFor)), **Undo** brings the old one back.",
+                     "Command Z takes back a change while you type. Escape leaves without saving. Secrets and pictures can’t be edited."]
         case .habits: ["Copy something in one app, such as Safari.", "In another app, such as Notes, open Beaky and use **Clean**.",
                        "Do that \(Habits.enough) times in a row with the same two apps and the same kind of copy, such as text or links. Beaky then asks whether to always do it.",
                        "To stop a habit, open **Settings** and click **Stop**."]
@@ -103,7 +111,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                      "To sort the day’s copies, open the menu with three dots and choose **Tidy today**. Tick what to keep, and the big button says what goes. For \(span(Note.undoFor)), **Undo** brings it all back.",
                      "To be asked each evening from 6 PM, switch on **Evening reminder to tidy up** in **Settings**.",
                      "To clear out the rest at once, click **Forget all but pinned copies…** in **Settings**."]
-        case .keys: ["Return pastes, and Shift Return cleans first.", "Command 1 to Command 9 paste by place in the list.", "Command P pins a copy, or takes it out of the nest.", "Command R gives a copy a name, or changes it.",
+        case .keys: ["Return pastes, and Shift Return cleans first.", "Command 1 to Command 9 paste by place in the list.", "Command P pins a copy, or takes it out of the nest.", "Command R gives a copy a name, or changes it.", "Command E opens a copy to edit. There, Command Return pastes it and Command S saves it.",
                      "Command Delete forgets a copy. For \(span(Note.undoFor)), **Undo** at the bottom of the window brings it back, unless it was a secret.",
                      "Command and a click pick several copies, and Shift and a click pick all of them in between. Return then pastes them in order.",
                      "To paste without looking, press \(keys) and let go of only the last key. Tap that key to step down the list, and let go of the others to paste.",
@@ -128,6 +136,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .find: ("The plumber comes on Thursday at 9, his number is 555 0142", "Copy this, open Beaky and type “plumber”.")
         case .clean: ("https://harbour.example/plan?utm_source=news&utm_id=88213", "Copy this and use Clean. The tracking part of the link goes.")
+        case .edit: (#"{"order":20418,"paid":true,"items":["lamp","desk"]}"#, "Copy this, open Beaky, press Command E and click Tidy JSON.")
         case .forAI: ("Dana Okafor at dana@harbour.example was charged twice for order PO 20418. Write a short apology.", "Copy this and click For AI to see what gets hidden.")
         case .tray: ("TypeError: user.plan is undefined at line 4", "Put this on the tray, then ask your agent: “What is on my Beaky tray?”")
         case .nest: ("14 Harbour Lane, Unit 3, Leeds", "Copy this, open Beaky and press Command R. Call it “Home address”, then type “home” in the list.")

@@ -97,6 +97,14 @@ extension Pictures {
             var c = long
             (c.name, c.pinned) = (String(("Polite no to a meeting " + words).prefix(Clip.longestName)), true)
             s.openName(c)
+        case "edit": s.openEdit(clip("Hi Dana, thanks for the quick anwser. CAN WE MOVE THURSDAY'S CALL TO 2:30? I will bring the plans.", "Mail"))
+        case "editjson": s.openEdit(clip(#"{"order":20418,"paid":true,"items":["lamp","desk"],"ship_to":{"city":"Leeds","note":"Ring twice"}}"#, "Terminal", .code))
+        case "editjsondone", "editjsonwrong":
+            let text = #"{"order":20418,"paid":true,"items":["lamp","desk"],"ship_to":{"city":"Leeds","note":"Ring twice"}}"#
+            let c = clip(text, "Terminal", .code)
+            s.openEdit(c)
+            if name == "editjsondone", case .success(let tidy) = TidyJSON.tidy(text) { s.draft?.text = tidy } else { s.draft?.text = String(text.dropLast()) }
+        case "editlong": s.openEdit(long)
         case "replytidy": s.window = { .inUse }; s.openTidy(); s.finishTidy()
         case "replylong": s.window = { .inUse }; s.ignore(app)
         case "replywords": s.quiet = true; s.window = { .inUse }; s.copyForAI()
