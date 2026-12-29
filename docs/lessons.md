@@ -64,6 +64,10 @@ Caught by: the Opened from the download flow.
 A restart starts remembering again, so an update must not restart a paused Beaky.
 Caught by: the Restarting to update flow.
 
+**Beaky kept a processor core busy after a day.**
+Each second it drew its list again, also with the window closed, and each row's menu asked macOS whether its AI is ready. Every question left something behind that the next drawing had to clear, so 2.5.0 was at 95% after 20 hours. `AppState` now asks once when the window opens, and `now` stands still while it is closed.
+Caught by: the A closed window rests flow, and `check.sh` for a question from anywhere else. Nothing catches another slow climb: look at the processor time of a Beaky that ran for a day.
+
 ## Building and testing
 
 **An app signed with your own certificate can't load a framework.**

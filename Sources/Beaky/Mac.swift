@@ -78,6 +78,8 @@ struct Mac {
         return AgentSkill(home: home ?? NSTemporaryDirectory() + "beaky-test-home", command: command)
     }
 
+    /// Whether the AI in macOS can rework a copy. Ask when the window opens and not while drawing: each question made the next drawing slower.
+    var canReshape: () -> Bool = { Reshape.ready }
     var names: (String) -> [String] = { OnDevice.names(in: $0) }
     var near: (String) -> [String] = { OnDevice.near($0) }
     var words: (Data) async -> String = { await OnDevice.words(inPicture: $0) }

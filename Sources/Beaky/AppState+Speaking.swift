@@ -49,6 +49,8 @@ extension AppState {
 
     /// The window closed and opens again. An Undo waits for you until its time is up.
     func windowReopened() {
+        now = Date()
+        canReshape = mac.canReshape()
         let before = replies.up?.words
         replies.reopened()
         if let now = replies.up, now.words != before { giveTime(to: now) }

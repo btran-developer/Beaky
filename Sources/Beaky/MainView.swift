@@ -320,7 +320,7 @@ struct ClipRow: View {
                 if clip.kind != .image { Button("Edit…") { s.openEdit(clip) } }
                 Button(clip.name == nil ? "Give it a name…" : "Change the name…") { s.openName(clip) }
                 Button("Put on the agent tray") { s.putOnTray(clip) }
-                if !clip.text.isEmpty, Reshape.ready {
+                if !clip.text.isEmpty, s.canReshape {
                     ForEach(Reshape.allCases, id: \.self) { how in Button(how.rawValue) { s.reshape(clip, how) } }
                 }
             }

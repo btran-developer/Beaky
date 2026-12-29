@@ -19,6 +19,8 @@ final class World {
     private(set) var pasted: [String?] = [], toasts: [String] = [], bubbles: [Message] = [], notes: [Note] = [], shows: [Bool] = [], hides = 0, asked: [String] = [], waits: [Double] = []
     var undo: (() -> Void)?, offer: (() -> Void)?
     var window = BeakyWindow.closed
+    /// How often Beaky asked whether the AI in macOS is ready.
+    private(set) var askedForAI = 0
     var onPaste: ((String?) -> Void)?
     private var later: [() -> Void] = []
 
@@ -60,6 +62,7 @@ final class World {
         let key = key
         mac.key = { key }
         mac.after = { [unowned self] seconds, work in waits.append(seconds); later.append(work) }
+        mac.canReshape = { [unowned self] in askedForAI += 1; return true }
         mac.names = { $0.contains("Dana Okafor") ? ["Dana Okafor"] : [] }
         mac.near = { _ in [] }
         mac.words = { _ in "" }
