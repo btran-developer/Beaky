@@ -19,6 +19,7 @@ extension AppState {
 
     func showTray() {
         screen = .tray
+        lookForAgents()
         trayCloses == nil ? say(.curious, "Something for your agent?") : say(.carry, handedBack.isEmpty ? "I only share what is on the tray." : "Your agent left something.")
     }
 
@@ -53,7 +54,6 @@ extension AppState {
         backSeen = backBoard.clearContents()
         // A closed tray takes nothing in.
         guard trayCloses != nil else { return }
-        if !events.isEmpty { agentConnected = true }
         var titles: [String] = []
         for e in events {
             if case .gave(let title, _) = e.what {
@@ -73,12 +73,20 @@ extension AppState {
         paste(plain: text)
     }
 
-    func copyTrayCommand(forClaude: Bool) {
-        let path = trayHelper
-        let quoted = "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        let json = (try? JSONSerialization.data(withJSONObject: ["mcpServers": ["beaky": ["command": path]]], options: [.prettyPrinted, .withoutEscapingSlashes]))
-            .map { String(decoding: $0, as: UTF8.self) } ?? path
-        clipboard.write(text: forClaude ? "claude mcp add --scope user beaky -- \(quoted)" : json)
-        reply(.perched, forClaude ? "Copied. Paste it in Terminal once." : "Copied. Paste it in your agent's MCP settings.")
+    // MARK: Connecting agents
+
+    /// One click, and a person's agents know the tray from their next session on.
+    func connectAgents() {
+        agentProblem = mac.skill(trayHelper).connect()
+        lookForAgents()
+        if agentProblem == nil { reply(.carry, "Your agents know the tray from their next session on.") }
     }
+
+    func disconnectAgents() {
+        agentProblem = mac.skill(trayHelper).disconnect()
+        lookForAgents()
+        if agentProblem == nil { reply(.perched, "Your agents no longer know the tray.") }
+    }
+
+    func lookForAgents() { agents = mac.skill(trayHelper).state }
 }

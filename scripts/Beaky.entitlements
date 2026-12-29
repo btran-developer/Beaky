@@ -4,6 +4,14 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+	<array>
+		<string>/.claude/skills</string>
+		<string>/.claude/skills/beaky/</string>
+		<string>/.agents</string>
+		<string>/.agents/skills</string>
+		<string>/.agents/skills/beaky/</string>
+	</array>
 	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
 	<array>
 		<string>app.beaky.Beaky-spks</string>

@@ -101,11 +101,11 @@ extension Flows {
         s.ignore("Safari")
         check("Leaving an app alone is answered there too", s.replies.up?.button == "Undo" && popups() == 0, up())
         s.nextReply()
-        s.copyTrayCommand(forClaude: true)
-        check("With Beaky there, its line is enough for the rest", s.replies.up == nil && s.line.contains("Terminal"))
+        s.connectAgents()
+        check("With Beaky there, its line is enough for the rest", s.replies.up == nil && s.line.contains("Your agents know"))
         s.quiet = true
-        s.copyTrayCommand(forClaude: true)
-        check("In Quiet, that is in the window too", up().contains("Terminal") && popups() == 0, up())
+        s.connectAgents()
+        check("In Quiet, that is in the window too", up().contains("Your agents know") && popups() == 0, up())
         w.window = .closed; s.windowReopened()
         check("Words about something earlier don't wait", s.replies.up == nil, up())
         s.quiet = false

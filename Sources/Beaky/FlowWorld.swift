@@ -55,6 +55,8 @@ final class World {
             onPaste?(onBoard)
             done?()
         }
+        let home = folder.appendingPathComponent("home").path
+        mac.skill = { AgentSkill(home: home, command: $0) }
         let key = key
         mac.key = { key }
         mac.after = { [unowned self] seconds, work in waits.append(seconds); later.append(work) }
@@ -83,6 +85,11 @@ final class World {
 
     var onBoard: String? { board.string(forType: .string) }
     var types: Set<String> { Set((board.types ?? []).map(\.rawValue)) }
+    /// What Beaky wrote in this person's home folder.
+    var homeFiles: [URL] {
+        let all = FileManager.default.enumerator(at: folder.appendingPathComponent("home"), includingPropertiesForKeys: [.isRegularFileKey])?.compactMap { $0 as? URL } ?? []
+        return all.filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true }
+    }
     var files: [String] { (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] }
 
     /// `byHand` is false when a program changes the clipboard and nobody touched a key.

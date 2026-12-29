@@ -1,0 +1,29 @@
+#!/bin/bash
+# Stands in for `beaky-tray` in the agent's project, and passes each call on to the real one, which `start` runs outside.
+# The runner holds all of the agent's commands in a sandbox. Beaky's command has a sandbox of its own, and macOS can't start it inside another.
+#   doorway <what the agent typed>            for the agent, as `beaky-tray`
+#   doorway --serve <calls> <beaky-tray>      outside, until it is stopped
+set -uo pipefail
+if [[ "${1:-}" == --serve ]]; then
+  while sleep 0.1; do
+    for ready in "$2"/*/ready; do
+      [[ -e "$ready" ]] || continue
+      call="$(dirname "$ready")" words=()
+      rm "$ready"
+      while IFS= read -r -d '' word; do words+=("$word"); done < "$call/words"
+      CLAUDECODE="$(cat "$call/agent")" "$3" ${words[@]+"${words[@]}"} < "$call/in" > "$call/out" 2> "$call/err"
+      echo $? > "$call/code.new"; mv "$call/code.new" "$call/code"
+    done
+  done
+fi
+call="$(mktemp -d "$(dirname "$0")/calls/XXXXXX")" || exit 1
+if [[ "${1:-}" == give ]]; then cat > "$call/in"; else : > "$call/in"; fi
+if [[ $# -gt 0 ]]; then printf '%s\0' "$@"; fi > "$call/words"
+echo "${CLAUDECODE:-}" > "$call/agent"
+touch "$call/ready"
+for _ in {1..200}; do
+  if [[ -e "$call/code" ]]; then cat "$call/out"; cat "$call/err" >&2; exit "$(cat "$call/code")"; fi
+  sleep 0.1
+done
+echo "beaky-tray did not answer" >&2
+exit 1

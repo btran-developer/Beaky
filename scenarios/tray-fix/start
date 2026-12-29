@@ -1,0 +1,34 @@
+#!/bin/bash
+# Opens the test copy with made-up copies on its tray, and connects the agent to it the way a person would. The runner sets PROJECT and RUN, and stops Beaky at the end.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+beaky="$(cd "$here/../.." && pwd)/dist/test/Beaky.app/Contents/MacOS/Beaky"
+if [[ ! -x "$beaky" ]]; then echo "no test copy yet. Run scripts/build.sh --test" >&2; exit 1; fi
+if pgrep -f "^$beaky" > /dev/null; then echo "the test copy is still open" >&2; exit 1; fi
+
+node -e 'require("node:fs").writeFileSync(process.argv[2], JSON.stringify(require(process.argv[1]).makeCopies()))' "$here/copies.cjs" "$RUN/copies.json"
+node -p 'JSON.stringify(require(process.argv[1]).steps)' "$RUN/copies.json" > "$RUN/steps.json"
+"$beaky" --traytest < "$RUN/steps.json" > "$RUN/beaky.log" 2> "$RUN/beaky.err" &
+echo $! > "$RUN/beaky.pid"
+for _ in {1..100}; do
+  if [[ -s "$RUN/beaky.log" ]]; then
+    # The same words that Connect puts into the home folder, here in the project alone. Only the path is another: see `doorway`.
+    helper="$(dirname "$beaky")" helper="${helper%/MacOS}/Helpers/beaky-tray" door="$PROJECT/.beaky"
+    mkdir -p "$door/calls"
+    cp "$here/doorway" "$door/beaky-tray"
+    "$here/doorway" --serve "$door/calls" "$helper" > /dev/null 2> "$RUN/doorway.err" &
+    node - "$RUN/beaky.log" "$PROJECT/.claude/skills/beaky" "$helper" "$door/beaky-tray" <<'JS'
+    const { mkdirSync, readFileSync, writeFileSync } = require("node:fs")
+    const [log, folder, helper, door] = process.argv.slice(2)
+    const skill = JSON.parse(readFileSync(log, "utf8").split("\n")[0]).skill
+    if (!skill.includes(`'${helper}' list`)) throw new Error("the skill doesn't name this copy's own command")
+    mkdirSync(folder, { recursive: true })
+    writeFileSync(folder + "/SKILL.md", skill.replaceAll(helper, door))
+JS
+    exit 0
+  fi
+  if ! kill -0 $! 2> /dev/null; then break; fi
+  sleep 0.1
+done
+echo "the test copy didn't open its tray: $(tail -3 "$RUN/beaky.err")" >&2
+exit 1

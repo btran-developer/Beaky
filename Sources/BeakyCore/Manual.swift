@@ -87,10 +87,11 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
         case .forAI: ["Press \(keys), pick a copy and click **For AI**.", "Look for anything private that is still there. Type it in the box and click **Hide**. When Beaky finds nothing at all, read the whole copy once, since it can miss names. For a detail the AI may see, click **Leave in**.",
                       "Click **Copy for AI**, and paste it into the chatbot.",
                       "Copy the answer within \(span(Answers.putBackFor)). The real details go back in by themselves. To keep the stand-ins, click **Undo** when Beaky says so."]
-        case .tray: ["Open the menu with three dots and choose **Agent tray**. Connect your agent once: **Copy setup line** gives you a line to paste in Terminal for Claude Code, and **Copy settings** what any other agent needs. After that, they are under **Connect another agent**.",
-                     "Right-click a copy and choose **Put on the agent tray**.", "Ask your agent to look at your Beaky tray.",
+        case .tray: ["Open the menu with three dots and choose **Agent tray**. Click **Connect** there once. From their next session on, agents such as Claude Code and Codex know how to use it.",
+                     "Right-click a copy and choose **Put on the agent tray**.", "Ask your agent to look at your Beaky tray. You can also ask it to hand something back through Beaky.",
                      "If it hands something back, that is at the top of **Agent tray**. Click **Look at it** before you paste it.",
-                     "The tray closes after \(span(Tray.openFor)), or when you click **Close the tray**."]
+                     "The tray closes after \(span(Tray.openFor)), or when you click **Close the tray**.",
+                     "If an agent says that it can’t reach Beaky, it may run its commands in a sandbox. Let it run this one outside of that. AI apps that can’t run commands on your Mac can’t use the tray."]
         case .pictures: ["Copy a picture, or drag one onto Beaky’s window or its icon in the menu bar.", "To find it later, search for words that are in the picture.",
                          "To send screenshots here, press Shift Command 5, click **Options** and choose **Clipboard**."]
         case .order: ["Open the menu with three dots and choose **Paste in order**.", "Copy each thing, in order. Secrets and pictures are left out.", "Click in each field and press Control Command N.",
@@ -120,6 +121,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                          "What Beaky says\nWhat you do in Beaky’s window is answered there. If you close it, an **Undo** still waits in it until its time is up. When there is something to tell you while you work, Beaky comes out from under the menu bar, on the display with the window you are using.",
                          "Choosing what it tells you\n**Tell me about** has **Secrets taken off the clipboard**, **Real details put back**, **A new habit** and **Something from an agent**. A tick means that it is on, and a click changes it. Without the second, there is no **Undo** when an AI’s answer gets its real details.",
                          "Without the penguin\n**Hide the penguin** is quiet mode. Everything else stays. Answers show at the bottom of the window, and the rest comes in a small note beside the pointer. One that is covered by another comes back after it.",
+                         "Coding agents\n**Let them use the tray** has one button. **Connect** writes a small file named beaky among the skills in your home folder, which tells your agents about the tray. **Disconnect** takes it away again. If you change that file yourself, Beaky leaves it alone.",
                          "What needs you\nAnything that needs you is at the top of Settings until it is fixed. **Pasting for you is off** means that Beaky only copies and you have to press Command V. **History is not being saved** means that Beaky can’t reach its key in the Keychain, and forgets your copies when it quits. Click **Allow…** beside either one.",
                          "New versions\n**Keep Beaky up to date** installs new versions by itself. **Check now** looks for one right away. Switched off, Beaky looks only when you click **Check now**."]
         case .privacy: ["Your history is encrypted. The key is in your Mac’s Keychain.",
@@ -127,6 +129,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                         "Copies that password managers mark as private are never kept.",
                         "To leave an app alone, right-click a copy from it and choose **Never keep copies from** that app, or click **Add an app** in **Settings**. Beaky then doesn’t guard those copies either.",
                         "To stop for a while, right-click Beaky in the menu bar and choose **Pause remembering**. Secrets you copy meanwhile are not guarded. The list says so until you click **Resume**.",
+                        "Agents reach only the tray, with a small command inside Beaky that has no internet access. In your home folder, macOS lets Beaky write only the file that tells them about it.",
                         "While the agent tray is open, other apps on this Mac could read what is on it. A cloud agent sends what it reads to its own provider."]
         }
     }

@@ -14,21 +14,6 @@ enum SelfTest {
         print("\(ok ? "PASS" : "FAIL")  \(name)\(detail.isEmpty ? "" : ": \(detail)")")
     }
 
-    /// Opens a made-up tray for ten seconds and prints what a helper did with it. Use: Beaky --traytest, then talk to beaky-tray.
-    /// Quit Beaky first, since both use the same tray.
-    static func tray() -> Never {
-        let s = AppState(vault: Vault(folder: FileManager.default.temporaryDirectory.appendingPathComponent("beaky-tray-test"), key: nil))
-        let clip = s.history.add(Clip(kind: .code, text: "TypeError: user.plan is undefined, key sk-abcdefghijklmnopqrstuvwxyz123456", source: "Terminal"))
-        s.watchTray()
-        s.putOnTray(clip)
-        print("Tray open")
-        fflush(stdout)
-        for _ in 0..<20 { RunLoop.main.run(until: Date() + 0.5); s.watchTray() }
-        for e in s.trayLog { print("\(e.agent): \(e.what)") }
-        s.closeTray()
-        exit(0)
-    }
-
     /// Runs each way of reworking a copy on made-up text. Use: Beaky --reshapetest
     static func reshape() -> Never {
         let s = AppState(vault: Vault(folder: FileManager.default.temporaryDirectory.appendingPathComponent("beaky-reshape-test"), key: nil))
@@ -56,6 +41,18 @@ enum SelfTest {
         check("Runs inside the macOS sandbox", sandboxed)
         let error = connectError()
         check("macOS refuses an internet connection", error == EPERM, String(cString: strerror(error)))
+
+        // The real home folder, which the signature opens only for Beaky's own skill. Your agents stay as they are.
+        let home = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? ""
+        for place in [".claude/skills", ".agents/skills"] {
+            let made = mkdir("\(home)/\(place)/beaky-test", 0o755)
+            check("macOS keeps Beaky from other skills in ~/\(place)", made != 0 && errno != EEXIST)
+        }
+        let skill = AgentSkill(home: home, command: "/made-up/beaky-tray")
+        if skill.state == .missing {
+            let problem = skill.connect(), connected = skill.state == .connected, left = skill.disconnect()
+            check("Connect and Disconnect work in the real home folder", problem == nil && connected && left == nil && skill.state == .missing, [problem, left].compactMap { $0 }.joined(separator: " "))
+        }
 
         // Vault: a saved file must not contain the words, and must need the right key.
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("beaky-test-\(UUID())")

@@ -355,52 +355,48 @@ final class HabitTests: XCTestCase {
 
 final class TrayTests: XCTestCase {
     let at = Date(timeIntervalSince1970: 1_800_000_000)
-    func server(_ tray: Tray?, _ events: @escaping (TrayEvent) -> Void = { _ in }) -> TrayServer { TrayServer(tray: { tray }, report: events, now: { self.at }) }
+    func run(_ words: String..., on tray: Tray?, input: String = "", _ events: @escaping (TrayEvent) -> Void = { _ in }) -> TrayCommand.Answer {
+        TrayCommand(agent: "Claude Code", tray: { tray }, report: events, now: { self.at }).run(words) { Data(input.utf8) }
+    }
+    func text(_ a: TrayCommand.Answer) -> String { String(decoding: a.out, as: UTF8.self) }
     var open: Tray { Tray(closes: at + 60, items: [.init(id: "1", kind: .code, title: "TypeError", text: "TypeError: user.plan is undefined\nat line 4", source: "Terminal"),
                                                    .init(id: "2", kind: .image, title: "Picture", text: "", source: nil, png: Data([1, 2, 3]))]) }
-    func parse(_ s: String?) -> [String: Any] { (try? JSONSerialization.jsonObject(with: Data((s ?? "").utf8))) as? [String: Any] ?? [:] }
-    func text(_ s: String?) -> String { (((parse(s)["result"] as? [String: Any])?["content"] as? [[String: Any]])?.first?["text"] as? String) ?? "" }
-    func call(_ tool: String, _ args: String = "{}", modern: Bool = false) -> String {
-        let meta = modern ? #","_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"new-agent"},"io.modelcontextprotocol/clientCapabilities":{}}"# : ""
-        return #"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"\#(tool)","arguments":\#(args)\#(meta)}}"#
-    }
 
-    func testHandshakeAndRead() {
+    func testListAndRead() {
         var log: [TrayEvent] = []
-        let s = server(open) { log.append($0) }
-        let hello = parse(s.answer(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"claude-code","version":"2"}}}"#))
-        XCTAssertEqual((hello["result"] as? [String: Any])?["protocolVersion"] as? String, "2025-06-18")
-        XCTAssertNil(s.answer(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#))
-        XCTAssertTrue(text(s.answer(call("list_tray"))).contains("1: code, TypeError, from Terminal"))
+        let list = run("list", on: open) { log.append($0) }
+        XCTAssertTrue(text(list).contains("1: code, TypeError, from Terminal\n") && list.code == 0)
         XCTAssertTrue(log.isEmpty)
-        let read = s.answer(call("read_clip", #"{"id":"1"}"#))!
-        XCTAssertFalse(read.contains("\n"))
-        XCTAssertTrue(text(read).contains("at line 4"))
-        XCTAssertEqual(log.first?.agent, "claude-code")
-        XCTAssertEqual(log.first?.what, .read(title: "TypeError"))
-        XCTAssertTrue(s.answer(call("read_clip", #"{"id":"2"}"#))!.contains("AQID"))
-        _ = s.answer(call("hand_back", #"{"title":"A fix\n\n for   you","text":"line 1\nline 2"}"#))
-        XCTAssertEqual(log.last?.what, .gave(title: "A fix for you", text: "line 1\nline 2"))
+        XCTAssertEqual(text(run("read", "1", on: open) { log.append($0) }), "TypeError: user.plan is undefined\nat line 4\n")
+        XCTAssertEqual(log.map(\.what), [.read(title: "TypeError")])
+        XCTAssertEqual(log.first?.agent, "Claude Code")
+        XCTAssertTrue(text(run("read", "2", on: open)).contains("beaky-tray picture 2 >"))
+        XCTAssertEqual(run("picture", "2", on: open).out, Data([1, 2, 3]))
+        XCTAssertEqual(run("picture", "1", on: open).code, 1)
+        XCTAssertEqual(text(run("list", on: Tray(closes: at + 60, items: []))), "The tray is open but empty.\n")
     }
-    func testModern() {
+    func testGive() {
         var log: [TrayEvent] = []
-        let s = server(open) { log.append($0) }
-        let ask = #"{"jsonrpc":"2.0","id":"d","method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"VERSION","io.modelcontextprotocol/clientCapabilities":{}}}}"#
-        let found = parse(s.answer(ask.replacingOccurrences(of: "VERSION", with: "2026-07-28")))["result"] as? [String: Any]
-        XCTAssertEqual(found?["resultType"] as? String, "complete")
-        XCTAssertEqual(found?["supportedVersions"] as? [String], ["2026-07-28"])
-        XCTAssertEqual((parse(s.answer(ask.replacingOccurrences(of: "VERSION", with: "2030-01-01")))["error"] as? [String: Any])?["code"] as? Int, -32022)
-        XCTAssertTrue(text(s.answer(call("read_clip", #"{"id":"1"}"#, modern: true))).contains("TypeError"))
-        XCTAssertEqual(log.first?.agent, "new-agent")
+        XCTAssertEqual(run("give", "A fix\n\n for   you", on: open, input: "line 1\nline 2\n") { log.append($0) }.code, 0)
+        XCTAssertEqual(run("give", "Two", "words", on: open, input: "x") { log.append($0) }.code, 0)
+        XCTAssertEqual(log.map(\.what), [.gave(title: "A fix for you", text: "line 1\nline 2"), .gave(title: "Two words", text: "x")])
+        for bad in [run("give", "a", on: open, input: " \n"), run("give", " ", on: open, input: "x"), run("give", "a", on: open, input: String(repeating: "x", count: 200_001))] {
+            XCTAssertTrue(bad.code == 1 && bad.out.isEmpty)
+        }
     }
     func testClosedAndWrong() {
-        for s in [server(nil), server(Tray(closes: at - 1, items: open.items))] {
-            XCTAssertTrue(text(s.answer(call("list_tray"))).contains("closed"))
-            XCTAssertTrue(text(s.answer(call("read_clip", #"{"id":"1"}"#))).contains("closed"))
-            XCTAssertTrue(text(s.answer(call("hand_back", #"{"title":"a","text":"b"}"#))).contains("closed"))
+        for tray in [nil, Tray(closes: at - 1, items: open.items)] {
+            for a in [run("list", on: tray), run("read", "1", on: tray), run("picture", "2", on: tray), run("give", "a", on: tray, input: "b")] {
+                XCTAssertTrue(a.problem.contains("closed") && a.out.isEmpty && a.code == 1)
+            }
         }
-        XCTAssertEqual((parse(server(open).answer(call("read_history")))["error"] as? [String: Any])?["code"] as? Int, -32602)
-        XCTAssertEqual((parse(server(open).answer("nonsense"))["error"] as? [String: Any])?["code"] as? Int, -32700)
+        XCTAssertTrue(run("read", "9", on: open).problem.contains("No copy"))
+        for a in [run("history", on: open), run("read", on: open), run("list", "all", on: open)] { XCTAssertTrue(a.problem.hasPrefix("Use:") && a.code == 1) }
+        XCTAssertTrue(run(on: open).problem.contains("claude mcp remove"), "Settings from version 2.5 start it without any words")
+    }
+    func testWhichAgent() {
+        XCTAssertEqual(TrayCommand.agent(in: ["CLAUDECODE": "1"]), "Claude Code")
+        XCTAssertEqual(TrayCommand.agent(in: ["CLAUDECODE": "", "HOME": "/"]), "An agent")
     }
     func testSecretsStayOff() {
         let env = "Deploy with sk-abcdefghijklmnopqrstuvwxyz123456 on Friday, card 4111 1111 1111 1111"

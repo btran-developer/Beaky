@@ -1,0 +1,12 @@
+{
+  "skill": "beaky",
+  "allow": [],
+  "write": [],
+  "hide": [
+    "{repo}",
+    "~/Library/Containers/app.beaky.Beaky"
+  ],
+  "maxTurns": 30,
+  "maxDollars": 1,
+  "maxMinutes": 10
+}
