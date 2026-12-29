@@ -26,7 +26,7 @@ never "Settings go through Preferences.store: @AppStorage(\"name\", store: Prefe
 never "The real clipboard is only reached through Mac, so flows can use their own." 'NSPasteboard\.general|: *NSPasteboard *= *\.general' 'Mac|SelfTest' Sources
 never "The Keychain is only reached through Mac." 'Keychain\.key\(|SecItem' 'Mac|Vault|SelfTest' Sources
 never "Permission and key presses are only reached through Mac." 'Paster\.' 'Mac|SelfTest|DropTest|HoverTest' Sources
-never "Copies must not end up in a log." '[^a-zA-Z.]print\(|NSLog|os_log|Logger\(|debugPrint|dump\(' 'SelfTest|DropTest|HoverTest|PopupTest|Flows[^/]*' Sources
+never "Copies must not end up in a log." '[^a-zA-Z.]print\(|NSLog|os_log|Logger\(|debugPrint|dump\(' 'SelfTest|DropTest|HoverTest|PopupTest|TrayTest|Flows[^/]*' Sources
 never "A crash loses what was copied. Handle the missing case." 'try!|as!|fatalError\(' 'Regex|Flows[^/]*|Style' Sources
 
 # Every switch in Main must be a test switch, so it never runs with your settings.

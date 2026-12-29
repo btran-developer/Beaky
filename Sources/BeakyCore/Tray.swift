@@ -23,7 +23,12 @@ public struct Tray: Codable, Equatable, Sendable {
     }
 
     /// Names of the private clipboards that Beaky and its helper pass this through. It is never written to disk.
-    public static let board = "app.beaky.tray", backBoard = "app.beaky.tray.back", type = "app.beaky.json"
+    #if BEAKY_TEST
+    public static let board = "app.beaky.test.tray", backBoard = "app.beaky.test.tray.back"
+    #else
+    public static let board = "app.beaky.tray", backBoard = "app.beaky.tray.back"
+    #endif
+    public static let type = "app.beaky.json"
 
     /// Keys and card numbers inside a longer copy are taken out before it is shared.
     public static func safe(_ text: String) -> String {

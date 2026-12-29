@@ -14,21 +14,6 @@ enum SelfTest {
         print("\(ok ? "PASS" : "FAIL")  \(name)\(detail.isEmpty ? "" : ": \(detail)")")
     }
 
-    /// Opens a made-up tray for ten seconds and prints what a helper did with it. Use: Beaky --traytest, then talk to beaky-tray.
-    /// Quit Beaky first, since both use the same tray.
-    static func tray() -> Never {
-        let s = AppState(vault: Vault(folder: FileManager.default.temporaryDirectory.appendingPathComponent("beaky-tray-test"), key: nil))
-        let clip = s.history.add(Clip(kind: .code, text: "TypeError: user.plan is undefined, key sk-abcdefghijklmnopqrstuvwxyz123456", source: "Terminal"))
-        s.watchTray()
-        s.putOnTray(clip)
-        print("Tray open")
-        fflush(stdout)
-        for _ in 0..<20 { RunLoop.main.run(until: Date() + 0.5); s.watchTray() }
-        for e in s.trayLog { print("\(e.agent): \(e.what)") }
-        s.closeTray()
-        exit(0)
-    }
-
     /// Runs each way of reworking a copy on made-up text. Use: Beaky --reshapetest
     static func reshape() -> Never {
         let s = AppState(vault: Vault(folder: FileManager.default.temporaryDirectory.appendingPathComponent("beaky-reshape-test"), key: nil))

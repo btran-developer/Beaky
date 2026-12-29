@@ -95,7 +95,11 @@ Caught by: `check.sh`, and the Test settings flow.
 **Pictures of the screens came out blurry.** `--picture` drew at the scale of the Mac's display, so a plain external monitor gave half the pixels. A bigger bitmap alone only enlarges the text, because SwiftUI takes its scale from the window. `SharpWindow` says 2.
 Caught by: nothing. Zoom in on the text.
 
-**`--traytest` and an open Beaky share one tray.** Quit Beaky first. `--flowtest` has a tray of its own.
+**A test of the tray met the Beaky that was open.** The app and its helper find each other by a fixed name, so two copies share one tray. `scripts/build.sh --test` makes a copy with names of its own, and `--traytest` refuses to run in any other. The released app has no switch for this, since that would be a second way to a tray.
+Caught by: `--traytest` itself.
+
+**A log with a key in it counts as a secret, all of it.** So it can't go on the tray until you press "Not a secret". The tray still takes the key out then.
+Caught by: the scenario `tray-fix`.
 
 **A version without its tag would be released a second time.** `ship.sh` knows what is out only from the tags. Of the versions published by hand, only 2.2 and 2.2.1 have one, so it would have made another 2.4, which no copy of 2.4 takes for an update. It now sets the tag itself.
 Caught by: nothing for versions published by hand. Compare `git tag` with the releases on GitHub.

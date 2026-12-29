@@ -1,0 +1,23 @@
+#!/bin/bash
+# Opens the test copy with made-up copies on its tray, and connects the agent to it the way a person would. The runner sets PROJECT and RUN, and stops Beaky at the end.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+beaky="$(cd "$here/../.." && pwd)/dist/test/Beaky.app/Contents/MacOS/Beaky"
+if [[ ! -x "$beaky" ]]; then echo "no test copy yet. Run scripts/build.sh --test" >&2; exit 1; fi
+if pgrep -f "^$beaky" > /dev/null; then echo "the test copy is still open" >&2; exit 1; fi
+
+node -e 'require("node:fs").writeFileSync(process.argv[2], JSON.stringify(require(process.argv[1]).makeCopies()))' "$here/copies.cjs" "$RUN/copies.json"
+node -p 'JSON.stringify(require(process.argv[1]).steps)' "$RUN/copies.json" > "$RUN/steps.json"
+"$beaky" --traytest < "$RUN/steps.json" > "$RUN/beaky.log" 2> "$RUN/beaky.err" &
+echo $! > "$RUN/beaky.pid"
+for _ in {1..100}; do
+  if [[ -s "$RUN/beaky.log" ]]; then
+    # Beaky's own "Copy settings", so a wrong path or name in there fails the test too.
+    node -e 'const fs = require("node:fs"); fs.writeFileSync(process.argv[2], JSON.parse(fs.readFileSync(process.argv[1], "utf8").split("\n")[0]).settings)' "$RUN/beaky.log" "$PROJECT/.mcp.json"
+    exit 0
+  fi
+  if ! kill -0 $! 2> /dev/null; then break; fi
+  sleep 0.1
+done
+echo "the test copy didn't open its tray: $(tail -3 "$RUN/beaky.err")" >&2
+exit 1

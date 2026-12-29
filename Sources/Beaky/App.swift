@@ -449,13 +449,17 @@ enum Main {
         if CommandLine.arguments.contains("--selftest") { SelfTest.run() }
         if CommandLine.arguments.contains("--flowtest") { Flows.run() }
         if CommandLine.arguments.contains("--reshapetest") { SelfTest.reshape() }
-        if CommandLine.arguments.contains("--traytest") { SelfTest.tray() }
+        if CommandLine.arguments.contains("--traytest") { TrayTest.run() }
         if CommandLine.arguments.contains("--hovertest") { HoverTest.run() }
         if CommandLine.arguments.contains("--popuptest") { PopupTest.run() }
         if CommandLine.arguments.contains("--dropsource") { DropTest.source() }
         if CommandLine.arguments.contains("--droptest") { DropTest.run() }
         if let i = CommandLine.arguments.firstIndex(of: "--picture") { Pictures.run(CommandLine.arguments.dropFirst(i + 1).first ?? "") }
         if UpdateTest.wanted { UpdateTest.run() }
+        #if BEAKY_TEST
+        FileHandle.standardError.write(Data("This copy is only for tests. Use one of their switches.\n".utf8))
+        exit(64)
+        #else
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
@@ -470,5 +474,6 @@ enum Main {
         edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a")
         item.submenu = edit; bar.addItem(item); app.mainMenu = bar
         withExtendedLifetime(delegate) { app.run() }
+        #endif
     }
 }

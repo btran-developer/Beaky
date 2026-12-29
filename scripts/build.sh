@@ -1,10 +1,23 @@
 #!/bin/bash
 # Builds dist/Beaky.app, sandboxed and signed for this Mac. scripts/ship.sh uses it to make the one other people get.
+# With --test it builds dist/test/Beaky.app instead, the copy that scenarios/ uses. That one has names of its own, so the Beaky you use can stay open.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+unset BEAKY_TEST
+app=dist/Beaky.app work=.build tray=app.beaky.tray
+case "${1:-}" in
+"") ;;
+--test)
+  if [[ -n "${BEAKY_RELEASE:-}${BEAKY_FEED:-}" ]]; then echo "A copy for tests is not for release." >&2; exit 1; fi
+  export BEAKY_TEST=1
+  app=dist/test/Beaky.app work=.build-test tray=app.beaky.test.tray
+  mkdir -p "$work"
+  sed "s/>app\.beaky\.tray</>$tray</" scripts/Tray-Info.plist > "$work/Tray-Info.plist" ;;
+*) echo "Use --test or nothing." >&2; exit 64 ;;
+esac
 scripts/check.sh --rules
 scripts/test-copy.sh --check
-flags=(-c release)
+flags=(-c release --scratch-path "$work")
 # Apple's Command Line Tools alone lack the SwiftUI macros the 27 SDK needs, and their default build engine can fail to start.
 if [[ "$(xcode-select -p)" == */CommandLineTools ]]; then
   flags+=(--build-system native)
@@ -22,7 +35,6 @@ for chip in "${chips[@]}"; do
   bin="$(swift build "${target[@]}" --show-bin-path)"
   apps+=("$bin/Beaky") helpers+=("$bin/BeakyTray")
 done
-app=dist/Beaky.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources" "$app/Contents/Frameworks"
 lipo -create "${apps[@]}" -output "$app/Contents/MacOS/Beaky"
@@ -30,9 +42,10 @@ lipo -create "${helpers[@]}" -output "$app/Contents/Helpers/beaky-tray"
 # Debugging notes name the folders this was built in, and with them the person who built it.
 strip -S "$app/Contents/MacOS/Beaky" "$app/Contents/Helpers/beaky-tray"
 cp scripts/Info.plist "$app/Contents/Info.plist"
+if [[ -n "${BEAKY_TEST:-}" ]]; then plutil -replace CFBundleIdentifier -string app.beaky.test "$app/Contents/Info.plist"; fi
 cp assets/Beaky.icns "$app/Contents/Resources/"
-ditto .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework "$app/Contents/Frameworks/Sparkle.framework"
-cp .build/checkouts/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-License.txt"
+ditto "$work/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
+cp "$work/checkouts/Sparkle/LICENSE" "$app/Contents/Resources/Sparkle-License.txt"
 # Without an address for updates, the updater never starts, so your own build is not replaced by a released one.
 if [[ -n "${BEAKY_FEED:-}" ]]; then
   plutil -insert SUFeedURL -string "$BEAKY_FEED" "$app/Contents/Info.plist"
@@ -48,7 +61,7 @@ if [[ "$identity" == "-" ]]; then
 fi
 sign=(codesign --force --options runtime --sign "$identity")
 # macOS only loads the updater next to Beaky when Apple vouches for both. Beaky's own certificate needs this exception.
-entitlements=dist/Beaky.entitlements
+entitlements="$(dirname "$app")/Beaky.entitlements"
 cp scripts/Beaky.entitlements "$entitlements"
 /usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$entitlements"
 helper="$app/Contents/Helpers/beaky-tray"
@@ -58,7 +71,7 @@ updater="$app/Contents/Frameworks/Sparkle.framework"
 "${sign[@]}" "$updater/Versions/B/Autoupdate"
 "${sign[@]}" "$updater/Versions/B/Updater.app"
 "${sign[@]}" "$updater"
-"${sign[@]}" --identifier app.beaky.tray --entitlements scripts/Tray.entitlements "$helper"
+"${sign[@]}" --identifier "$tray" --entitlements scripts/Tray.entitlements "$helper"
 "${sign[@]}" --entitlements "$entitlements" "$app"
 codesign --verify --deep --strict "$app"
 if grep -rqF "$HOME/" "$app"; then echo "The app names your home folder, which would tell everyone your user name:" >&2; grep -rlF "$HOME/" "$app" >&2; exit 1; fi

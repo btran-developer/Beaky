@@ -40,10 +40,20 @@ A message belongs where the person is. `MessagePlace` decides, and `AppState+Spe
 | `scripts/ship-test.sh` | In `scripts/check.sh` | A release script that publishes without a yes, half of a version, or one that changed on the way |
 | `swift test` | Linux, Xcode, and GitHub on every pull request and on `main` | A wrong decision, a leaked secret, a history that no longer opens, plain buttons, low contrast, a manual that is missing something or names something that is gone |
 | `Beaky --flowtest` | At the end of each build | Parts that are each right but wired together wrongly |
+| `scenarios/` | By hand on a Mac, after a change to the tray or its words for agents, and before a release | An agent that can't connect, misses a shared copy, gets something you did not share, or hands back something that is no use |
 | `scripts/rehearse.sh` | By hand on a Mac, before a release | An update that is not found, not installed, or accepted from a stranger |
 | `Beaky --selftest` | By hand on a Mac | The sandbox, encryption and the real Keychain |
 | `Beaky --popuptest` | By hand on a Mac, also in full screen and on another display | A message that is hidden, cut off, in the wrong place, left behind or lost in a rush |
 | `--droptest`, `--hovertest` | By hand, with the Mac idle | Dragging and the pointing hand, with the real pointer |
+
+## Testing with a real agent
+
+Each folder in `scenarios/` gives a real Claude Code a request, and then asks a test copy of Beaky what came of it. The agent test runner, a separate tool, runs them:
+
+    scripts/build.sh --test
+    node ../agent-test-runner/run.ts scenarios/tray-fix
+
+The test copy is `dist/test/Beaky.app`. It has its own tray, clipboard and settings, draws nothing, and only knows the copies in `copies.cjs`, which are made up. Your Beaky can stay open. One run costs about $0.10 at list price.
 
 Nothing here knows whether a sentence in the manual is still true. Read the page of anything you change.
 Nothing here judges how a screen looks. Draw it with `--picture <screen>` and look at it.
