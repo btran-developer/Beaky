@@ -34,13 +34,13 @@ Look over the front page, `README.md`, too. Nothing ties it to the app.
 Up to 2.4, Beaky looks for updates in `beaky-downloads`. The feed there only has to name the new version once. It may point anywhere, because Beaky trusts the signature and not the place.
 
 1. Tag what 2.4 was built from. Without the tag, the script takes 2.4 for a version that never came out and uses the number again: `git tag v2.4 9a4350c && git push origin v2.4`
-2. Make `btran-developer/beaky` public.
+2. Make `btran-developer/Beaky` public.
 3. Start the check of `main` by merging something, or on GitHub under Actions, and wait until it passes.
 4. `scripts/ship.sh`. The new version carries the new address.
 5. Give the old place the same feed, with the new version for `VERSION`. The file must be the one the script made, unchanged, or its signature breaks:
 
        gh release create vVERSION --repo btran-developer/beaky-downloads --title "Beaky has moved" \
-         --notes "Get it at https://github.com/btran-developer/beaky" .build-ship/VERSION/files/appcast.xml
+         --notes "Get it at https://github.com/btran-developer/Beaky" .build-ship/VERSION/files/appcast.xml
 
 6. In an installed 2.4, choose **Check now** in Settings. It should become the new version, and **Check now** in that one should find nothing newer.
 7. Point the page of `beaky-downloads` to the new place. Its download button looks in the latest release, which now holds only the feed.
