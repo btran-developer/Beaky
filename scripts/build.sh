@@ -28,11 +28,15 @@ fi
 chips=("$(uname -m)")
 if [[ -n "${BEAKY_RELEASE:-}" ]]; then chips=(arm64 x86_64); fi
 apps=() helpers=()
+version="$(plutil -extract CFBundleShortVersionString raw scripts/Tray-Info.plist)"
 for chip in "${chips[@]}"; do
   target=("${flags[@]}" --triple "$chip-apple-macosx14.0")
   swift build "${target[@]}" --product Beaky
-  swift build "${target[@]}" --product BeakyTray
   bin="$(swift build "${target[@]}" --show-bin-path)"
+  # The linker puts Tray-Info.plist into the helper, and the build tool doesn't notice when only that file changed. So it always links anew.
+  rm -f "$bin/BeakyTray"
+  swift build "${target[@]}" --product BeakyTray
+  grep -aqF "<string>$version</string>" "$bin/BeakyTray" || { echo "The $chip half of beaky-tray doesn't say $version. An old part was used again." >&2; exit 1; }
   apps+=("$bin/Beaky") helpers+=("$bin/BeakyTray")
 done
 rm -rf "$app"
