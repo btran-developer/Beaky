@@ -58,6 +58,9 @@ if [[ $failed == 1 ]]; then echo "RULES BROKEN. docs/lessons.md says why they ar
 echo "Rules hold"
 if [[ "${1:-}" == "--rules" ]]; then exit 0; fi
 
+if ! said=$(scripts/ship-test.sh 2>&1); then echo "$said"; echo "FAIL  The release script no longer does what it should."; exit 1; fi
+echo "The release script does what it should"
+
 if [[ "$(uname)" == Darwin && "$(xcode-select -p)" == */CommandLineTools ]]; then
   echo "Skipped the BeakyCore tests: they need Xcode, or Swift on Linux."
   exit 0

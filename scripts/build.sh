@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds dist/Beaky.app, sandboxed and signed for this Mac. scripts/release.sh uses it to make the one other people get.
+# Builds dist/Beaky.app, sandboxed and signed for this Mac. scripts/ship.sh uses it to make the one other people get.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/check.sh --rules
