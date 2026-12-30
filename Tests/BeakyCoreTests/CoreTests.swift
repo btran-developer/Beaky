@@ -125,6 +125,34 @@ final class CleanTests: XCTestCase {
             XCTAssertEqual(CleanPaste.clean(keep).text, keep)
         }
     }
+    /// Each line of these stands by itself. Clean used to make one line of them.
+    func testListsStayLists() {
+        for keep in ["https://example.com/reports/2026/january-overview\nhttps://example.com/reports/2026/february-overview\nhttps://example.com/reports/2026/march-overview",
+                     "docs are at https://example.com/reports/2026/january\nboard is at https://example.com/boards/2026/january",
+                     "alice.johnson.marketing@harbour.example.com\nrobert.smith.engineering@harbour.example.com",
+                     "sources/beaky/screens/settings-screen-with-notes.swift\nsources/beaky/screens/another-screen-with-notes.swift",
+                     "Alice Johnson\tMarketing Department\tLeeds office\nRobert Smith\tEngineering Department\tYork office",
+                     "alice johnson\tmarketing department\tleeds office\nrobert smith\tengineering department\tyork office",
+                     "alice johnson,marketing department,leeds office\nrobert smith,engineering department,york office",
+                     "alice johnson | marketing department | leeds office\nrobert smith | engineering department | york office",
+                     "2026-12-30 09:14:02 INFO server started on port 8080\n2026-12-30 09:14:07 INFO user signed in from Leeds office",
+                     "2026-12-30 09:14:02 INFO server started on port 8080\nwaiting for the first request of the day to arrive\n2026-12-30 09:14:07 INFO user signed in from Leeds office\n[09:15:01] INFO user signed out again after a while",
+                     "Quarterly report for the northern region 2026\nQuarterly report for the southern region 2026",
+                     "1000 widgets for the northern warehouse, blue\n2000 widgets for the southern warehouse, red"] {
+            // A line of a log that goes on in small letters is the one join that is right.
+            let want = keep.replacingOccurrences(of: "8080\nwaiting", with: "8080 waiting")
+            XCTAssertEqual(CleanPaste.clean(keep).text, want)
+            if want == keep { XCTAssertNotEqual(Suggest.action(for: keep, kind: .text), .fixLines, keep) }
+        }
+    }
+    func testASentenceIsStillJoined() {
+        for (cut, whole) in [("We met on Tuesday morning with the whole team from\nLeeds, and they agreed that they would move the\nlaunch to May 4, which suits us well.", "We met on Tuesday morning with the whole team from Leeds, and they agreed that they would move the launch to May 4, which suits us well."),
+                             ("You can read all about the new plan on the page at\nhttps://example.com/plan, and tell us what you think", "You can read all about the new plan on the page at https://example.com/plan, and tell us what you think"),
+                             ("The office has desks, chairs, lamps and a small\nkitchen, with cups, plates, forks and a kettle.", "The office has desks, chairs, lamps and a small kitchen, with cups, plates, forks and a kettle.")] {
+            XCTAssertEqual(CleanPaste.clean(cut).text, whole)
+            XCTAssertEqual(Suggest.action(for: cut, kind: .text), .fixLines)
+        }
+    }
     func testInvisible() {
         XCTAssertEqual(CleanPaste.clean("a\u{200B}b\u{00A0}c").text, "ab c")
         XCTAssertEqual(CleanPaste.clean("👨‍👩‍👧 hi").text, "👨‍👩‍👧 hi")
