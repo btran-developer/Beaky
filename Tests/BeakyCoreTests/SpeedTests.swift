@@ -38,13 +38,25 @@ final class SpeedTests: XCTestCase {
     func testCleaning() { for (name, text) in awkward { quick(name, text) { _ = CleanPaste.clean($0) } } }
 
     func testForAI() {
-        for (name, text) in awkward where name != "words with dashes" { quick(name, text) { _ = StandInTable.hide(in: $0) } }
+        for (name, text) in awkward { quick(name, text) { _ = StandInTable.hide(in: $0) } }
+        quick("a long word with dashes", many(20_000) { _ in "eyJ-" }) { _ = StandInTable.hide(in: $0) }
         let names = (0..<2_000).map { "Name\($0) Last\($0)" }, list = names.joined(separator: "\n")
         quick("names", list) { text in
             let (ai, table) = StandInTable.hide(in: text, names: names)
             XCTAssertEqual(table.swaps.count, names.count)
             XCTAssertEqual(table.restore(ai), text)
         }
+    }
+
+    func testSignInTokensAreStillFound() {
+        let token = "eyJ" + "hbGciOiJI" + ".eyJ" + "zdWIiOiIx" + ".c2lnbmF0dXJl"
+        for text in [token, "Bearer \(token)", "token=\(token)", "my-\(token)", "eyJ-\(token)"] {
+            XCTAssertEqual(SecretDetector.label(for: text), "sign-in token", text)
+            let (ai, table) = StandInTable.hide(in: text)
+            XCTAssertFalse(ai.contains("eyJ"), ai)
+            XCTAssertEqual(table.restore(ai), text)
+        }
+        XCTAssertNotEqual(SecretDetector.label(for: "eyJhbGciOiJI and eyJzdWIiOiIx.c2lnbmF0dXJl"), "sign-in token")
     }
 
     func testComparing() {
