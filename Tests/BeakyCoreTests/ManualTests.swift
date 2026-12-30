@@ -83,9 +83,10 @@ final class ManualTests: XCTestCase {
     func testEveryKeyIsInTheManual() throws {
         let code = try source("App.swift") + source("AppState+Keys.swift"), manual = Self.plain
         // Letters are found by what is on the key, since its place depends on the keyboard.
-        for r in Pattern(#"p\.letter == "\w""#).ranges(in: code) {
+        for r in Pattern(#"p\.letter == "[\w,]""#).ranges(in: code) {
             let letter = code[r].dropLast().suffix(1).uppercased()
-            XCTAssertTrue(manual.contains("Command \(letter) "), "The manual never says “Command \(letter)”")
+            let words = letter == "," ? "Command with the comma key" : "Command \(letter) "
+            XCTAssertTrue(manual.contains(words), "The manual never says “\(words)”")
         }
         for key in Set(Pattern(#"kVK_\w+"#).ranges(in: code).map { String(code[$0]) }).sorted() {
             guard let words = Self.keys[key] else { XCTFail("Beaky listens to \(key). Put it on the Keyboard page, and its words in this test."); continue }

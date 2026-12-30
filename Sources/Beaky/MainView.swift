@@ -99,6 +99,8 @@ struct ListScreen: View {
                     Button(s.paused ? "Resume" : "Pause remembering") { s.paused.toggle() }
                     Button("Settings") { s.openSettings() }
                     Button("Manual") { s.openManual(.start) }
+                    Divider()
+                    Button("Quit Beaky") { NSApp.terminate(nil) }
                 } label: { Image(systemName: "ellipsis.circle").font(.system(size: 18)) }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 28, height: 28).hand().help("More").accessibilityLabel("More")
             }
@@ -232,6 +234,7 @@ struct ListScreen: View {
             .padding(.horizontal, 16).padding(.vertical, 12).background(Color.pale)
         }
         .onAppear { searching = true }
+        .onChange(of: s.finding) { searching = true }
     }
 
 }
@@ -304,6 +307,11 @@ struct ClipRow: View {
                 Button { s.openEdit(clip) } label: { Image(systemName: "pencil").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.teal).frame(width: 26, height: 26) }
                     .buttonStyle(BareButton()).help("Edit…").accessibilityLabel("Edit…")
             }
+            // What a right-click has, for those who never try one.
+            if picked, s.picks.isEmpty {
+                Menu { CopyMenu(clip: clip) } label: { Image(systemName: "ellipsis").font(.system(size: 13, weight: .semibold)) }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 26, height: 26).hand().help("More for this copy").accessibilityLabel("More for this copy")
+            }
             if let order = s.picks.firstIndex(of: clip.id) {
                 Text("\(order + 1)").font(.label).foregroundStyle(.white).frame(width: 22, height: 22).background(Color.teal, in: Circle())
                     .accessibilityLabel("Picked \(order + 1)")
@@ -328,22 +336,7 @@ struct ClipRow: View {
             if keys.contains(.command) || keys.contains(.shift) { s.pick(clip, range: keys.contains(.shift)) }
             else { s.picks = []; s.selected = clip.id }
         })
-        .contextMenu {
-            Button(s.pasteWord) { s.paste(clip) }
-            Button("Forget") { s.forget(clip) }
-            if clip.kind != .secret {
-                Divider()
-                if clip.kind != .image { Button("Edit…") { s.openEdit(clip) } }
-                Button(clip.name == nil ? "Give it a name…" : "Change the name…") { s.openName(clip) }
-                Button("Put on the agent tray") { s.putOnTray(clip) }
-                if !clip.text.isEmpty, s.canReshape {
-                    ForEach(Reshape.allCases, id: \.self) { how in Button(how.rawValue) { s.reshape(clip, how) } }
-                }
-            }
-            Divider()
-            if clip.kind != .secret, clip.kind != .image { Button("This is a secret") { s.thisIsASecret(clip) } }
-            if let app = clip.source, !s.ignored.ignores(name: app) { Button("Never keep copies from \(app)") { s.ignore(app) } }
-        }
+        .contextMenu { CopyMenu(clip: clip) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { s.selected = clip.id }
@@ -352,6 +345,36 @@ struct ClipRow: View {
 
     private var meta: String {
         s.isAnswer(clip) ? "Real names go back in when you paste" : clip.about(now: s.now, secretLife: s.history.secretLife)
+    }
+}
+
+/// All that can be done with one copy: use it, change it, and at the end what takes it away.
+struct CopyMenu: View {
+    @EnvironmentObject var s: AppState
+    let clip: Clip
+    private var words: Bool { clip.kind != .secret && clip.kind != .image }
+
+    var body: some View {
+        Button(s.pasteWord) { s.paste(clip) }
+        if words {
+            Button("Clean") { s.clean(clip) }
+            Button("For AI") { s.openStandIns(clip) }
+        }
+        if clip.kind != .secret {
+            Button("Put on the agent tray") { s.putOnTray(clip) }
+            Divider()
+            Button(clip.pinned ? "Unpin" : "Pin") { s.togglePin(clip) }
+            if words { Button("Edit…") { s.openEdit(clip) } }
+            Button(clip.name == nil ? "Give it a name…" : "Change the name…") { s.openName(clip) }
+            if !clip.text.isEmpty, s.canReshape {
+                ForEach(Reshape.allCases, id: \.self) { how in Button(how.rawValue) { s.reshape(clip, how) } }
+            }
+        }
+        Divider()
+        if words { Button("This is a secret") { s.thisIsASecret(clip) } }
+        if clip.kind == .secret { Button("Not a secret") { s.notSecret(clip) } }
+        if let app = clip.source, !s.ignored.ignores(name: app) { Button("Never keep copies from \(app)") { s.ignore(app) } }
+        Button("Forget") { s.forget(clip) }
     }
 }
 

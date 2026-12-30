@@ -57,6 +57,16 @@ final class InterfaceRulesTests: XCTestCase {
         XCTAssertTrue(list.contains("if s.paused {\n                Notice {") && list.contains("Button(\"Resume\") { s.paused = false }"))
     }
 
+    /// Many people never right-click, so what it offers has to be in sight too, and what takes a copy away is last, far from Paste.
+    func testTheMenuOfACopyIsInSight() throws {
+        let main = try XCTUnwrap(sources().first { $0.name == "MainView.swift" }).text
+        XCTAssertTrue(main.contains(".contextMenu { CopyMenu(clip: clip) }") && main.contains("Menu { CopyMenu(clip: clip) } label:"))
+        for file in try sources() { XCTAssertEqual(file.text.components(separatedBy: ".contextMenu").count, file.name == "MainView.swift" ? 2 : 1, file.name) }
+        let menu = try XCTUnwrap(main.components(separatedBy: "struct CopyMenu").last?.components(separatedBy: "\n}\n").first)
+        XCTAssertTrue(menu.components(separatedBy: "Button(").last?.hasPrefix("\"Forget\")") == true)
+        XCTAssertEqual(menu.components(separatedBy: "Divider()").count, 3, "Three groups are still easy to scan")
+    }
+
     /// Words need 4.5 to 1 against what is behind them, and the edge of a control 3 to 1.
     func testColorsAreEasyToRead() throws {
         let style = try XCTUnwrap(sources().first { $0.name == "Style.swift" }).text

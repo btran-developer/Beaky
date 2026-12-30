@@ -38,6 +38,8 @@ final class AppState: ObservableObject {
     @Published var screen: Screen = .list
     @Published var query = "" { didSet { if query != oldValue { typedLast = !query.isEmpty } } }
     @Published var filter: ClipFilter = .all
+    /// Goes up when Command F asks for the search box.
+    @Published var finding = 0
     @Published var selected: UUID?
     @Published var mood: Mood = .perched
     @Published var line = ""
