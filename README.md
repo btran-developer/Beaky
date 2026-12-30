@@ -82,7 +82,7 @@ You need macOS 14 or later and Apple's Command Line Tools, not Xcode.
 - Check the code: `scripts/check.sh` runs the rules anywhere, and the tests with Xcode or Swift on Linux
 - Check a built Beaky on this Mac: `scripts/selftest.sh`
 - Try a version beside your own: `scripts/test-copy.sh <name> [branch]` puts it in `beaky-tests`. Without a name, it lists the ones you have
-- Changing Beaky: start with [how it is built](docs/architecture.md) and [what went wrong before](docs/lessons.md)
+- Changing Beaky: start with [how it is built](docs/architecture.md), [how it should feel to use](docs/ux.md) and [what went wrong before](docs/lessons.md)
 - [Release it](docs/release.md)
 
 To keep the paste permission between builds, sign with a certificate named "Beaky Local Signing" or set `BEAKY_SIGN`. Without one, macOS can forget that Beaky may paste. Beaky then copies instead, and shows how to allow it again.
