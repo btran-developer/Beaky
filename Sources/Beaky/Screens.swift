@@ -401,9 +401,14 @@ struct SettingsScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             needs
             group("Opening Beaky")
-            row("Shortcut", note: s.shortcutHeard ? "Heard it. The shortcut works." : s.shortcutTaken ? "Another app is using this one. Pick a different shortcut."
-                : "Press it now to test it.", color: s.shortcutHeard ? .teal : s.shortcutTaken ? .warn : .soft) {
-                Picker($0, selection: $s.shortcut) { ForEach(Shortcut.allCases, id: \.self) { Text("\($0.words)  \($0.rawValue)") } }.fixedSize()
+            cell(note: shortcutNote.words, color: shortcutNote.color) {
+                HStack {
+                    Text("Shortcut"); Spacer()
+                    if s.recording { Button("Cancel") { s.stopRecording() }.little() } else {
+                        Text(s.shortcut.words).foregroundStyle(Color.soft)
+                        Button("Change…") { s.startRecording() }.little().accessibilityLabel("Change the shortcut")
+                    }
+                }
             }
             row("Window opens") {
                 Picker($0, selection: $s.openAt) { ForEach(OpenAt.allCases, id: \.self) { Text($0.words) } }.fixedSize()
@@ -476,6 +481,12 @@ struct SettingsScreen: View {
     }
     private func group(_ name: String) -> some View {
         Text(name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.teal).padding(.top, 16).padding(.bottom, 2).accessibilityAddTraits(.isHeader)
+    }
+    private var shortcutNote: (words: String, color: Color) {
+        if s.recording { return s.recordingProblem.map { ($0, .warn) } ?? ("Press the new keys now, such as Control Command B. Escape keeps the old ones.", .teal) }
+        if s.shortcutHeard { return ("Heard it. The shortcut works.", .teal) }
+        if s.shortcutTaken { return ("Another app is using this one. Pick a different shortcut.", .warn) }
+        return ((s.shortcut.caution.map { $0 + " " } ?? "") + "Press it now to test it.", .soft)
     }
     private var agentNote: String {
         switch s.agents {

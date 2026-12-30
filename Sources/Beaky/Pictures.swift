@@ -68,6 +68,7 @@ enum Pictures {
         case "trayclosed": s.showTray()
         case "ask": s.query = "the address from notes"
         case "habit": s.habitOffer = Habit(route: Route(from: "Numbers", to: "Mail", kind: .text)); s.say(.curious, "I noticed something.")
+        case "settingsrecord": s.openSettings(); s.startRecording()
         case "settingsupdates": s.updater = PictureUpdater(); s.openSettings()
         case "settingsupdatesoff":
             let off = PictureUpdater()

@@ -7,17 +7,20 @@ struct KeyPress {
     var key: Int
     /// The letter that Command and this key stand for, whatever the keyboard's layout.
     var letter = ""
-    var command = false, shift = false
-    /// Control or Option is down too, which makes it another shortcut.
-    var others = false
+    var command = false, shift = false, control = false, option = false
+    /// What is on the key itself, whatever is held with it.
+    var cap = ""
     /// It is held down, and macOS sends it again and again.
     var held = false
+    /// Control or Option is down too, which makes it another shortcut.
+    var others: Bool { control || option }
 }
 
 /// What the keys do. `App` only passes them on, so that `Flows` can press them too.
 extension AppState {
     /// False when the key is not Beaky's, so a text box gets it.
     func press(_ p: KeyPress) -> Bool {
+        if recording { record(p); return true }
         if p.key == kVK_Escape { escape(); return true }
         if p.command, !p.shift, !p.others {
             if p.letter == "z" { return undoLast(held: p.held) }
@@ -45,6 +48,30 @@ extension AppState {
             paste(shown[n - 1])
         }
         return true
+    }
+
+    // MARK: Your own shortcut
+
+    func startRecording() { recordingProblem = nil; recording = true }
+
+    func stopRecording() {
+        if recording { recording = false }
+        if recordingProblem != nil { recordingProblem = nil }
+    }
+
+    /// Escape keeps the old one. Keys that won't do say why, and Beaky goes on waiting.
+    private func record(_ p: KeyPress) {
+        if p.held { return }
+        if p.key == kVK_Escape, !p.command, !p.others { return stopRecording() }
+        let new = Shortcut(key: p.key, cap: p.cap, control: p.control, option: p.option, shift: p.shift, command: p.command), old = shortcut
+        if let problem = new.refusal { recordingProblem = problem; return }
+        stopRecording()
+        guard new != old else { return }
+        shortcut = new
+        offerUndo("\(new.words) opens Beaky now.") { [weak self] in
+            self?.shortcut = old
+            self?.reply(.perched, "Back to \(old.words).")
+        }
     }
 
     /// A question that is on screen comes first, and so does a name you are typing.

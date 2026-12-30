@@ -1,44 +1,19 @@
 import AppKit
 import Carbon.HIToolbox
+import BeakyCore
 
-/// The shortcuts Beaky can open with. All use Command or Control, as macOS ignores some others from sandboxed apps.
-enum Shortcut: String, CaseIterable {
-    case controlCommandV = "⌃⌘V", shiftCommandV = "⇧⌘V", optionCommandV = "⌥⌘V", controlOptionV = "⌃⌥V", controlCommandB = "⌃⌘B"
-
-    /// Spelled out, because ⌃ is easy to mistake for Shift.
-    var words: String {
-        switch self {
-        case .controlCommandV: "Control Command V"
-        case .shiftCommandV: "Shift Command V"
-        case .optionCommandV: "Option Command V"
-        case .controlOptionV: "Control Option V"
-        case .controlCommandB: "Control Command B"
-        }
-    }
-
-    /// For where space is tight. Not every keyboard shows the symbols.
-    var short: String {
-        words.replacingOccurrences(of: "Control", with: "Ctrl").replacingOccurrences(of: "Command", with: "Cmd").replacingOccurrences(of: "Option", with: "Opt")
-    }
-
-    var key: Int { self == .controlCommandB ? kVK_ANSI_B : kVK_ANSI_V }
+/// A shortcut the way macOS wants it.
+extension Shortcut {
     /// The same modifier keys as AppKit sees them, to tell when they are let go.
     var flags: NSEvent.ModifierFlags {
-        switch self {
-        case .controlCommandV, .controlCommandB: [.control, .command]
-        case .shiftCommandV: [.shift, .command]
-        case .optionCommandV: [.option, .command]
-        case .controlOptionV: [.control, .option]
-        }
+        var f: NSEvent.ModifierFlags = []
+        if control { f.insert(.control) }
+        if option { f.insert(.option) }
+        if shift { f.insert(.shift) }
+        if command { f.insert(.command) }
+        return f
     }
-    var modifiers: Int {
-        switch self {
-        case .controlCommandV, .controlCommandB: controlKey | cmdKey
-        case .shiftCommandV: shiftKey | cmdKey
-        case .optionCommandV: optionKey | cmdKey
-        case .controlOptionV: controlKey | optionKey
-        }
-    }
+    var modifiers: Int { (control ? controlKey : 0) | (option ? optionKey : 0) | (shift ? shiftKey : 0) | (command ? cmdKey : 0) }
 
     /// False when another running app has already claimed it.
     var isFree: Bool {

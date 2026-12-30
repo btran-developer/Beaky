@@ -262,3 +262,7 @@ Caught by: `UndoTests`, and the Keys while you search flow. A new key that forge
 **An Undo that was replaced by the next one could not be reached any more.**
 There is room for one message, so of two copies forgotten quickly only the second came back. `offerUndo` now also puts every way back in `WaysBack`, for Command Z. Whatever makes a copy secret has to clear it, or an old way back returns the words as an ordinary copy.
 Caught by: the Undoing with a key flow.
+
+**Comparing two shortcuts crashed.**
+Swift compares a `RawRepresentable` by its `rawValue`, even when it is a struct with fields of its own. The shortcut's `rawValue` compares shortcuts, so it never ended. Such a type needs its own `==` and `hash`.
+Caught by: `ShortcutTests`.

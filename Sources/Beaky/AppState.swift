@@ -35,7 +35,7 @@ enum Screen {
 @MainActor
 final class AppState: ObservableObject {
     @Published var history: History { didSet { startOver() } }
-    @Published var screen: Screen = .list
+    @Published var screen: Screen = .list { didSet { stopRecording() } }
     @Published var query = "" { didSet { if query != oldValue { typedLast = !query.isEmpty } } }
     @Published var filter: ClipFilter = .all
     /// Goes up when Command F asks for the search box.
@@ -115,10 +115,14 @@ final class AppState: ObservableObject {
     @Published var alsoHide: [String] = []
     @Published var leaveAlone: Set<String> = []
 
-    @AppStorage("shortcut", store: Preferences.store) var shortcut = Shortcut.controlCommandV { willSet { objectWillChange.send() } didSet { shortcutHeard = false; onShortcut?() } }
+    @AppStorage("shortcut", store: Preferences.store) var shortcut = Shortcut.usual { willSet { objectWillChange.send() } didSet { shortcutHeard = false; onShortcut?() } }
     /// Set when the shortcut reaches Beaky, so Settings can show that it works.
     @Published var shortcutHeard = false
     @Published var shortcutTaken = false
+    /// Settings waits for you to press the new shortcut. The old one is off for as long, so that you can press that one too.
+    @Published var recording = false { didSet { if recording != oldValue { onShortcut?() } } }
+    /// Why the keys you just pressed won't do.
+    @Published var recordingProblem: String?
     /// Nil in a build that does not update itself.
     var updater: Updating?
     var onShortcut: (() -> Void)?
