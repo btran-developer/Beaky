@@ -68,6 +68,10 @@ Caught by: the Restarting to update flow.
 Each second it drew its list again, also with the window closed, and each row's menu asked macOS whether its AI is ready. Every question left something behind that the next drawing had to clear, so 2.5.0 was at 95% after 20 hours. `AppState` now asks once when the window opens, and `now` stands still while it is closed.
 Caught by: the A closed window rests flow, and `check.sh` for a question from anywhere else. Nothing catches another slow climb: look at the processor time of a Beaky that ran for a day.
 
+**The list did its hardest work at every drawing.**
+It is drawn each second and at each key, and each time it searched the history three times and looked for private details in the selected copy. What the screens ask goes through `Remembered`, which works it out once. The history forgets an answer when it changes, so changing it without need, such as by calling `purge` on it each second, brings the work back.
+Caught by: the flows called The list works things out once and A closed window rests.
+
 ## Building and testing
 
 **An app signed with your own certificate can't load a framework.**
