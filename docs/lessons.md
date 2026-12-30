@@ -245,6 +245,6 @@ Caught by: `SecretPromiseTests`.
 It was only wiped while another secret was still in the list. Whatever forgets a copy now goes through `wipeForgotten`, at the latest a second later.
 Caught by: the Pause and forget flow.
 
-**The evening reminder could take the place of a warning.**
+**The reminder to tidy up could take the place of a warning.**
 It opened its screen whatever was there. Something that comes up by itself has to ask first whether Beaky's window is closed and the list is what it would show.
-Caught by: the Evening tidy flow.
+Caught by: the Reminder to tidy up flow.
