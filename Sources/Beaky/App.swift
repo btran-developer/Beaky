@@ -208,13 +208,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if !mouseDown { close() }
     }
 
-    private func close() {
-        panel.orderOut(nil)
-        // While gathering, a small pill stands in for the window, so it is not in your way while you copy.
-        updatePill()
-        if case .list = state.screen { return }
-        if state.gathering == nil { state.home() }
-    }
+    /// While gathering, a small pill stands in for the window, so it is not in your way while you copy.
+    private func close() { state.closeWindow() }
 
     // MARK: Dragging a picture here
 
@@ -407,7 +402,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         holding = false
         let letter = e.characters(byApplyingModifiers: .command) ?? e.charactersIgnoringModifiers ?? ""
         let press = KeyPress(key: Int(e.keyCode), letter: letter.lowercased(), command: e.modifierFlags.contains(.command),
-                             shift: e.modifierFlags.contains(.shift), held: e.isARepeat)
+                             shift: e.modifierFlags.contains(.shift), others: !e.modifierFlags.isDisjoint(with: [.control, .option]), held: e.isARepeat)
         if press.key == kVK_Escape { stepped = false }
         return state.press(press)
     }

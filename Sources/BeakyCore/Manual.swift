@@ -59,7 +59,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
         case .guards: "Beaky speaks up when something you copied could hurt you."
         case .nest: "Pinned copies stay in the nest until you take them out. Everything else is forgotten after a while."
         case .keys: "What the keys do while Beaky’s window is open."
-        case .settings: "Everything in here is optional. Open the menu with three dots and choose **Settings**, or right-click Beaky in the menu bar."
+        case .settings: "Everything in here is optional. Open the menu with three dots and choose **Settings**, or press Command with the comma key. Right-clicking Beaky in the menu bar has it too."
         case .privacy: "Beaky never sends your copies anywhere. There is no account and no cloud, and macOS blocks Beaky from the internet. The one exception is a separate helper that looks for a new version."
         }
     }
@@ -69,7 +69,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .start: ["Copy something as usual, with Command C.", "Click where you want to paste, then press \(keys) or click Beaky in the menu bar.",
                       "Pick a copy with the arrow keys or the mouse, then press Return. A double-click pastes too.",
-                      "Right-click a copy to do more with it. The question mark on a screen opens its page in this manual.",
+                      "To do more with a copy, right-click it, or pick it and click its three dots, **More for this copy**. The question mark on a screen opens its page in this manual.",
                       "Rather ask? A coding agent such as Claude Code can look things up in this manual for you. The page “\(ManualPage.tray.rawValue)” says how."]
         case .find: ["Press \(keys).", "Type a word from the copy, or describe it, such as “the address from Mail last week”.",
                      "A copy that you gave a name comes first when you type that name.",
@@ -120,7 +120,8 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                      "Command Z undoes the last thing you did with a copy, such as forgetting it, and pressed again the one before that. It goes back up to \(WaysBack.most) things and \(span(WaysBack.lasts)). **Undo** at the bottom of the window does the same, for \(span(Note.undoFor)). A forgotten secret never comes back.",
                      "Command and a click pick several copies, and Shift and a click pick all of them in between. Return then pastes them in order.",
                      "To paste without looking, press \(keys) and let go of only the last key. Tap that key to step down the list, and let go of the others to paste.",
-                     "Escape goes back, and closes Beaky from the list."]
+                     "Escape goes back, and closes Beaky from the list. Command W closes it from anywhere.",
+                     "Command F goes to the search box, and Command with the comma key opens Settings."]
         case .settings: ["Opening Beaky\n**Shortcut** changes the keys that open it. Press the new ones there to test them. **Window opens** sets whether it comes up at the pointer or under the menu bar icon. **Start when you log in** saves you from starting it yourself. Settings stays open when you click in another app, until you go back or press Escape.",
                          "What Beaky says\nWhat you do in Beaky’s window is answered there. If you close it, an **Undo** still waits in it until its time is up. When there is something to tell you while you work, Beaky comes out from under the menu bar, on the display with the window you are using.",
                          "Choosing what it tells you\n**Tell me about** has **Secrets taken off the clipboard**, **Real details put back**, **A new habit** and **Something from an agent**. A tick means that it is on, and a click changes it. Without the second, there is no **Undo** when an AI’s answer gets its real details.",

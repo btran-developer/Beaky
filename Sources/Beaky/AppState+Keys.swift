@@ -8,6 +8,8 @@ struct KeyPress {
     /// The letter that Command and this key stand for, whatever the keyboard's layout.
     var letter = ""
     var command = false, shift = false
+    /// Control or Option is down too, which makes it another shortcut.
+    var others = false
     /// It is held down, and macOS sends it again and again.
     var held = false
 }
@@ -17,7 +19,12 @@ extension AppState {
     /// False when the key is not Beaky's, so a text box gets it.
     func press(_ p: KeyPress) -> Bool {
         if p.key == kVK_Escape { escape(); return true }
-        if p.command, !p.shift, p.letter == "z" { return undoLast(held: p.held) }
+        if p.command, !p.shift, !p.others {
+            if p.letter == "z" { return undoLast(held: p.held) }
+            if p.letter == "w" { if !p.held { closeWindow() }; return true }
+            if p.letter == "," { if !p.held { settingsKey() }; return true }
+            if p.letter == "f", case .list = screen { finding += 1; return true }
+        }
         guard case .list = screen else { return false }
         switch p.key {
         case kVK_UpArrow: move(-1)
@@ -38,6 +45,23 @@ extension AppState {
             paste(shown[n - 1])
         }
         return true
+    }
+
+    /// A question that is on screen comes first, and so does a name you are typing.
+    private func settingsKey() {
+        switch screen {
+        case .setup, .swap, .careful, .name, .settings: break
+        default: openSettings()
+        }
+    }
+
+    /// Next time it opens with the list, or with what you were still fixing or gathering. Setup and a warning wait as they are.
+    func closeWindow() {
+        hidePanel?()
+        switch screen {
+        case .list, .setup, .swap, .careful: break
+        default: if gathering == nil { home() }
+        }
     }
 
     private func escape() {
