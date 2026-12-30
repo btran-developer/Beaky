@@ -266,8 +266,3 @@ Caught by: the Undoing with a key flow.
 **Comparing two shortcuts crashed.**
 Swift compares a `RawRepresentable` by its `rawValue`, even when it is a struct with fields of its own. The shortcut's `rawValue` compares shortcuts, so it never ended. Such a type needs its own `==` and `hash`.
 Caught by: `ShortcutTests`.
-
-**Clean made one line of a list.**
-Links, rows of a spreadsheet and lines of a log are as long as each other, just like a paragraph cut by a page's width. A habit did it without showing you. Lines are now only joined when a sentence visibly goes on in small letters, and never when they look like entries of a list. When in doubt, leave them: a break too many is easy to see, and a lost one is not.
-Caught by: `CleanTests`, with a list of each kind.
-
