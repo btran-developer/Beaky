@@ -8,7 +8,8 @@ public enum SecretDetector {
         ("private key", Pattern(#"-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----|[\s\S]*)"#)),
         ("access key", Pattern(#"\b(sk-[A-Za-z0-9_-]{20,}|sk_live_\w{16,}|rk_live_\w{16,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|glpat-[\w-]{18,}|npm_\w{30,}|xox[abeoprs]-[\w-]{10,}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|AIza[\w-]{35})"#)),
         ("sign-in token", signIn),
-        ("sign-in link", Pattern(#"\b[a-z][a-z0-9+.-]{0,30}://[^\s/:@]+:(?<secret>[^\s/@]+)@\S+"#, [.caseInsensitive])),
+        // Starts at the "://" and looks back, or it would read ahead from every word of a long text.
+        ("sign-in link", Pattern(#"(?<=\b[a-z][a-z0-9+.-]{0,30})://[^\s/:@]+:(?<secret>[^\s/@]+)@\S+"#, [.caseInsensitive])),
         // A name has an end, or one long word would be read again from every "password" in it.
         ("password", Pattern(#"(?m)^[^\S\r\n]*(export\s+)?[\w.-]{0,80}(password|passwd|secret|api_?key|access_?token)[\w.-]{0,80}\s*[:=]\s*['"]?(?<secret>[^\s'"<>{}$]{8,})['"]?\s*$"#, [.caseInsensitive])),
     ]
