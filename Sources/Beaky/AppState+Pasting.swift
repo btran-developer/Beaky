@@ -67,8 +67,18 @@ extension AppState {
     /// The button's word. Without permission to press ⌘V, Beaky can only copy.
     var pasteWord: String { canPaste ? "Paste" : "Copy" }
 
-    private func pasteSecret(_ c: Clip) {
-        let change = clipboard.write(text: c.text, secret: true)
+    /// The answer to a warning: the command without the line break that would run it.
+    func pasteWithoutRunning(_ command: String) {
+        let text = PasteGuard.withoutRunning(command), known = history.clips.first { $0.kind != .image && $0.text == command }
+        // It may have been forgotten while the warning was up, and is a secret all the same.
+        if let secret = known ?? SecretDetector.label(for: command).map({ Clip(kind: .secret, text: command, secretLabel: $0) }), secret.kind == .secret {
+            return pasteSecret(secret, as: text)
+        }
+        paste(plain: text)
+    }
+
+    private func pasteSecret(_ c: Clip, as text: String? = nil) {
+        let change = clipboard.write(text: text ?? c.text, secret: true)
         history.pasted(c.id) // a secret is forgotten as soon as it leaves
         secretOnBoard = nil
         if canPasteNow() {

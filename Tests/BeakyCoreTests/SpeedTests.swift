@@ -34,6 +34,12 @@ final class SpeedTests: XCTestCase {
     }
 
     func testCopying() { for (name, text) in awkward { quick(name, text) { var i = Intake(); _ = i.read($0, inputCount: 1) } } }
+    func testAsLongAsBeakyKeeps() {
+        for (name, unit) in [("log", "2026-12-30 09:14:02 INFO request 81 served from cache\n"), ("one word", "passwordsecret"), ("links", "http://a.example:80/x "),
+                             ("keys that never end", "-----BEGIN PRIVATE KEY-----\n"), ("dashes", "eyJ-sk-")] {
+            quick(name, String(repeating: unit, count: 1_900_000 / unit.utf8.count)) { var i = Intake(); _ = i.read($0, inputCount: 1) }
+        }
+    }
     func testWarning() { for (name, text) in awkward { quick(name, text) { _ = PasteGuard.check($0) } } }
     func testCleaning() { for (name, text) in awkward { quick(name, text) { _ = CleanPaste.clean($0) } } }
 

@@ -42,10 +42,20 @@ extension AppState {
     }
 
     func pastePicked(asRow: Bool) {
-        let g = Gathering(items: pickedClips), text = asRow ? g.asRow : g.asList
-        guard !asksFirst(text, from: nil) else { return }
-        picks = []
+        if pasteTogether(Gathering(items: pickedClips), asRow: asRow) { picks = [] }
+    }
+
+    func pasteGathered(asRow: Bool) {
+        if let g = gathering { pasteTogether(g, asRow: asRow) }
+    }
+
+    /// False when it stopped to ask first.
+    @discardableResult
+    private func pasteTogether(_ g: Gathering, asRow: Bool) -> Bool {
+        let text = asRow ? g.asRow : g.asList
+        guard !asksFirst(text, from: nil) else { return false }
         paste(plain: text)
+        return true
     }
 
     func pasteNextGathered() {
