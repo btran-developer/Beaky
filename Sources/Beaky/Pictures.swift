@@ -74,6 +74,9 @@ enum Pictures {
             off.isOn = false
             s.updater = off; s.openSettings()
         case "settingsneeds": s.canPaste = false; s.safe = .refused; s.openSettings()
+        case "notsaved": s.unsaved = true
+        case "startedover": s.startedOver = true
+        case "settingsnotsaved": s.unsaved = true; s.openSettings()
         case "settingsreopen": s.canPaste = false; s.needsReopen = true; s.safe = .opening; s.openSettings()
         case "habits":
             s.habits.accept(Habit(route: Route(from: "Numbers", to: "Mail", kind: .text)))

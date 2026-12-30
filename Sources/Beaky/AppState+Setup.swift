@@ -64,6 +64,7 @@ extension AppState {
         guard let key else { safe = .refused; waitingPictures = []; return }
         vault.unlock(with: key)
         var opened = History(clips: vault.load())
+        startedOver = vault.setAside
         opened.keepFor = history.keepFor
         for c in history.clips.reversed() { opened.add(c) }
         opened.purge()
@@ -71,9 +72,7 @@ extension AppState {
         habits = vault.loadHabits()
         safe = .open
         // Pictures need the key before they can be put away.
-        let waiting = waitingPictures
-        waitingPictures = []
-        for p in waiting { keepPicture(p.png, source: p.source, at: p.at) }
+        putAwayPictures()
         changed()
         if setup == .history { afterHistory() } else if case .list = screen { greet() }
     }
@@ -104,7 +103,7 @@ extension AppState {
         case .opening: .asking
         case .locked, .refused: .missing
         }
-        return Need.all(canPaste: canPaste, wentToAllow: needsReopen || sentToSettings, key: key)
+        return Need.all(canPaste: canPaste, wentToAllow: needsReopen || sentToSettings, key: key, unsaved: unsaved)
     }
 
     var pasteList: PasteList { PasteList(major: mac.version.majorVersion, minor: mac.version.minorVersion) }

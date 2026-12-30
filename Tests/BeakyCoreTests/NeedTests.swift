@@ -13,6 +13,8 @@ final class NeedTests: XCTestCase {
         XCTAssertEqual(Need.all(canPaste: true, wentToAllow: false, key: .asking), [.answerKeychain])
         XCTAssertEqual(Need.all(canPaste: true, wentToAllow: false, key: .missing), [.allowHistory])
         XCTAssertEqual(Need.all(canPaste: false, wentToAllow: false, key: .missing), [.allowPasting, .allowHistory])
+        XCTAssertEqual(Need.all(canPaste: true, wentToAllow: false, key: .open, unsaved: true), [.saveAgain])
+        XCTAssertEqual(Need.all(canPaste: true, wentToAllow: false, key: .missing, unsaved: true), [.allowHistory], "Without the key there is one reason, not two")
     }
 
     /// Settings went on promising a weekly check after it was switched off.

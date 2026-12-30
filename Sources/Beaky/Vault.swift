@@ -26,24 +26,30 @@ final class Vault {
 
     private var historyFile: URL { folder.appendingPathComponent("history.beaky") }
 
+    /// The last `load` found a history that it could not read, and moved it aside.
+    private(set) var setAside = false
+
     func load() -> [Clip] {
         guard FileManager.default.fileExists(atPath: historyFile.path), key != nil else { return [] }
         if let data = open(historyFile), let clips = try? JSONDecoder().decode([Clip].self, from: data) { return clips }
         // Never write over something that might still be recoverable.
         let aside = folder.appendingPathComponent("unreadable-\(Int(Date().timeIntervalSince1970)).beaky")
         try? FileManager.default.moveItem(at: historyFile, to: aside)
+        setAside = true
         return []
     }
 
-    func save(_ history: History) {
+    /// False when nothing was written. The file from before is then still there, and so are its pictures.
+    @discardableResult
+    func save(_ history: History) -> Bool {
         // While locked, the pictures on disk belong to a history that has not been read yet.
-        guard key != nil, let data = try? JSONEncoder().encode(history.saved) else { return }
-        seal(data, to: historyFile)
+        guard key != nil, let data = try? JSONEncoder().encode(history.saved), seal(data, to: historyFile) else { return false }
         let wanted = Set(history.saved.compactMap(\.imageFile))
         for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         where name.hasSuffix(".picture") && !wanted.contains(name) {
             try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
         }
+        return true
     }
 
     // Habits hold app names and counts, never what was copied. They are encrypted all the same.

@@ -139,6 +139,10 @@ Caught by: `SecretPromiseTests`, and the Not a secret flow.
 A copy past its time stayed in the encrypted file until the next change. Whatever forgets a copy must also call `changed()`.
 Caught by: nothing.
 
+**A save that failed said nothing, and could take pictures with it.**
+`try?` in `Vault` hid a full disk. Beaky then also deleted the pictures that only the old file on disk still named. `Vault.save` now says whether it worked, deletes only after that, and Beaky tries again each minute.
+Caught by: the flows called A history that can't be saved and Pictures and a failed save.
+
 **Going back to an older Beaky drops what it doesn't know.**
 It opens a newer history and keeps every copy, but saves it without the new fields. After 2.3 has saved, the names are gone. So a new field must never be the only thing that keeps a copy: naming one also pins it, which old versions understand.
 Caught by: `NameTests`, for the pin. Reading a new file with old code was tried by hand, with 2.3.
