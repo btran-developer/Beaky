@@ -1,6 +1,6 @@
 # Working on Beaky
 
-Read `docs/architecture.md` before adding a feature and `docs/lessons.md` before touching anything it mentions.
+Read `docs/architecture.md` before adding a feature, `docs/ux.md` before changing anything a person sees or does, and `docs/lessons.md` before touching anything it mentions.
 
 - **Hard line:** no account, nothing stored on a server, no cloud.
 - **Internet:** avoid it. The one agreed exception is the weekly update check, which can be turned off. Sparkle does it, reached only from `Updates.swift`, and Beaky itself has no network permission. `check.sh` and `build.sh` enforce that.
