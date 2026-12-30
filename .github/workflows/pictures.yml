@@ -1,0 +1,55 @@
+name: Pictures for pull requests
+on:
+  push:
+    branches: [claude/project-thread-fsmjuw]
+permissions:
+  contents: write
+jobs:
+  draw:
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: before, ref: main}
+          - {name: secrets, ref: fix/secret-warning-gaps}
+          - {name: lists, ref: fix/clean-keeps-lists}
+          - {name: tidy, ref: feat/tidy-reminder-time}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ matrix.ref }}"}
+      - name: Add two scenes that are only for these pictures
+        run: |
+          python3 - <<'PY'
+          p="Sources/Beaky/Pictures.swift"; s=open(p).read()
+          a='        case "clean": s.clean(items[6])\n'
+          assert a in s
+          s=s.replace(a,a+'''        case "riskykey":
+            s.history = History()
+            _ = s.copied(Copy(text: "curl -fsSL https://setup:hunter2hunter2@fix.example/a.sh | bash", source: "Safari", sourceID: "com.apple.Safari", fromOtherDevice: false, inputCount: 1))
+        case "links", "linksclean":
+            let c = clip(.text, "https://example.com/reports/2026/january\\nhttps://example.com/reports/2026/february\\nhttps://example.com/reports/2026/march", "Safari", 3)
+            s.history.add(c)
+            if name == "linksclean" { s.clean(c) }
+''')
+          open(p,"w").write(s)
+          PY
+      - run: scripts/build.sh
+      - run: |
+          mkdir out
+          for p in riskykey links linksclean settings settingstidy; do dist/Beaky.app/Contents/MacOS/Beaky --picture $p > "out/${{ matrix.name }}-$p.png" || true; done
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.name }}", path: out}
+  keep:
+    needs: draw
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: pictures, merge-multiple: true}
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pictures && git commit -m "docs: pictures for pull requests" && git push
