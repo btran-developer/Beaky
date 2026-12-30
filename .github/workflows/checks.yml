@@ -11,7 +11,7 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  # Linux only. A Mac runner costs about ten times as much, and the Mac flows run in scripts/build.sh.
+  # scripts/ship.conf looks for this job by its name before a release.
   rules-and-tests:
     # In a private repository each run costs money, so there only pull requests are checked. In a public one they are free.
     if: github.event_name != 'push' || !github.event.repository.private
@@ -22,3 +22,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: scripts/check.sh
+
+  # The app itself only builds on a Mac. build.sh also runs the flows, which use stand-ins and need no permission from macOS.
+  mac-app:
+    # Free in a public repository. In a private one a Mac costs about ten times as much as Linux, so there it doesn't run.
+    if: ${{ !github.event.repository.private }}
+    # The same macOS as the one releases are built on. Not macos-latest, which moves on by itself.
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Beaky and run its flows
+        run: scripts/build.sh
+      # A Mac with only the Command Line Tools can't run these, so this is the only place where the rules are tested on macOS.
+      - name: Test the rules on macOS
+        if: ${{ !cancelled() }}
+        run: swift test

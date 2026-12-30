@@ -70,13 +70,15 @@ public struct Clip: Identifiable, Codable, Equatable, Sendable {
         case .secret:
             return "Hidden \(secretLabel ?? "secret")"
         case .image:
-            let words = text.split(whereSeparator: \.isWhitespace).prefix(12).joined(separator: " ")
+            let words = text.split(maxSplits: 12, whereSeparator: \.isWhitespace).prefix(12).joined(separator: " ")
             return words.isEmpty ? "Picture" : "Picture: \(words)"
         default:
-            let line = text.trimmed.split(whereSeparator: \.isNewline).first.map(String.init) ?? "Blank space"
+            // Only its start is read. The list asks at every drawing, and a copy can be very long.
+            let start = String(text.drop(while: \.isWhitespace).prefix(1_000)).trimmed
+            let line = start.split(whereSeparator: \.isNewline).first.map { String($0).trimmed } ?? "Blank space"
             // Every link would spend its first letters on the same thing. One without the s keeps them, as that is worth knowing.
-            let start = line.trimmed, https = "https://"
-            let shown = kind == .link && start.lowercased().hasPrefix(https) ? String(start.dropFirst(https.count)) : start
+            let https = "https://"
+            let shown = kind == .link && line.lowercased().hasPrefix(https) ? String(line.dropFirst(https.count)) : line
             return String(shown.prefix(200))
         }
     }
@@ -84,9 +86,10 @@ public struct Clip: Identifiable, Codable, Equatable, Sendable {
 
 public enum Classifier {
     static let link = Pattern(#"^(https?://|www\.)\S+$"#, [.caseInsensitive])
+    // `^\s*` would also match line breaks, and start over at each of a thousand empty lines.
     static let codeHints = [
-        Pattern(#"^\s*(\$ |sudo |git |npm |npx |yarn |pnpm |brew |docker |kubectl |cd |ls |curl |wget |pip3? |python3? |swift |cargo |ssh |chmod |export )\S"#, [.anchorsMatchLines]),
-        Pattern(#"^\s*(func|def|class|struct|enum|import|from|const|let|var|public|private|return|if|for|while|#include|SELECT|INSERT|UPDATE)\b.*[(){};:=]"#, [.anchorsMatchLines]),
+        Pattern(#"^[^\S\r\n]*(\$ |sudo |git |npm |npx |yarn |pnpm |brew |docker |kubectl |cd |ls |curl |wget |pip3? |python3? |swift |cargo |ssh |chmod |export )\S"#, [.anchorsMatchLines]),
+        Pattern(#"^[^\S\r\n]*(func|def|class|struct|enum|import|from|const|let|var|public|private|return|if|for|while|#include|SELECT|INSERT|UPDATE)\b.*[(){};:=]"#, [.anchorsMatchLines]),
         Pattern(#"[;{}]\s*$"#, [.anchorsMatchLines]),
         Pattern(#"=>|->|===|!==|&&|\|\||</\w+>"#),
     ]

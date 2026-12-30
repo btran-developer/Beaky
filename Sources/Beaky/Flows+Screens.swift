@@ -134,23 +134,58 @@ extension Flows {
     static func closedWindowRests() {
         let w = World(), s = w.launch()
         w.copy("lunch at noon", from: "Mail")
-        // Just after a full minute, since Beaky also cleans up once a minute.
         let start = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 / 60).rounded(.up) * 60)
-        s.everySecond(at: start + 1)
+        s.history.add(Clip(kind: .secret, text: key, copiedAt: start - 10, secretLabel: "access key"))
+        s.everySecond(at: start - 9)
         var changes = 0
         let watch = s.objectWillChange.sink { _ in changes += 1 }
-        for second in 2...50 { s.everySecond(at: start + Double(second)) }
-        check("With the window closed, nothing is drawn again", changes == 0, "\(changes) times")
+        // Over a full minute too, when Beaky also cleans up.
+        for second in -8...45 { s.everySecond(at: start + Double(second)) }
+        check("With the window closed, nothing is drawn again, also while Beaky guards a secret", changes == 0, "\(changes) times")
+        s.everySecond(at: start + 130)
+        check("The secret still goes on time", changes > 0 && s.history.clips.map(\.text) == ["lunch at noon"])
         watch.cancel()
 
         w.window = .inUse; s.windowReopened()
         check("Opening it shows the right time", abs(s.now.timeIntervalSinceNow) < 5)
-        s.everySecond(at: start + 51)
-        check("While it is open, the time goes on", s.now == start + 51)
+        s.everySecond(at: start + 131)
+        check("While it is open, the time goes on", s.now == start + 131)
 
         let row = MenuReader(ClipRow(clip: s.history.clips[0], picked: true).environmentObject(s)) {}
         defer { row.close() }
         for _ in 0..<5 { s.now += 1; RunLoop.main.run(until: Date() + 0.1) }
         check("macOS is asked about its AI once, and not for each drawing", s.canReshape && w.askedForAI == 1, "\(w.askedForAI) times")
+    }
+
+    static func listWorksOnce() {
+        let w = World(), s = w.launch()
+        w.copy("Dana Okafor at dana@harbour.example was charged twice.", from: "Mail")
+        s.openStandIns(); s.copyForAI(); s.home()
+        w.copy("lunch at noon", from: "Notes")
+        w.window = .inUse; s.windowReopened()
+        let list = MenuReader(ListScreen().environmentObject(s)) {}
+        defer { list.close() }
+        func draw() { for _ in 0..<5 { s.now += 1; RunLoop.main.run(until: Date() + 0.05) } }
+        draw()
+        let before = (s.found.asked, s.fitting.asked, s.answers.asked)
+        check("The list is drawn", before.0 > 0 && before.1 > 0 && before.2 > 0, "\(before)")
+        draw()
+        check("Drawing it again looks for nothing again", before == (s.found.asked, s.fitting.asked, s.answers.asked), "\(before), then \((s.found.asked, s.fitting.asked, s.answers.asked))")
+
+        s.query = "noon"
+        check("Typing finds a copy", s.shown.map(\.text) == ["lunch at noon"])
+        w.copy("dinner at noon", from: "Notes")
+        check("A new copy is found too", s.shown.count == 2)
+        s.query = "standup"
+        check("Nothing has that word", s.shown.isEmpty)
+        s.history.setName(s.history.clips[0].id, "standup")
+        check("A name given since is found", s.shown.map(\.text) == ["dinner at noon"])
+        s.query = ""
+        let mail = s.history.clips.last!
+        check("The button for details to hide is highlighted", s.suggested(for: mail) == .forAI)
+        s.history.add(Clip(kind: .text, text: "Dear Person 1, sorry."))
+        check("A copy with stand-ins says that the real names go back in", s.isAnswer(s.history.clips[0]) && !s.isAnswer(mail))
+        s.intake.answers.keepStandIns(in: "Dear Person 1, sorry.")
+        check("Until you keep the stand-ins", !s.isAnswer(s.history.clips[0]))
     }
 }

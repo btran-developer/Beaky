@@ -211,7 +211,7 @@ struct ListScreen: View {
                         Button("Not a secret") { s.notSecret(c) }.big()
                     }
                 } else {
-                    let fits = current.flatMap { Suggest.action(for: $0.text, kind: $0.kind) }
+                    let fits = current.flatMap { s.suggested(for: $0) }
                     HStack(spacing: 8) {
                         Button { s.paste() } label: { keyed(s.pasteWord, "↩") }.big(.main).help("As you copied it, unless you set a habit for this app")
                         // The key is left off a longer label so it fits.
@@ -351,7 +351,7 @@ struct ClipRow: View {
     }
 
     private var meta: String {
-        s.restored(clip.text) != nil && clip.kind != .secret ? "Real names go back in when you paste" : clip.about(now: s.now, secretLife: s.history.secretLife)
+        s.isAnswer(clip) ? "Real names go back in when you paste" : clip.about(now: s.now, secretLife: s.history.secretLife)
     }
 }
 

@@ -34,7 +34,7 @@ enum Screen {
 /// `AppState+` file carries them out for one subject. macOS is only reached through `mac`, so `Flows` can stand in for it.
 @MainActor
 final class AppState: ObservableObject {
-    @Published var history: History
+    @Published var history: History { didSet { startOver() } }
     @Published var screen: Screen = .list
     @Published var query = ""
     @Published var filter: ClipFilter = .all
@@ -151,7 +151,7 @@ final class AppState: ObservableObject {
     var showUndo: ((String, @escaping () -> Void) -> Void)?
     /// News in Quiet, as such a note.
     var showNote: ((Note) -> Void)?
-    var intake = Intake()
+    var intake = Intake() { didSet { startOver() } }
     /// The secret that Beaky saw arrive, so it can be wiped from the clipboard when it is forgotten, or put back if it was none.
     var secretOnBoard: (id: UUID, was: Clipboard.Contents)?
     /// Pictures copied before the Keychain answered, or that could not be written yet.
@@ -182,23 +182,34 @@ final class AppState: ObservableObject {
         }
     }
 
-    /// Copies that hold the words typed. When none does, the closest to a description.
-    var shown: [Clip] {
-        let exact = history.find(query, in: filter)
-        return exact.isEmpty && !query.isEmpty ? guesses : exact
-    }
+    // MARK: What the list asks at every drawing
 
-    var guessing: Bool { !query.isEmpty && history.find(query, in: filter).isEmpty && !guesses.isEmpty }
+    struct Search: Hashable { let query: String, filter: ClipFilter }
+    /// Each is worked out once, and again after a change in the history or in what an AI was given.
+    /// The history also clears them, so that a forgotten secret is gone from here too.
+    private(set) var found = Remembered<Search, [Clip]>(), guessed = Remembered<Search, [Clip]>(), fitting = Remembered<UUID, Suggested?>(), answers = Remembered<UUID, Bool>()
+
+    private func startOver() { found.clear(); guessed.clear(); fitting.clear(); answers.clear() }
+
+    /// Copies that hold the words typed. When none does, the closest to a description.
+    var shown: [Clip] { exact.isEmpty && !query.isEmpty ? guesses : exact }
+
+    var guessing: Bool { !query.isEmpty && exact.isEmpty && !guesses.isEmpty }
+
+    private var exact: [Clip] { found.answer(to: Search(query: query, filter: filter)) { history.find(query, in: filter) } }
 
     private var guesses: [Clip] {
-        if let g = lastGuess, g.query == query, g.filter == filter, g.clips == history.clips.count, g.newest == history.clips.first?.id { return g.found }
-        let clips = history.find("", in: filter)
-        let found = Ask(query, apps: Array(Set(history.clips.compactMap(\.source)))).best(in: clips, near: mac.near)
-        lastGuess = (query, filter, history.clips.count, history.clips.first?.id, found)
-        return found
+        guessed.answer(to: Search(query: query, filter: filter)) {
+            Ask(query, apps: Array(Set(history.clips.compactMap(\.source)))).best(in: history.find("", in: filter), near: mac.near)
+        }
     }
-    /// The window asks for the list many times, so the last answer is kept.
-    private var lastGuess: (query: String, filter: ClipFilter, clips: Int, newest: UUID?, found: [Clip])?
+
+    /// The tidy-up to highlight for a copy.
+    func suggested(for c: Clip) -> Suggested? { fitting.answer(to: c.id) { Suggest.action(for: c.text, kind: c.kind) } }
+
+    /// Whether a copy is an AI's answer that gets its real details back.
+    func isAnswer(_ c: Clip) -> Bool { c.kind != .secret && answers.answer(to: c.id) { restored(c.text) != nil } }
+
     var current: Clip? { shown.first { $0.id == selected } ?? shown.first }
 
     // MARK: Beaky's voice
@@ -227,7 +238,7 @@ final class AppState: ObservableObject {
         watchTray(at: time)
         let secretsBefore = history.clips.filter { $0.kind == .secret }.count
         if secretsBefore > 0 {
-            history.purge(now: time)
+            forgetOld(at: time)
             if let s = secretOnBoard, !history.clips.contains(where: { $0.id == s.id }) {
                 clipboard.wipeSecret()
                 secretOnBoard = nil
@@ -236,14 +247,22 @@ final class AppState: ObservableObject {
         }
         guard Int(time.timeIntervalSince1970) % 60 == 0 else { return }
         if unsaved { saveNow() }
-        let count = history.clips.count
-        history.purge(now: time)
-        if history.clips.count != count { changed() } // what is forgotten leaves the disk too
+        if forgetOld(at: time) { changed() } // what is forgotten leaves the disk too
         if eveningTidy, !paused, setup == nil, history.tidyIsDue(last: Date(timeIntervalSince1970: lastTidy), now: time) {
             lastTidy = time.timeIntervalSince1970
             openTidy()
             showPanel?(true)
         }
+    }
+
+    /// Touches the history only when something is due, since each touch draws the window again.
+    @discardableResult
+    private func forgetOld(at time: Date) -> Bool {
+        var kept = history
+        kept.purge(now: time)
+        guard kept.clips.count != history.clips.count else { return false }
+        history = kept
+        return true
     }
 
     func home() {
@@ -266,7 +285,6 @@ final class AppState: ObservableObject {
     }
 
     func changed() {
-        lastGuess = nil // a name or a pin can change what a description finds
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))
