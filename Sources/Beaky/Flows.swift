@@ -24,6 +24,8 @@ enum Flows {
             ("Choosing what to be told", .settings, "A tick means that it is on", choosingNews),
             ("Notes in Quiet", .settings, "One that is covered by another comes back", quietNotes),
             ("What needs you", .settings, "at the top of Settings until it is fixed", needsYou),
+            ("A history that can't be saved", .settings, "When your Mac has no room left for it, the list says so too", notSaved),
+            ("Pictures and a failed save", nil, "Nothing to see or to do", picturesOutliveAFailedSave),
             ("Updates switched off", .settings, "looks only when you click Check now", updatesOff),
             ("Every message", nil, "Each one says what it needs to itself", everyMessage),
             ("This is a secret", .guards, "takes it off the clipboard and hides it", thisIsASecret),
@@ -513,6 +515,7 @@ enum Flows {
         let wrong = w.launch()
         wrong.historyOpened(with: SymmetricKey(size: .bits256))
         check("A history that can't be read is set aside, not lost", wrong.history.clips.isEmpty && w.files.contains { $0.hasPrefix("unreadable-") }, "\(w.files)")
+        check("And the list says so", wrong.startedOver && !next.startedOver)
     }
 
     private static func eveningTidy() {

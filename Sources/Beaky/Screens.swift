@@ -514,6 +514,7 @@ struct SettingsScreen: View {
                     case .reopen: need("Pasting for you is off", "Once you have switched it on, reopen Beaky.") { Button("Reopen Beaky") { s.reopen() }.little() }
                     case .answerKeychain: need("Waiting for the Keychain", "If macOS asks, choose Always Allow.") { EmptyView() }
                     case .allowHistory: need("History is not being saved", "Beaky can’t reach its key in the Keychain.") { Button("Allow…") { s.openHistory() }.little() }
+                    case .saveAgain: need("History is not being saved", "Your Mac may be out of room. New copies are lost when Beaky quits.") { Button("Try again") { s.trySaving() }.little() }
                     }
                 }
             }
