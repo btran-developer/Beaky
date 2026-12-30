@@ -11,7 +11,9 @@ public struct StandInTable: Equatable, Sendable {
     public private(set) var swaps: [StandIn] = []
 
     static let patterns: [(String, Pattern)] = [
-        ("Secret", Pattern(#"\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|AKIA[0-9A-Z]{16}|AIza[\w-]{35}|xox[abeoprs]-[\w-]{10,}|eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,})"#)),
+        // First, since it takes the whole word: another secret in the same word is hidden with it.
+        ("Secret", SecretDetector.signIn),
+        ("Secret", Pattern(#"\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|AKIA[0-9A-Z]{16}|AIza[\w-]{35}|xox[abeoprs]-[\w-]{10,})"#)),
         ("Email", Pattern(#"\b[\w.+-]{1,64}@[\w-]+(?:\.[\w-]+)+\b"#)),
         ("Account", AccountDetector.iban),
         ("Account", AccountDetector.sortCode),

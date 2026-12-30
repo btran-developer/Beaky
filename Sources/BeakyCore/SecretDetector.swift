@@ -2,10 +2,12 @@ import Foundation
 
 /// Spots copies that should never be kept. Returns a plain label, or nil.
 public enum SecretDetector {
+    /// Reads a word with dashes once, from its start. Starting at each "eyJ" in it would read the rest of a long one again and again.
+    static let signIn = Pattern(#"(?<![\w-])(?>[\w-]*?\beyJ)[\w-]{8,}+\.eyJ[\w-]{8,}+\.[\w-]{8,}"#)
     static let known: [(String, Pattern)] = [
         ("private key", Pattern(#"-----BEGIN [A-Z ]*PRIVATE KEY-----"#)),
         ("access key", Pattern(#"\b(sk-[A-Za-z0-9_-]{20,}|sk_live_\w{16,}|rk_live_\w{16,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|glpat-[\w-]{18,}|npm_\w{30,}|xox[abeoprs]-[\w-]{10,}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|AIza[\w-]{35})"#)),
-        ("sign-in token", Pattern(#"\beyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}"#)),
+        ("sign-in token", signIn),
         ("sign-in link", Pattern(#"\b[a-z][a-z0-9+.-]{0,30}://[^\s/:@]+:[^\s/@]+@\S+"#, [.caseInsensitive])),
         ("password", Pattern(#"(?m)^[^\S\r\n]*(export\s+)?[\w.-]*(password|passwd|secret|api_?key|access_?token)[\w.-]*\s*[:=]\s*['"]?[^\s'"<>{}$]{8,}['"]?\s*$"#, [.caseInsensitive])),
     ]

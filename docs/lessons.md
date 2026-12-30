@@ -221,6 +221,10 @@ A pattern such as `^\s*x` also matches line breaks and starts over at each empty
 The same goes for a loop that looks through everything found so far. For AI needed 28 seconds for 4,000 addresses.
 Caught by: `SpeedTests`, for the checks that every copy goes through. Give a new check to it as well.
 
+**A text check was quick enough on Linux and took 5 seconds on a Mac.**
+Every `eyJ` in a word with dashes read the rest of the word again. The pattern was left out of one speed test instead of fixed, and only the Mac was slow enough to fail the other. A pattern that may start in the middle of what it reads now starts at the beginning of the word, once.
+Caught by: `SpeedTests`, on both, with a text long enough to fail on Linux too.
+
 **A risky command got past the warning when the copy was long enough.**
 The check gave up at 100,000 letters, to stay quick, and didn't say so. It now reads whatever Beaky keeps.
 Caught by: `GuardTests`.
