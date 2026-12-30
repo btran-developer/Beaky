@@ -262,8 +262,3 @@ Caught by: `UndoTests`, and the Keys while you search flow. A new key that forge
 **An Undo that was replaced by the next one could not be reached any more.**
 There is room for one message, so of two copies forgotten quickly only the second came back. `offerUndo` now also puts every way back in `WaysBack`, for Command Z. Whatever makes a copy secret has to clear it, or an old way back returns the words as an ordinary copy.
 Caught by: the Undoing with a key flow.
-
-**Clean made one line of a list.**
-Links, rows of a spreadsheet and lines of a log are as long as each other, just like a paragraph cut by a page's width. A habit did it without showing you. Lines are now only joined when a sentence visibly goes on in small letters, and never when they look like entries of a list. When in doubt, leave them: a break too many is easy to see, and a lost one is not.
-Caught by: `CleanTests`, with a list of each kind.
-
