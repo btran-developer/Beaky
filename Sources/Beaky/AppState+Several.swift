@@ -50,10 +50,20 @@ extension AppState {
     }
 
     func pastePicked(asRow: Bool) {
-        let g = Gathering(items: pickedClips), text = asRow ? g.asRow : g.asList
-        guard !asksFirst(text, from: nil) else { return }
-        picks = []
+        if pasteTogether(Gathering(items: pickedClips), asRow: asRow) { picks = [] }
+    }
+
+    func pasteGathered(asRow: Bool) {
+        if let g = gathering { pasteTogether(g, asRow: asRow) }
+    }
+
+    /// False when it stopped to ask first.
+    @discardableResult
+    private func pasteTogether(_ g: Gathering, asRow: Bool) -> Bool {
+        let text = asRow ? g.asRow : g.asList
+        guard !asksFirst(text, from: nil) else { return false }
         paste(plain: text)
+        return true
     }
 
     func pasteNextGathered() {
@@ -73,6 +83,15 @@ extension AppState {
             gathering = nil
             stackLoaded = false
             screen = .list
+        }
+    }
+
+    /// The time of the reminder, for a clock on screen. Only its hour and minute count.
+    var tidyTime: Date {
+        get { Calendar.current.date(bySettingHour: tidyFrom / 60, minute: tidyFrom % 60, second: 0, of: Date()) ?? Date() }
+        set {
+            let time = Calendar.current.dateComponents([.hour, .minute], from: newValue)
+            tidyFrom = (time.hour ?? 0) * 60 + (time.minute ?? 0)
         }
     }
 

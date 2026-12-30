@@ -131,7 +131,7 @@ public struct History: Sendable {
         return found.filter(named) + found.filter { !named($0) }
     }
 
-    // MARK: Evening tidy
+    // MARK: Tidy today
 
     public struct TidyRow: Identifiable, Equatable, Sendable {
         public var id: UUID { clip.id }
@@ -146,10 +146,16 @@ public struct History: Sendable {
             .map { TidyRow(clip: $0, keep: $0.pasteCount >= 3) }
     }
 
-    /// Offered once a day from six in the evening, when there is enough to look through.
-    public func tidyIsDue(last: Date, now: Date = Date(), calendar: Calendar = .current) -> Bool {
-        calendar.component(.hour, from: now) >= 18 && !calendar.isDate(last, inSameDayAs: now)
-            && tidyRows(since: calendar.startOfDay(for: now)).count >= 5
+    /// When the reminder comes until you choose a time, in minutes after midnight: six in the evening.
+    public static let usualTidyTime = 18 * 60
+    /// Fewer copies than this are not worth a reminder.
+    public static let worthTidying = 5
+
+    /// Offered once a day from the time you chose, when there is enough to look through. `from` is in minutes after midnight.
+    public func tidyIsDue(last: Date, from: Int = usualTidyTime, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        let time = calendar.dateComponents([.hour, .minute], from: now)
+        return (time.hour ?? 0) * 60 + (time.minute ?? 0) >= from && !calendar.isDate(last, inSameDayAs: now)
+            && tidyRows(since: calendar.startOfDay(for: now)).count >= Self.worthTidying
     }
 }
 

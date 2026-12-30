@@ -233,6 +233,22 @@ Caught by: `SpeedTests`, on both, with a text long enough to fail on Linux too.
 The check gave up at 100,000 letters, to stay quick, and didn't say so. It now reads whatever Beaky keeps.
 Caught by: `GuardTests`.
 
+**A key in a risky command kept the warning away.**
+A copy is either a secret or an ordinary one, and only ordinary ones were checked for risk. So a password in the link, real or not, was enough. Whatever a copy is, ask `PasteGuard` too. The warning shows it through `SecretDetector.readable`, which leaves out the key.
+Caught by: `PastePlanTests`, and the Risky command with a password flow.
+
+**A list of keys was kept in two places.**
+For AI and the tray had a shorter one than `SecretDetector`, and that one gave up at 20,000 letters. So an agent could read a key in a long log. All of them now go through `SecretDetector.places`.
+Caught by: `SecretPromiseTests`.
+
+**A password stayed on the clipboard after "Forget all but pinned copies".**
+It was only wiped while another secret was still in the list. Whatever forgets a copy now goes through `wipeForgotten`, at the latest a second later.
+Caught by: the Pause and forget flow.
+
+**The reminder to tidy up could take the place of a warning.**
+It opened its screen whatever was there. Something that comes up by itself has to ask first whether Beaky's window is closed and the list is what it would show.
+Caught by: the Reminder to tidy up flow.
+
 **A key did something to a copy while you were typing.**
 Beaky sees every key before the search box does, and the search box always has the keyboard. So Command Delete forgot a copy when you wanted to clear the words. A key that also means something in a text box asks `KeyRules` first, and one that removes something ignores being held down.
 Caught by: `UndoTests`, and the Keys while you search flow. A new key that forgets to ask is caught by nothing.

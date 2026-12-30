@@ -130,6 +130,8 @@ final class AppState: ObservableObject {
     @AppStorage("ignoredApps", store: Preferences.store) var ignoredSaved = "" { willSet { objectWillChange.send() } }
     @AppStorage("openAt", store: Preferences.store) var openAt = OpenAt.pointer { willSet { objectWillChange.send() } }
     @AppStorage("eveningTidy", store: Preferences.store) var eveningTidy = false { willSet { objectWillChange.send() } }
+    /// In minutes after midnight.
+    @AppStorage("tidyFrom", store: Preferences.store) var tidyFrom = History.usualTidyTime { willSet { objectWillChange.send() } }
     @AppStorage("lastTidy", store: Preferences.store) var lastTidy = 0.0
     @AppStorage("keepDays", store: Preferences.store) var keepDays = 30 { didSet { objectWillChange.send(); history.keepFor = Double(keepDays) * 86_400; changed() } }
 
@@ -244,16 +246,14 @@ final class AppState: ObservableObject {
         let secretsBefore = history.clips.filter { $0.kind == .secret }.count
         if secretsBefore > 0 {
             forgetOld(at: time)
-            if let s = secretOnBoard, !history.clips.contains(where: { $0.id == s.id }) {
-                clipboard.wipeSecret()
-                secretOnBoard = nil
-            }
             if history.clips.filter({ $0.kind == .secret }).count < secretsBefore, case .list = screen { greet() }
         }
+        wipeForgotten()
         guard Int(time.timeIntervalSince1970) % 60 == 0 else { return }
         if unsaved { saveNow() }
         if forgetOld(at: time) { changed() } // what is forgotten leaves the disk too
-        if eveningTidy, !paused, setup == nil, history.tidyIsDue(last: Date(timeIntervalSince1970: lastTidy), now: time) {
+        // It waits for a warning, and for whatever else you are doing in Beaky.
+        if eveningTidy, !paused, setup == nil, window() == .closed, case .list = screen, history.tidyIsDue(last: Date(timeIntervalSince1970: lastTidy), from: tidyFrom, now: time) {
             lastTidy = time.timeIntervalSince1970
             openTidy()
             showPanel?(true)
@@ -286,6 +286,7 @@ final class AppState: ObservableObject {
     func forgetEverything() {
         history.forget(Set(history.clips.filter { !$0.pinned }.map(\.id)))
         waysBack.clear() // you were told that there is no way back
+        wipeForgotten()
         changed()
         home()
     }

@@ -159,13 +159,6 @@ final class ManualTests: XCTestCase {
         }
     }
 
-    /// The numbers come from the rules. This one is part of a name, so it is compared instead.
-    func testTheEveningIsTheOneInTheRules() throws {
-        let hour = try XCTUnwrap(Pattern(#"hour, from: now\) >= (\d+)"#).first(in: sourceOfRules("History.swift"), group: 1).flatMap { Int($0) })
-        XCTAssertTrue(Self.plain(.nest).contains("from \(hour - 12) PM"))
-        XCTAssertTrue(try source("Screens.swift").contains("From \(hour - 12) PM"))
-    }
-
     /// On a page of facts there is nothing to count, so each has a few words to find it by.
     func testFactsHaveALead() {
         for page in [ManualPage.guards, .settings] {
@@ -221,7 +214,6 @@ final class ManualTests: XCTestCase {
     private static var namesInManual: Set<String> { Set(ManualPage.allCases.flatMap { names(on: $0) }) }
 
     private func source(_ name: String) throws -> String { try String(contentsOf: app.appendingPathComponent(name), encoding: .utf8) }
-    private func sourceOfRules(_ name: String) throws -> String { try source("../BeakyCore/\(name)") }
     private func sources() throws -> [(String, String)] {
         try FileManager.default.contentsOfDirectory(atPath: app.path).filter { $0.hasSuffix(".swift") }.sorted().map { ($0, try source($0)) }
     }
