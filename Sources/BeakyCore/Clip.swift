@@ -70,13 +70,15 @@ public struct Clip: Identifiable, Codable, Equatable, Sendable {
         case .secret:
             return "Hidden \(secretLabel ?? "secret")"
         case .image:
-            let words = text.split(whereSeparator: \.isWhitespace).prefix(12).joined(separator: " ")
+            let words = text.split(maxSplits: 12, whereSeparator: \.isWhitespace).prefix(12).joined(separator: " ")
             return words.isEmpty ? "Picture" : "Picture: \(words)"
         default:
-            let line = text.trimmed.split(whereSeparator: \.isNewline).first.map(String.init) ?? "Blank space"
+            // Only its start is read. The list asks at every drawing, and a copy can be very long.
+            let start = String(text.drop(while: \.isWhitespace).prefix(1_000)).trimmed
+            let line = start.split(whereSeparator: \.isNewline).first.map { String($0).trimmed } ?? "Blank space"
             // Every link would spend its first letters on the same thing. One without the s keeps them, as that is worth knowing.
-            let start = line.trimmed, https = "https://"
-            let shown = kind == .link && start.lowercased().hasPrefix(https) ? String(start.dropFirst(https.count)) : start
+            let https = "https://"
+            let shown = kind == .link && line.lowercased().hasPrefix(https) ? String(line.dropFirst(https.count)) : line
             return String(shown.prefix(200))
         }
     }
