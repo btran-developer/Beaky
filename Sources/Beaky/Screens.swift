@@ -417,7 +417,10 @@ struct SettingsScreen: View {
                 }
             }
             row("Hide the penguin", note: "Quiet mode. Messages come as small notes instead.") { Toggle($0, isOn: $s.quiet) }
-            row("Evening reminder to tidy up", note: "From 6 PM, when there is enough to sort.") { Toggle($0, isOn: $s.eveningTidy) }
+            row("Reminder to tidy up", note: "Once a day, when there is enough to sort.") { Toggle($0, isOn: $s.eveningTidy) }
+            if s.eveningTidy {
+                row("Remind me from") { DatePicker($0, selection: $s.tidyTime, displayedComponents: .hourAndMinute).fixedSize() }
+            }
 
             group("Your copies")
             row("Forget copies after") {

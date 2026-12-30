@@ -78,6 +78,15 @@ extension AppState {
         }
     }
 
+    /// The time of the reminder, for a clock on screen. Only its hour and minute count.
+    var tidyTime: Date {
+        get { Calendar.current.date(bySettingHour: tidyFrom / 60, minute: tidyFrom % 60, second: 0, of: Date()) ?? Date() }
+        set {
+            let time = Calendar.current.dateComponents([.hour, .minute], from: newValue)
+            tidyFrom = (time.hour ?? 0) * 60 + (time.minute ?? 0)
+        }
+    }
+
     func openTidy() {
         tidyRows = history.tidyRows(since: Calendar.current.startOfDay(for: Date()))
         screen = .tidy
