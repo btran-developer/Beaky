@@ -9,7 +9,7 @@ final class ManualTests: XCTestCase {
     /// screen has to be in the manual. Add a name here only when its own screen says all there is to say.
     private static let explainedOnScreen: Set<String> = [
         // Setup, which walks through itself.
-        "Quit Beaky", "Open Applications", "Try again", "Go on without saving", "Keep my history", "Reopen Beaky", "Open System Settings",
+        "Quit Beaky", "Open Applications", "Go on without saving", "Keep my history", "Reopen Beaky", "Open System Settings",
         "Allow pasting", "Start using Beaky", "Paste a test", "Finish anyway", "Skip, I will press Command V myself", "Try it",
         // Answers to a question or a warning that is on screen.
         "Yes", "No", "Not now", "Cancel", "Done", "Don’t paste, forget it", "Keep the new one", "Yes, forget them", "Pick them",
