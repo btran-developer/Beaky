@@ -28,15 +28,16 @@ public enum CleanPaste {
             let (joined, count) = joinBrokenLines(t)
             if count > 0 { t = joined; changes.append("Joined \(count) broken \(count == 1 ? "line" : "lines")") }
         }
-        let tidy = Pattern(#"[ \t]+$"#, [.anchorsMatchLines]).replace(in: t, with: "")
+        // Without the first part, it would start over at each space of a long row of them.
+        let tidy = Pattern(#"(?<![ \t])[ \t]+$"#, [.anchorsMatchLines]).replace(in: t, with: "")
         let spaced = Pattern(#"\n{3,}"#).replace(in: tidy, with: "\n\n").trimmingCharacters(in: .newlines)
         if spaced != t { t = spaced; changes.append("Trimmed extra space") }
         return Cleaned(text: t, changes: changes)
     }
 
     static func removeTrackers(_ text: String) -> (String, Int) {
-        var out = text, removed = 0
-        for r in url.ranges(in: text).reversed() {
+        var out = "", at = text.startIndex, removed = 0
+        for r in url.ranges(in: text) {
             let link = String(text[r])
             guard let q = link.firstIndex(of: "?") else { continue }
             let hash = link[q...].firstIndex(of: "#") ?? link.endIndex
@@ -45,9 +46,10 @@ public enum CleanPaste {
             guard keep.count < parts.count else { continue }
             removed += parts.count - keep.count
             let query = keep.isEmpty ? "" : "?" + keep.joined(separator: "&")
-            out.replaceSubrange(r, with: String(link[..<q]) + query + String(link[hash...]))
+            out += text[at..<r.lowerBound] + link[..<q] + query + link[hash...]
+            at = r.upperBound
         }
-        return (out, removed)
+        return (out + text[at...], removed)
     }
 
     /// Joins lines that were cut by a page's width, and leaves lists, addresses and poems alone.
@@ -67,14 +69,11 @@ public enum CleanPaste {
                 && (l.first!.isLowercase || (!ended && (continues || l.first!.isUppercase)))
             guard join else { out.append(line); continue }
             joins += 1
-            let last = out.removeLast()
-            var base = last
-            while base.last == " " { base.removeLast() }
-            if base.last == "-", base.dropLast().last?.isLetter == true, l.first!.isLowercase {
-                out.append(String(base.dropLast()) + l)
-            } else {
-                out.append(base + " " + l)
-            }
+            // Changed in place, since a copy of a growing paragraph for each of its lines adds up.
+            let i = out.count - 1
+            while out[i].last == " " { out[i].removeLast() }
+            if out[i].last == "-", out[i].dropLast().last?.isLetter == true, l.first!.isLowercase { out[i].removeLast() } else { out[i] += " " }
+            out[i] += l
         }
         return (out.joined(separator: "\n"), joins)
     }
