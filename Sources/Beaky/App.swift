@@ -121,6 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Registers the chosen shortcut in place of the last one.
     private func listen() {
         openKey?.remove()
+        guard !state.recording else { return }
         state.shortcutTaken = !state.shortcut.isFree
         openKey = HotKey(key: state.shortcut.key, modifiers: state.shortcut.modifiers) { [weak self] in
             guard let self else { return }
@@ -202,6 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func windowDidResignKey(_ n: Notification) {
         holding = false
+        state.stopRecording()
         guard !state.staysOpen else { return }
         watchDrag()
         // The button is still down, so this may be the start of a drag to Beaky. Close once it is let go.
@@ -402,7 +404,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         holding = false
         let letter = e.characters(byApplyingModifiers: .command) ?? e.charactersIgnoringModifiers ?? ""
         let press = KeyPress(key: Int(e.keyCode), letter: letter.lowercased(), command: e.modifierFlags.contains(.command),
-                             shift: e.modifierFlags.contains(.shift), others: !e.modifierFlags.isDisjoint(with: [.control, .option]), held: e.isARepeat)
+                             shift: e.modifierFlags.contains(.shift), control: e.modifierFlags.contains(.control),
+                             option: e.modifierFlags.contains(.option), cap: e.characters(byApplyingModifiers: []) ?? "", held: e.isARepeat)
         if press.key == kVK_Escape { stepped = false }
         return state.press(press)
     }

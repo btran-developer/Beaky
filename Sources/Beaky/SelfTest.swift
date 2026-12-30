@@ -119,7 +119,7 @@ enum SelfTest {
             check("Beaky can be drawn: \(m)", false)
         }
         check("Keychain gives a key", Keychain.key() != nil)
-        for s in Shortcut.allCases { print("INFO  Shortcut \(s.rawValue) is \(s.isFree ? "free" : "used by another app")") }
+        for s in Shortcut.earlier { print("INFO  Shortcut \(s.symbols) is \(s.isFree ? "free" : "used by another app")") }
         print("INFO  Allowed to press paste: \(Paster.allowed)")
         if #available(macOS 15.4, *) { print("INFO  Clipboard privacy setting: \(NSPasteboard.general.accessBehavior.rawValue)") }
         print(failed == 0 ? "ALL PASSED" : "\(failed) FAILED")

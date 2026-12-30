@@ -61,6 +61,7 @@ enum Flows {
             ("Undo away from the list", .habits, "Command Z takes that back", undoElsewhere),
             ("Leaving a list you gather", .order, "The Back arrow and Escape keep your list", leaveGather),
             ("Keys that every Mac app has", .keys, "Command F goes to the search box", macKeys),
+            ("Your own shortcut", .settings, "press the keys you want", ownShortcut),
             ("Settings stays open", .settings, "stays open when you click in another app", settingsStay),
             ("Test settings", nil, "Only for testing Beaky", testSettings),
         ]

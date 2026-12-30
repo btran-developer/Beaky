@@ -206,8 +206,8 @@ final class ManualTests: XCTestCase {
     func testAnAgentCanTakeItInOneGo() { XCTAssertLessThan(ManualText.all.count, 28_000) }
 
     /// The manual for an agent names a shortcut, since the command can't see which one the person chose.
-    func testTheShortcutForAnAgentIsTheUsualOne() throws {
-        XCTAssertTrue(try source("HotKey.swift").contains("case .controlCommandV: \"\(ManualText.keys)\""))
+    func testTheShortcutForAnAgentIsTheUsualOne() {
+        XCTAssertEqual(ManualText.keys, Shortcut.usual.words)
     }
 
     // MARK: Reading both
