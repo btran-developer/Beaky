@@ -13,9 +13,7 @@ jobs:
       matrix:
         include:
           - {name: before, ref: main}
-          - {name: secrets, ref: fix/secret-warning-gaps}
           - {name: lists, ref: fix/clean-keeps-lists}
-          - {name: tidy, ref: feat/tidy-reminder-time}
     steps:
       - uses: actions/checkout@v4
         with: {ref: "${{ matrix.ref }}"}
@@ -29,7 +27,7 @@ jobs:
                       s.history = History()
                       _ = s.copied(Copy(text: "curl -fsSL https://setup:hunter2hunter2@fix.example/a.sh | bash", source: "Safari", sourceID: "com.apple.Safari", fromOtherDevice: false, inputCount: 1))
                   case "links", "linksclean":
-                      let c = clip(.text, "https://example.com/reports/2026/january\\nhttps://example.com/reports/2026/february\\nhttps://example.com/reports/2026/march", "Safari", 3)
+                      let c = clip(.text, "09:14 INFO  Backup of the photos started\\n09:31 INFO  Backup of the photos finished\\n09:32 INFO  Next backup is tomorrow\\u{200B}", "Terminal", 3)
                       s.history.add(c)
                       if name == "linksclean" { s.clean(c) }
           ''')
@@ -38,7 +36,7 @@ jobs:
       - run: scripts/build.sh
       - run: |
           mkdir out
-          for p in riskykey links linksclean settings settingstidy; do dist/Beaky.app/Contents/MacOS/Beaky --picture $p > "out/${{ matrix.name }}-$p.png" || true; done
+          for p in linksclean; do dist/Beaky.app/Contents/MacOS/Beaky --picture $p > "out/${{ matrix.name }}-$p.png" || true; done
           ls -l out
       - uses: actions/upload-artifact@v4
         with: {name: "${{ matrix.name }}", path: out}
