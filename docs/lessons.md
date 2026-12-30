@@ -233,6 +233,8 @@ Caught by: `SpeedTests`, on both, with a text long enough to fail on Linux too.
 The check gave up at 100,000 letters, to stay quick, and didn't say so. It now reads whatever Beaky keeps.
 Caught by: `GuardTests`.
 
+
+
 **Clean made one line of a list.**
 Links, rows of a spreadsheet and lines of a log are as long as each other, just like a paragraph cut by a page's width. A habit did it without showing you. Lines are now only joined when a sentence visibly goes on in small letters, and never when they look like entries of a list. When in doubt, leave them: a break too many is easy to see, and a lost one is not.
 Caught by: `CleanTests`, with a list of each kind.
@@ -252,3 +254,11 @@ Caught by: the Pause and forget flow.
 **The reminder to tidy up could take the place of a warning.**
 It opened its screen whatever was there. Something that comes up by itself has to ask first whether Beaky's window is closed and the list is what it would show.
 Caught by: the Reminder to tidy up flow.
+
+**A key did something to a copy while you were typing.**
+Beaky sees every key before the search box does, and the search box always has the keyboard. So Command Delete forgot a copy when you wanted to clear the words. A key that also means something in a text box asks `KeyRules` first, and one that removes something ignores being held down.
+Caught by: `UndoTests`, and the Keys while you search flow. A new key that forgets to ask is caught by nothing.
+
+**An Undo that was replaced by the next one could not be reached any more.**
+There is room for one message, so of two copies forgotten quickly only the second came back. `offerUndo` now also puts every way back in `WaysBack`, for Command Z. Whatever makes a copy secret has to clear it, or an old way back returns the words as an ordinary copy.
+Caught by: the Undoing with a key flow.

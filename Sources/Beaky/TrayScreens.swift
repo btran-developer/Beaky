@@ -66,7 +66,7 @@ struct TrayScreen: View {
                 }
                 HStack {
                     if looking == e.id { Button(s.pasteWord) { s.pasteBack(e) }.big(.main) } else { Button("Look at it") { looking = e.id }.big(.main) }
-                    Button("Throw it away") { s.handedBack.removeAll { $0.id == e.id } }.big()
+                    Button("Throw it away") { s.throwAway(e) }.big()
                 }
             }
             .padding(12).background(Color.picked, in: RoundedRectangle(cornerRadius: 10))

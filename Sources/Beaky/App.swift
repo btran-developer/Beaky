@@ -129,11 +129,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if state.stackLoaded, state.gathering?.current != nil, !(panel.isVisible && panel.isKeyWindow) {
                 return state.pasteNextGathered()
             }
-            // In Settings, pressing it is a test, so the window stays.
-            if case .settings = state.screen, panel.isVisible { return }
+            // In Settings, pressing it is a test, so the window stays. From another app you want your copies.
+            if case .settings = state.screen, panel.isVisible {
+                if panel.isKeyWindow { return }
+                state.home()
+            }
             if holding, panel.isVisible, panel.isKeyWindow, case .list = state.screen {
                 stepped = true
-                return move(1)
+                return state.move(1)
             }
             toggle()
             holding = panel.isVisible && NSEvent.modifierFlags.isSuperset(of: state.shortcut.flags)
@@ -199,9 +202,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func windowDidResignKey(_ n: Notification) {
         holding = false
-        // Setup stays while you answer macOS or switch Beaky on in System Settings.
-        if case .setup = state.screen { return }
-        guard !warning else { return }
+        guard !state.staysOpen else { return }
         watchDrag()
         // The button is still down, so this may be the start of a drag to Beaky. Close once it is let go.
         if !mouseDown { close() }
@@ -241,10 +242,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     self.state.dropReady = false
                     // A drop lands a moment after the button is let go.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                        guard let self, !panel.isKeyWindow, !dragging, !warning else { return }
+                        guard let self, !panel.isKeyWindow, !dragging, !state.staysOpen else { return }
                         close()
                     }
-                } else if self.panel.isVisible, !self.panel.isKeyWindow, !self.warning, Date() < until {
+                } else if self.panel.isVisible, !self.panel.isKeyWindow, !self.state.staysOpen, Date() < until {
                     self.close()
                 }
                 if Date() > until { self.stopWatchingDrag() }
@@ -404,37 +405,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func key(_ e: NSEvent) -> Bool {
         guard e.window === panel else { return false }
         holding = false
-        if e.keyCode == UInt16(kVK_Escape) {
-            stepped = false
-            if !state.picks.isEmpty { state.picks = []; return true }
-            if case .setup = state.screen { panel.orderOut(nil); return true }
-            if case .edit = state.screen { state.leaveEdit(); return true }
-            if case .list = state.screen { panel.orderOut(nil) } else if !warning { state.home() } else { panel.orderOut(nil) }
-            return true
-        }
-        guard case .list = state.screen else { return false }
-        let command = e.modifierFlags.contains(.command)
-        switch Int(e.keyCode) {
-        case kVK_UpArrow: move(-1)
-        case kVK_DownArrow: move(1)
-        case kVK_Return where state.picks.count > 1: state.pastePickedInOrder()
-        case kVK_Return: e.modifierFlags.contains(.shift) ? state.clean() : state.paste()
-        case kVK_ANSI_P where command: state.togglePin()
-        case kVK_ANSI_R where command: state.openName()
-        case kVK_ANSI_E where command: state.openEdit()
-        case kVK_Delete where command: if let c = state.current { state.forget(c) }
-        default:
-            guard command, let n = Int(e.charactersIgnoringModifiers ?? ""), (1...9).contains(n), n <= state.shown.count else { return false }
-            state.paste(state.shown[n - 1])
-        }
-        return true
-    }
-
-    private func move(_ by: Int) {
-        let list = state.shown
-        guard !list.isEmpty else { return }
-        let i = list.firstIndex { $0.id == state.current?.id } ?? 0
-        state.selected = list[min(max(i + by, 0), list.count - 1)].id
+        let letter = e.characters(byApplyingModifiers: .command) ?? e.charactersIgnoringModifiers ?? ""
+        let press = KeyPress(key: Int(e.keyCode), letter: letter.lowercased(), command: e.modifierFlags.contains(.command),
+                             shift: e.modifierFlags.contains(.shift), held: e.isARepeat)
+        if press.key == kVK_Escape { stepped = false }
+        return state.press(press)
     }
 }
 

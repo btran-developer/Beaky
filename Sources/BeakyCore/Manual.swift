@@ -84,7 +84,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                      "Command Z takes back a change while you type. Escape leaves without saving. Secrets and pictures can’t be edited."]
         case .habits: ["Copy something in one app, such as Safari.", "In another app, such as Notes, open Beaky and use **Clean**.",
                        "Do that \(Habits.enough) times in a row with the same two apps and the same kind of copy, such as text or links. Beaky then asks whether to always do it.",
-                       "To stop a habit, open **Settings** and click **Stop**."]
+                       "To stop a habit, open **Settings** and click **Stop**. Command Z takes that back."]
         case .forAI: ["Press \(keys), pick a copy and click **For AI**.", "Look for anything private that is still there. Type it in the box and click **Hide**. When Beaky finds nothing at all, read the whole copy once, since it can miss names. For a detail the AI may see, click **Leave in**.",
                       "Click **Copy for AI**, and paste it into the chatbot.",
                       "Copy the answer within \(span(Answers.putBackFor)). The real details go back in by themselves. To keep the stand-ins, click **Undo** when Beaky says so."]
@@ -98,6 +98,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                          "To send screenshots here, press Shift Command 5, click **Options** and choose **Clipboard**."]
         case .order: ["Open the menu with three dots and choose **Paste in order**.", "Copy each thing, in order. Secrets and pictures are left out.", "Click in each field and press Control Command N.",
                       "Already copied them? In the list, hold Command and click each one, then press Return for the first and \(keys) for each of the others.",
+                      "The Back arrow and Escape keep your list, so you can look something up and choose **Paste in order** again to go on. Only **Done** ends it.",
                       "To paste them all at once, click **As a list** or **As a row**. A row fills cells next to each other in a spreadsheet."]
         case .compare: ["Copy the first text, then the second.", "Open the menu with three dots and choose **Spot the difference**."]
         case .rework: ["Right-click a copy and choose **Shorten** or **List the dates**.", "Check the result before you use it. The AI can leave things out, and Beaky’s warning does not catch everything."]
@@ -113,13 +114,14 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                      "In **Settings**, choose how long to keep the rest under **Forget copies after**. Beaky keeps up to \(History().limit) of them.",
                      "To sort the day’s copies, open the menu with three dots and choose **Tidy today**. Tick what to keep, and the big button says what goes. For \(span(Note.undoFor)), **Undo** brings it all back.",
                      "To be reminded of that, switch on **Reminder to tidy up** in **Settings**, and choose the time beside **Remind me from**. It comes once a day, at that time or as soon as there are \(History.worthTidying) copies to sort. It waits while Beaky’s window is open.",
-                     "To clear out the rest at once, click **Forget all but pinned copies…** in **Settings**."]
+                     "To clear out the rest at once, click **Forget all but pinned copies…** in **Settings**. Beaky says how many copies go, since this can’t be undone."]
         case .keys: ["Return pastes, and Shift Return cleans first.", "Command 1 to Command 9 paste by place in the list.", "Command P pins a copy, or takes it out of the nest.", "Command R gives a copy a name, or changes it.", "Command E opens a copy to edit. There, Command Return pastes it and Command S saves it.",
-                     "Command Delete forgets a copy. For \(span(Note.undoFor)), **Undo** at the bottom of the window brings it back, unless it was a secret.",
+                     "Command Delete forgets a copy, one for each press. While there are words in the search box, it takes those away instead.",
+                     "Command Z undoes the last thing you did with a copy, such as forgetting it, and pressed again the one before that. It goes back up to \(WaysBack.most) things and \(span(WaysBack.lasts)). **Undo** at the bottom of the window does the same, for \(span(Note.undoFor)). A forgotten secret never comes back.",
                      "Command and a click pick several copies, and Shift and a click pick all of them in between. Return then pastes them in order.",
                      "To paste without looking, press \(keys) and let go of only the last key. Tap that key to step down the list, and let go of the others to paste.",
                      "Escape goes back, and closes Beaky from the list."]
-        case .settings: ["Opening Beaky\n**Shortcut** changes the keys that open it. Press the new ones there to test them. **Window opens** sets whether it comes up at the pointer or under the menu bar icon. **Start when you log in** saves you from starting it yourself.",
+        case .settings: ["Opening Beaky\n**Shortcut** changes the keys that open it. Press the new ones there to test them. **Window opens** sets whether it comes up at the pointer or under the menu bar icon. **Start when you log in** saves you from starting it yourself. Settings stays open when you click in another app, until you go back or press Escape.",
                          "What Beaky says\nWhat you do in Beaky’s window is answered there. If you close it, an **Undo** still waits in it until its time is up. When there is something to tell you while you work, Beaky comes out from under the menu bar, on the display with the window you are using.",
                          "Choosing what it tells you\n**Tell me about** has **Secrets taken off the clipboard**, **Real details put back**, **A new habit** and **Something from an agent**. A tick means that it is on, and a click changes it. Without the second, there is no **Undo** when an AI’s answer gets its real details.",
                          "Without the penguin\n**Hide the penguin** is quiet mode. Everything else stays. Answers show at the bottom of the window, and the rest comes in a small note beside the pointer. One that is covered by another comes back after it.",
