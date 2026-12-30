@@ -38,8 +38,8 @@ A message belongs where the person is. `MessagePlace` decides, and `AppState+Spe
 | --- | --- | --- |
 | `scripts/check.sh --rules` | Everywhere, and before each build | Network code, a second door to macOS, logging, files that grew too long |
 | `scripts/ship-test.sh` | In `scripts/check.sh` | A release script that publishes without a yes, half of a version, or one that changed on the way |
-| `swift test` | Linux, Xcode, and GitHub on every pull request and on `main` | A wrong decision, a leaked secret, a history that no longer opens, plain buttons, low contrast, a manual that is missing something or names something that is gone |
-| `Beaky --flowtest` | At the end of each build | Parts that are each right but wired together wrongly |
+| `swift test` | Linux, Xcode, and GitHub on every pull request and on `main`, both on Linux and on a Mac | A wrong decision, a leaked secret, a history that no longer opens, plain buttons, low contrast, a manual that is missing something or names something that is gone |
+| `Beaky --flowtest` | At the end of each build, and so on a GitHub Mac on every pull request and on `main` | Parts that are each right but wired together wrongly |
 | `scenarios/` | By hand on a Mac, after a change to the tray or the skill, and before a release | An agent that doesn't understand the skill, misses a shared copy, gets something you did not share, or hands back something that is no use |
 | `scripts/rehearse.sh` | By hand on a Mac, before a release | An update that is not found, not installed, or accepted from a stranger |
 | `Beaky --selftest` | By hand on a Mac | The sandbox, encryption and the real Keychain |

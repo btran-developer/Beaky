@@ -74,7 +74,7 @@ Caught by: the A closed window rests flow, and `check.sh` for a question from an
 The hardened runtime only accepts one from the same Apple team, and your own certificate has no team. `build.sh` adds `disable-library-validation`, which a certificate from Apple would make unnecessary.
 Caught by: the flows, which can't start without it.
 
-**The app only compiles on a Mac.** Linux can check spelling with `swiftc -frontend -parse` and run the BeakyCore tests. The image `swift:6.1-noble` has all it needs.
+**The app only compiles on a Mac.** Linux can check spelling with `swiftc -frontend -parse` and run the BeakyCore tests. The image `swift:6.1-noble` has all it needs. For the app, push the branch and open a pull request: GitHub builds it on a Mac and runs the flows.
 
 **A Mac without Xcode can't run `swift test`.** Apple's Command Line Tools have no XCTest. That is why the flows are part of the app and not a test target.
 
