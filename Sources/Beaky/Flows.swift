@@ -52,6 +52,7 @@ enum Flows {
             ("The box you edit in", .edit, "Command Z takes back a change", editBox),
             ("Answers in the window", .settings, "What you do in Beaky’s window is answered there", answersInWindow),
             ("A closed window rests", nil, "Beaky looks the same, and only uses less power", closedWindowRests),
+            ("The list works things out once", nil, "Beaky looks the same, and only answers faster", listWorksOnce),
             ("Lines that fit", nil, "Beaky only says something else", linesThatFit),
             ("Test settings", nil, "Only for testing Beaky", testSettings),
         ]

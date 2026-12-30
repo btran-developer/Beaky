@@ -68,13 +68,17 @@ Caught by: the Restarting to update flow.
 Each second it drew its list again, also with the window closed, and each row's menu asked macOS whether its AI is ready. Every question left something behind that the next drawing had to clear, so 2.5.0 was at 95% after 20 hours. `AppState` now asks once when the window opens, and `now` stands still while it is closed.
 Caught by: the A closed window rests flow, and `check.sh` for a question from anywhere else. Nothing catches another slow climb: look at the processor time of a Beaky that ran for a day.
 
+**The list did its hardest work at every drawing.**
+It is drawn each second and at each key, and each time it searched the history three times and looked for private details in the selected copy. What the screens ask goes through `Remembered`, which works it out once. The history forgets an answer when it changes, so changing it without need, such as by calling `purge` on it each second, brings the work back.
+Caught by: the flows called The list works things out once and A closed window rests.
+
 ## Building and testing
 
 **An app signed with your own certificate can't load a framework.**
 The hardened runtime only accepts one from the same Apple team, and your own certificate has no team. `build.sh` adds `disable-library-validation`, which a certificate from Apple would make unnecessary.
 Caught by: the flows, which can't start without it.
 
-**The app only compiles on a Mac.** Linux can check spelling with `swiftc -frontend -parse` and run the BeakyCore tests. The image `swift:6.1-noble` has all it needs.
+**The app only compiles on a Mac.** Linux can check spelling with `swiftc -frontend -parse` and run the BeakyCore tests. The image `swift:6.1-noble` has all it needs. For the app, push the branch and open a pull request: GitHub builds it on a Mac and runs the flows.
 
 **A Mac without Xcode can't run `swift test`.** Apple's Command Line Tools have no XCTest. That is why the flows are part of the app and not a test target.
 
@@ -211,3 +215,12 @@ Caught by: the flow called The box you edit in. The older one-line fields still 
 **A long copy opened with its first line against the edge of the box.**
 When the scroll bar appears, the lines break anew and macOS scrolls to the cursor, but only as far as the words and not to the margin above them. `PlainTextView` takes the margin along. It shows on a Mac whose scroll bars are always there.
 Caught by: the flow called The box you edit in.
+
+**A spreadsheet column with empty rows froze Beaky for more than a second.**
+A pattern such as `^\s*x` also matches line breaks and starts over at each empty line, and `a[^\n]*b` searches the rest of a line again from every `a`. Twice the text then takes four times as long, or eight. Use `[^\S\r\n]*` for the space at the start of a line, and `Pattern.follow` for things that come after each other.
+The same goes for a loop that looks through everything found so far. For AI needed 28 seconds for 4,000 addresses.
+Caught by: `SpeedTests`, for the checks that every copy goes through. Give a new check to it as well.
+
+**A risky command got past the warning when the copy was long enough.**
+The check gave up at 100,000 letters, to stay quick, and didn't say so. It now reads whatever Beaky keeps.
+Caught by: `GuardTests`.
