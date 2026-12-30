@@ -149,9 +149,12 @@ struct GatherScreen: View {
     @EnvironmentObject var s: AppState
     var body: some View {
         let g = s.gathering ?? Gathering()
-        Head(title: "Paste in order", note: "\(g.next) of \(g.items.count) pasted", help: .order) { s.endGathering() }
+        Head(title: "Paste in order", note: "\(g.next) of \(g.items.count) pasted", help: .order, back: s.leaveGathering)
         if g.items.isEmpty {
-            Padded { Text("Copy things in any app. Each one lands here, in order.").font(.main).foregroundStyle(Color.soft) }
+            Padded {
+                Text("Copy things in any app. Each one lands here, in order.").font(.main).foregroundStyle(Color.soft)
+                Button("Done") { s.endGathering() }.big()
+            }
         } else {
             ScrollView {
                 VStack(spacing: 0) {
@@ -178,7 +181,10 @@ struct GatherScreen: View {
                     Button("\(s.pasteWord) next") { s.pasteNextGathered() }.big(.main).keyboardShortcut(.defaultAction).help("Control Command N").disabled(g.current == nil)
                     Button("\(s.pasteWord) as a list") { s.paste(plain: g.asList) }.big()
                 }
-                Button("\(s.pasteWord) as a table row") { s.paste(plain: g.asRow) }.big()
+                HStack {
+                    Button("\(s.pasteWord) as a table row") { s.paste(plain: g.asRow) }.big()
+                    Button("Done") { s.endGathering() }.big().help("Ends this list. The copies stay in your history.")
+                }
             }
         }
         Foot("Copy everything in one trip, then press Ctrl Cmd N in each field. Secrets and pictures are left out.")
@@ -439,12 +445,13 @@ struct SettingsScreen: View {
             }
             row("Only Beaky can paste secrets", note: "Takes a secret off the clipboard right after you copy it. Command\u{00A0}V alone won’t paste it.") { Toggle($0, isOn: $s.strict) }
             kept
+            if sure { Text(s.history.forgetQuestion).font(.label).fixedSize(horizontal: false, vertical: true).padding(.top, 12) }
             HStack {
                 if sure {
                     Button("Yes, forget them") { s.forgetEverything() }.big(.danger)
                     Button("Cancel") { sure = false }.big()
                 } else {
-                    Button("Forget all but pinned copies…") { sure = true }.big()
+                    Button("Forget all but pinned copies…") { sure = true }.big().disabled(s.history.unpinned == 0)
                 }
             }
             .padding(.top, 12)

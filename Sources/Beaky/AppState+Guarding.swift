@@ -13,6 +13,7 @@ extension AppState {
     func thisIsASecret(_ clip: Clip) {
         guard let secret = history.markSecret(clip.id) else { return }
         if clipboard.board.string(forType: .string) == clip.text { guardClipboard(for: secret, SecretCare(strict: strict, calledByYou: true)) }
+        waysBack.clear() // one of them could bring its words back as an ordinary copy
         picks.removeAll { $0 == clip.id }
         gathering?.remove(clip.id)
         if trayClips.contains(clip.id) { takeOffTray(clip.id) }

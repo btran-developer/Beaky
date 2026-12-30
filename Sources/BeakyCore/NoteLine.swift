@@ -11,13 +11,15 @@ public struct Note {
     /// Whether it is still worth reading, asked again before it comes back.
     let still: () -> Bool
 
-    public init(_ words: String, button: String? = nil, act: (() -> Void)? = nil) {
-        (self.words, self.message, self.button, self.act, self.still) = (words, nil, act == nil ? nil : button, act, { true })
+    public init(_ words: String, button: String? = nil, still: @escaping () -> Bool = { true }, act: (() -> Void)? = nil) {
+        (self.words, self.message, self.button, self.act, self.still) = (words, nil, act == nil ? nil : button, act, still)
     }
 
     public init(_ message: Message, still: @escaping () -> Bool = { true }, act: (() -> Void)? = nil) {
         (self.words, self.message, self.button, self.act, self.still) = ("\(message.title) \(message.words)", message, act == nil ? nil : message.button, act, still)
     }
+
+    public var stillTrue: Bool { still() }
 
     enum Kind: Equatable { case news(News), undo, words }
     var kind: Kind { message.map { .news($0.news) } ?? (button == nil ? .words : .undo) }

@@ -31,9 +31,14 @@ extension AppState {
         }
     }
 
-    /// Says what you just did, with a way back.
+    /// Says what you just did, with a way back. Command Z is the same way back, and works for longer than the message is there.
     func offerUndo(_ words: String, _ undo: @escaping () -> Void) {
-        if MessagePlace.reply(window()) == .window { showInWindow(Note(words, button: "Undo", act: undo)) } else { showUndo?(words, undo) }
+        let way = waysBack.add(undo)
+        typedLast = false
+        let act: () -> Void = { [weak self] in self?.waysBack.take(way)?() }
+        if MessagePlace.reply(window()) == .window {
+            showInWindow(Note(words, button: "Undo", still: { [weak self] in self?.waysBack.has(way) == true }, act: act))
+        } else { showUndo?(words, act) }
     }
 
     // MARK: At the bottom of the window

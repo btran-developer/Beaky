@@ -36,7 +36,7 @@ enum Screen {
 final class AppState: ObservableObject {
     @Published var history: History { didSet { startOver() } }
     @Published var screen: Screen = .list
-    @Published var query = ""
+    @Published var query = "" { didSet { if query != oldValue { typedLast = !query.isEmpty } } }
     @Published var filter: ClipFilter = .all
     @Published var selected: UUID?
     @Published var mood: Mood = .perched
@@ -141,6 +141,10 @@ final class AppState: ObservableObject {
     /// What shows at the bottom of the window. See `reply`, `offerUndo` and `tell`.
     @Published var replies = NoteLine()
     var replyCount = 0
+    /// What Command Z undoes. See `offerUndo`.
+    var waysBack = WaysBack()
+    /// You typed in the search box after the last thing that can be undone, so Command Z is about the words.
+    var typedLast = false
     /// Whether you are in Beaky, which decides where a message shows.
     var window: () -> BeakyWindow = { .closed }
     /// A short note beside the pointer, for when you are back in another app. It shows even in Quiet mode.
@@ -236,6 +240,7 @@ final class AppState: ObservableObject {
         if window() != .closed { now = time }
         checkPaste()
         watchTray(at: time)
+        waysBack.drop(time)
         let secretsBefore = history.clips.filter { $0.kind == .secret }.count
         if secretsBefore > 0 {
             forgetOld(at: time)
@@ -280,6 +285,7 @@ final class AppState: ObservableObject {
 
     func forgetEverything() {
         history.forget(Set(history.clips.filter { !$0.pinned }.map(\.id)))
+        waysBack.clear() // you were told that there is no way back
         changed()
         home()
     }

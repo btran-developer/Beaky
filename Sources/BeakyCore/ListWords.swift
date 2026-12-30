@@ -22,6 +22,14 @@ public struct EmptyList: Equatable, Sendable {
     }
 }
 
+extension History {
+    /// How many copies "Forget all but pinned copies" would forget.
+    public var unpinned: Int { clips.filter { !$0.pinned }.count }
+
+    /// Says exactly what goes, since this can't be undone.
+    public var forgetQuestion: String { "This forgets \(unpinned == 1 ? "1 copy" : "\(unpinned) copies"). It can’t be undone." }
+}
+
 extension Clip {
     /// The small line under a copy. Under a name it is the copy itself, so you can see what you are about to paste.
     /// What matters most comes first, because a long app name can push the rest off the row.

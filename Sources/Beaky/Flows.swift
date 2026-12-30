@@ -56,6 +56,11 @@ enum Flows {
             ("A closed window rests", nil, "Beaky looks the same, and only uses less power", closedWindowRests),
             ("The list works things out once", nil, "Beaky looks the same, and only answers faster", listWorksOnce),
             ("Lines that fit", nil, "Beaky only says something else", linesThatFit),
+            ("Undoing with a key", .keys, "pressed again the one before that", undoKey),
+            ("Keys while you search", .keys, "it takes those away instead", searchKeys),
+            ("Undo away from the list", .habits, "Command Z takes that back", undoElsewhere),
+            ("Leaving a list you gather", .order, "The Back arrow and Escape keep your list", leaveGather),
+            ("Settings stays open", .settings, "stays open when you click in another app", settingsStay),
             ("Test settings", nil, "Only for testing Beaky", testSettings),
         ]
         for (name, _, _, flow) in all {

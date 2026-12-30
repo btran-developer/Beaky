@@ -73,6 +73,16 @@ extension AppState {
         paste(plain: text)
     }
 
+    func throwAway(_ e: TrayEvent) {
+        guard let place = handedBack.firstIndex(where: { $0.id == e.id }) else { return }
+        handedBack.remove(at: place)
+        offerUndo("Thrown away.") { [weak self] in
+            guard let self else { return }
+            handedBack.insert(e, at: min(place, handedBack.count))
+            reply(.carry, "Here it is again.")
+        }
+    }
+
     // MARK: Connecting agents
 
     /// One click, and a person's agents know the tray and the manual from their next session on.

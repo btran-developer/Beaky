@@ -29,7 +29,16 @@ extension AppState {
         reply(yes ? .pebble : .perched, yes ? "I will do it from now on." : "Fine. I won’t ask again.")
     }
 
-    func forgetHabit(_ h: Habit) { habits.forget(h); vault.save(habits) }
+    func forgetHabit(_ h: Habit) {
+        habits.forget(h)
+        vault.save(habits)
+        offerUndo("Habit stopped.") { [weak self] in
+            guard let self else { return }
+            habits.accept(h)
+            vault.save(habits)
+            reply(.pebble, "I will go on doing it.")
+        }
+    }
 
     /// `asCopied` skips a learned habit for this one paste. So does `asEdited`, which says nothing about the habit either.
     func paste(_ clip: Clip? = nil, asCopied: Bool = false, asEdited: Bool = false) {

@@ -232,3 +232,11 @@ Caught by: `SpeedTests`, on both, with a text long enough to fail on Linux too.
 **A risky command got past the warning when the copy was long enough.**
 The check gave up at 100,000 letters, to stay quick, and didn't say so. It now reads whatever Beaky keeps.
 Caught by: `GuardTests`.
+
+**A key did something to a copy while you were typing.**
+Beaky sees every key before the search box does, and the search box always has the keyboard. So Command Delete forgot a copy when you wanted to clear the words. A key that also means something in a text box asks `KeyRules` first, and one that removes something ignores being held down.
+Caught by: `UndoTests`, and the Keys while you search flow. A new key that forgets to ask is caught by nothing.
+
+**An Undo that was replaced by the next one could not be reached any more.**
+There is room for one message, so of two copies forgotten quickly only the second came back. `offerUndo` now also puts every way back in `WaysBack`, for Command Z. Whatever makes a copy secret has to clear it, or an old way back returns the words as an ordinary copy.
+Caught by: the Undoing with a key flow.

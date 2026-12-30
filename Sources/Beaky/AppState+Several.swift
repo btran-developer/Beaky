@@ -12,11 +12,19 @@ extension AppState {
         say(.curious, c.changeCount == 0 ? "No difference at all." : c.changeCount == 1 ? "One change." : "\(c.changeCount) changes.")
     }
 
+    /// Goes on with the copies you already have, if there are any.
     func startGathering() {
+        if gathering?.items.isEmpty == false { screen = .gather; return say(.carry, "Still carrying them.") }
         gathering = Gathering()
         stackLoaded = false
         screen = .gather
         say(.carry, "Copy away. I will carry them.")
+    }
+
+    /// The list stays, and new copies still land in it. Only Done ends it.
+    func leaveGathering() {
+        home()
+        if gathering != nil { say(.carry, "I still have your list. Copy away.") }
     }
 
     func endGathering() {
