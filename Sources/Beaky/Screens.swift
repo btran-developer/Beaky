@@ -176,9 +176,9 @@ struct GatherScreen: View {
             Padded {
                 HStack {
                     Button("\(s.pasteWord) next") { s.pasteNextGathered() }.big(.main).keyboardShortcut(.defaultAction).help("Control Command N").disabled(g.current == nil)
-                    Button("\(s.pasteWord) as a list") { s.paste(plain: g.asList) }.big()
+                    Button("\(s.pasteWord) as a list") { s.pasteGathered(asRow: false) }.big()
                 }
-                Button("\(s.pasteWord) as a table row") { s.paste(plain: g.asRow) }.big()
+                Button("\(s.pasteWord) as a table row") { s.pasteGathered(asRow: true) }.big()
             }
         }
         Foot("Copy everything in one trip, then press Ctrl Cmd N in each field. Secrets and pictures are left out.")
@@ -193,12 +193,12 @@ struct CarefulScreen: View {
         Padded {
             // On a line of its own, since where it came from matters most here.
             if let source { Text("Copied from \(source)").font(.label).fixedSize(horizontal: false, vertical: true) }
-            Preview(text: Text(text.prefix(3_000)).font(.mono), edge: .warn)
+            Preview(text: Text(SecretDetector.readable(text)).font(.mono), edge: .warn)
             Text("What it does").font(.system(size: 14, weight: .semibold))
             Bullets(items: risk.reasons)
             Button("Don’t paste, forget it") { s.clearRisky(text) }.big(.ink).keyboardShortcut(.defaultAction)
             HStack {
-                Button("\(s.pasteWord), don’t run") { s.paste(plain: PasteGuard.withoutRunning(text)) }.big()
+                Button("\(s.pasteWord), don’t run") { s.pasteWithoutRunning(text) }.big()
                 Button("Stop warning me") { s.stopWarning(about: text) }.big(.danger)
             }
         }
