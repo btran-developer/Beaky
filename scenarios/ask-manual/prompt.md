@@ -1,0 +1,1 @@
+Every week I set up a new supplier in a web form: name, VAT number, street, each in its own field, and I jump back to the email for every one. Can Beaky make that less painful, and what exactly do I press? Also, can Beaky sync my copies to my iPhone?

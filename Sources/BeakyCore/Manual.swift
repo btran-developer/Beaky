@@ -51,7 +51,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
         case .edit: "Fix a typo, change the capitals or tidy up JSON before you paste, instead of pasting first and fixing it there."
         case .habits: "When you keep cleaning copies between the same two apps, Beaky offers to do it for you every time."
         case .forAI: "For chatbots that you paste into, such as ChatGPT. Beaky swaps private details for stand-ins, and puts the real ones back when you copy the answer."
-        case .tray: "For coding agents that run on your Mac, such as Claude Code. The agent reads the copies you put on the tray by itself. Beaky shares nothing else with it."
+        case .tray: "For coding agents that run on your Mac, such as Claude Code. The agent reads the copies you put on the tray by itself, and can answer questions about Beaky from this manual. Beaky shares nothing else with it."
         case .pictures: "Beaky keeps pictures too, and reads the words in them so that you can search for them."
         case .order: "Copy several things in one trip, then paste them one after another. Handy for filling in a form."
         case .compare: "Shows what changed between your last two copies."
@@ -69,7 +69,8 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .start: ["Copy something as usual, with Command C.", "Click where you want to paste, then press \(keys) or click Beaky in the menu bar.",
                       "Pick a copy with the arrow keys or the mouse, then press Return. A double-click pastes too.",
-                      "Right-click a copy to do more with it. The question mark on a screen opens its page in this manual."]
+                      "Right-click a copy to do more with it. The question mark on a screen opens its page in this manual.",
+                      "Rather ask? A coding agent such as Claude Code can look things up in this manual for you. The page “\(ManualPage.tray.rawValue)” says how."]
         case .find: ["Press \(keys).", "Type a word from the copy, or describe it, such as “the address from Mail last week”.",
                      "A copy that you gave a name comes first when you type that name.",
                      "To see only some copies, click **Links**, **Images**, **Code** or **Pinned**. **All** brings the rest back."]
@@ -91,7 +92,8 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                      "Right-click a copy and choose **Put on the agent tray**.", "Ask your agent to look at your Beaky tray. You can also ask it to hand something back through Beaky.",
                      "If it hands something back, that is at the top of **Agent tray**. Click **Look at it** before you paste it.",
                      "The tray closes after \(span(Tray.openFor)), or when you click **Close the tray**.",
-                     "If an agent says that it can’t reach Beaky, it may run its commands in a sandbox. Let it run this one outside of that. AI apps that can’t run commands on your Mac can’t use the tray."]
+                     "If an agent says that it can’t reach Beaky, it may run its commands in a sandbox. Let it run this one outside of that. AI apps that can’t run commands on your Mac can’t use the tray.",
+                     "You can also ask your agent about Beaky, such as “How do I fill in a form with Beaky?” or “Can Beaky clean up links?”. It looks that up in this manual. The tray can stay closed for that."]
         case .pictures: ["Copy a picture, or drag one onto Beaky’s window or its icon in the menu bar.", "To find it later, search for words that are in the picture.",
                          "To send screenshots here, press Shift Command 5, click **Options** and choose **Clipboard**."]
         case .order: ["Open the menu with three dots and choose **Paste in order**.", "Copy each thing, in order. Secrets and pictures are left out.", "Click in each field and press Control Command N.",
@@ -121,7 +123,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                          "What Beaky says\nWhat you do in Beaky’s window is answered there. If you close it, an **Undo** still waits in it until its time is up. When there is something to tell you while you work, Beaky comes out from under the menu bar, on the display with the window you are using.",
                          "Choosing what it tells you\n**Tell me about** has **Secrets taken off the clipboard**, **Real details put back**, **A new habit** and **Something from an agent**. A tick means that it is on, and a click changes it. Without the second, there is no **Undo** when an AI’s answer gets its real details.",
                          "Without the penguin\n**Hide the penguin** is quiet mode. Everything else stays. Answers show at the bottom of the window, and the rest comes in a small note beside the pointer. One that is covered by another comes back after it.",
-                         "Coding agents\n**Let them use the tray** has one button. **Connect** writes a small file named beaky among the skills in your home folder, which tells your agents about the tray. **Disconnect** takes it away again. If you change that file yourself, Beaky leaves it alone.",
+                         "Coding agents\n**Let them use the tray** has one button. **Connect** writes a small file named beaky among the skills in your home folder, which tells your agents about the tray and this manual. After an update, Beaky may ask you to click it once more. **Disconnect** takes it away again. If you change that file yourself, Beaky leaves it alone.",
                          "What needs you\nAnything that needs you is at the top of Settings until it is fixed. **Pasting for you is off** means that Beaky only copies and you have to press Command V. **History is not being saved** means that Beaky can’t reach its key in the Keychain, and forgets your copies when it quits. Click **Allow…** beside either one.",
                          "New versions\n**Keep Beaky up to date** installs new versions by itself. **Check now** looks for one right away. Switched off, Beaky looks only when you click **Check now**."]
         case .privacy: ["Your history is encrypted. The key is in your Mac’s Keychain.",

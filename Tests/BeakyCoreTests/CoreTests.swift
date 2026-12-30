@@ -394,6 +394,15 @@ final class TrayTests: XCTestCase {
         for a in [run("history", on: open), run("read", on: open), run("list", "all", on: open)] { XCTAssertTrue(a.problem.hasPrefix("Use:") && a.code == 1) }
         XCTAssertTrue(run(on: open).problem.contains("claude mcp remove"), "Settings from version 2.5 start it without any words")
     }
+    /// A question about Beaky has nothing to do with the tray, so it needs none, and nobody has to hear of it.
+    func testManual() {
+        for tray in [nil, Tray(closes: at - 1, items: open.items), open] {
+            let a = run("manual", on: tray) { _ in XCTFail("The person was told") }
+            XCTAssertTrue(a.code == 0 && a.problem.isEmpty)
+            XCTAssertEqual(text(a), ManualText.all)
+        }
+        XCTAssertTrue(run("manual", "tray", on: open).problem.hasPrefix("Use:"))
+    }
     func testWhichAgent() {
         XCTAssertEqual(TrayCommand.agent(in: ["CLAUDECODE": "1"]), "Claude Code")
         XCTAssertEqual(TrayCommand.agent(in: ["CLAUDECODE": "", "HOME": "/"]), "An agent")
