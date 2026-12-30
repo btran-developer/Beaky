@@ -58,23 +58,67 @@ public enum CleanPaste {
         guard lines.count > 1 else { return (text, 0) }
         let longest = lines.map(\.count).max() ?? 0
         guard longest >= 40 else { return (text, 0) }
+        let flows = flowing(lines), entries = lines.map(Entry.init)
         var out = [lines[0]], joins = 0
-        for (prev, line) in zip(lines, lines.dropFirst()) {
+        for i in lines.indices.dropFirst() {
+            let prev = lines[i - 1], line = lines[i]
             let p = prev.trimmed, l = line.trimmed
             let wasFull = Double(prev.count) >= Double(longest) * 0.7
             let continues = l.first.map { $0.isLowercase || $0.isNumber || "(\"“‘'".contains($0) } ?? false
             let ended = p.last.map { ".!?:;".contains($0) } ?? true
-            let join = !p.isEmpty && !l.isEmpty && wasFull && !listItem.matches(line)
+            let join = !p.isEmpty && !l.isEmpty && wasFull && flows[i] && !entries[i].isNext(to: entries[i - 1]) && !listItem.matches(line)
                 && !line.hasPrefix("  ") && !line.hasPrefix("\t") && !line.hasPrefix(">")
                 && (l.first!.isLowercase || (!ended && (continues || l.first!.isUppercase)))
             guard join else { out.append(line); continue }
             joins += 1
             // Changed in place, since a copy of a growing paragraph for each of its lines adds up.
-            let i = out.count - 1
-            while out[i].last == " " { out[i].removeLast() }
-            if out[i].last == "-", out[i].dropLast().last?.isLetter == true, l.first!.isLowercase { out[i].removeLast() } else { out[i] += " " }
-            out[i] += l
+            let end = out.count - 1
+            while out[end].last == " " { out[end].removeLast() }
+            if out[end].last == "-", out[end].dropLast().last?.isLetter == true, l.first!.isLowercase { out[end].removeLast() } else { out[end] += " " }
+            out[end] += l
         }
         return (out.joined(separator: "\n"), joins)
+    }
+
+    /// Whether each line is in a paragraph where a sentence visibly goes on, so some line starts with a small letter. When every line starts
+    /// with a capital or a number, they are as likely to be titles, names or a log, and joining those loses more than it helps.
+    private static func flowing(_ lines: [String]) -> [Bool] {
+        var out = [Bool](repeating: false, count: lines.count), start = 0
+        for i in 0...lines.count where i == lines.count || lines[i].trimmed.isEmpty {
+            if start < i, lines[(start + 1)..<max(i, start + 1)].contains(where: { $0.trimmed.first?.isLowercase == true }) {
+                for n in start..<i { out[n] = true }
+            }
+            start = i + 1
+        }
+        return out
+    }
+
+    /// What tells a line that stands by itself, such as a link, a row of a table or a line of a log, from a part of a sentence.
+    private struct Entry {
+        static let time = Pattern(#"^\s*\[?(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{1,2}:\d{2})"#)
+        let isOneWord: Bool, hasAddress: Bool, hasTab: Bool, hasTime: Bool
+        /// How often each sign that parts the cells of a row is there. A comma in a sentence has a space after it.
+        let commas: Int, semicolons: Int, bars: Int
+
+        init(_ line: String) {
+            isOneWord = !line.trimmed.contains(where: \.isWhitespace)
+            hasAddress = line.contains("://") || line.contains("@") || line.contains("www.")
+            hasTab = line.trimmed.contains("\t")
+            hasTime = Self.time.matches(line)
+            var before: Character = " ", c = 0, s = 0, b = 0
+            for letter in line {
+                if before == ",", !letter.isWhitespace { c += 1 }
+                if letter == ";" { s += 1 } else if letter == "|" { b += 1 }
+                before = letter
+            }
+            (commas, semicolons, bars) = (c, s, b)
+        }
+
+        /// True when the two are entries of one list, and not one sentence that was cut.
+        func isNext(to before: Entry) -> Bool {
+            // A sentence that fills its line has more than one word.
+            before.isOneWord || hasTab || before.hasTab || hasTime || hasAddress && before.hasAddress
+                || commas > 0 && commas == before.commas || semicolons > 0 && semicolons == before.semicolons || bars > 0 && bars == before.bars
+        }
     }
 }

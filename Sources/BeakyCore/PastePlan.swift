@@ -15,7 +15,9 @@ public enum PastePlan: Equatable, Sendable {
     /// `restored` is the text with its real details back, if it was an AI's answer.
     public init(for clip: Clip, restored: String? = nil, trusted: Set<String> = [], alwaysClean: Bool = false) {
         switch clip.kind {
-        case .secret: self = .secret
+        case .secret:
+            // A key in a command says nothing about what the command does.
+            if let risk = PasteGuard.check(clip.text), !trusted.contains(clip.text) { self = .careful(clip.text, risk) } else { self = .secret }
         case .image: self = .picture(file: clip.imageFile)
         default:
             let text = restored ?? clip.text

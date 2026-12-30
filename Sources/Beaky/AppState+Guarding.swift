@@ -8,6 +8,13 @@ extension AppState {
         secretOnBoard = (clip.id, clipboard.guardSecret(care))
     }
 
+    /// A secret that Beaky forgot, however that came about, must not stay on the clipboard.
+    func wipeForgotten() {
+        guard let s = secretOnBoard, !history.clips.contains(where: { $0.id == s.id }) else { return }
+        clipboard.wipeSecret()
+        secretOnBoard = nil
+    }
+
     /// You know better: hides a copy that Beaky took for an ordinary one. It leaves the disk and the clipboard now,
     /// and Beaky can still paste it once in the next minute.
     func thisIsASecret(_ clip: Clip) {
