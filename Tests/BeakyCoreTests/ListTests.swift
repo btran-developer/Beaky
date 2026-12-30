@@ -64,6 +64,10 @@ final class TimingTests: XCTestCase {
         XCTAssertFalse(due(4, six))
         XCTAssertFalse(due(5, six - 1))
         XCTAssertFalse(due(5, six + 60, last: six), "once a day")
+        let busy = History(clips: (0..<5).map { Clip(kind: .text, text: "\($0)", copiedAt: noon) }), later = 21 * 60 + 30
+        XCTAssertFalse(busy.tidyIsDue(last: .distantPast, from: later, now: noon + 9.5 * 3_600 - 1, calendar: utc))
+        XCTAssertTrue(busy.tidyIsDue(last: .distantPast, from: later, now: noon + 9.5 * 3_600, calendar: utc))
+        XCTAssertTrue(busy.tidyIsDue(last: .distantPast, from: 0, now: noon + 60, calendar: utc), "any time of the day")
     }
     func testSetupSkipsWhatIsAlreadyAllowed() {
         XCTAssertEqual(SetupStep.arriving(at: .paste, canPaste: true), .tryIt)

@@ -102,7 +102,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
         case .compare: ["Copy the first text, then the second.", "Open the menu with three dots and choose **Spot the difference**."]
         case .rework: ["Right-click a copy and choose **Shorten** or **List the dates**.", "Check the result before you use it. The AI can leave things out, and Beaky’s warning does not catch everything."]
         case .guards: ["Swapped account\nAn IBAN, a UK account number or a crypto wallet address changed right after you copied it. Other kinds of account number are not checked. **Put mine back** returns the one you copied.",
-                       "Risky command\nSomething in a command you copied could harm your Mac. **Paste, don’t run** pastes it so that you can read it before you press Return. **Stop warning me** is for that one command, until Beaky quits.",
+                       "Risky command\nSomething in a command you copied could harm your Mac. **Paste, don’t run** pastes it so that you can read it before you press Return. If the command holds a password or key, the warning shows dots in its place. **Stop warning me** is for that one command, until Beaky quits.",
                        "Secret\nA password or key. Beaky keeps it for \(span(History().secretLife)), never saves it, and forgets it once pasted. If it is none, click **Not a secret**.",
                        "A secret that Beaky missed\nA short password can look like ordinary text. Right-click it and choose **This is a secret**. Beaky then takes it off the clipboard and hides it.",
                        "Secrets and other apps\nUntil a secret is pasted or its time is up, Command V still pastes it and other apps could read it. To take secrets off the clipboard right away, open **Settings** and switch on **Only Beaky can paste secrets**.",
@@ -112,7 +112,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                      "To call it something else, press Command R again, or right-click it and choose **Change the name…**. To go without, clear the box and click **Remove the name**. The copy stays.",
                      "In **Settings**, choose how long to keep the rest under **Forget copies after**. Beaky keeps up to \(History().limit) of them.",
                      "To sort the day’s copies, open the menu with three dots and choose **Tidy today**. Tick what to keep, and the big button says what goes. For \(span(Note.undoFor)), **Undo** brings it all back.",
-                     "To be asked each evening from 6 PM, switch on **Evening reminder to tidy up** in **Settings**.",
+                     "To be reminded of that, switch on **Reminder to tidy up** in **Settings**, and choose the time beside **Remind me from**. It comes once a day, at that time or as soon as there are \(History.worthTidying) copies to sort. It waits while Beaky’s window is open.",
                      "To clear out the rest at once, click **Forget all but pinned copies…** in **Settings**."]
         case .keys: ["Return pastes, and Shift Return cleans first.", "Command 1 to Command 9 paste by place in the list.", "Command P pins a copy, or takes it out of the nest.", "Command R gives a copy a name, or changes it.", "Command E opens a copy to edit. There, Command Return pastes it and Command S saves it.",
                      "Command Delete forgets a copy. For \(span(Note.undoFor)), **Undo** at the bottom of the window brings it back, unless it was a secret.",

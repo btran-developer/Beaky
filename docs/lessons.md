@@ -232,3 +232,23 @@ Caught by: `SpeedTests`, on both, with a text long enough to fail on Linux too.
 **A risky command got past the warning when the copy was long enough.**
 The check gave up at 100,000 letters, to stay quick, and didn't say so. It now reads whatever Beaky keeps.
 Caught by: `GuardTests`.
+
+**Clean made one line of a list.**
+Links, rows of a spreadsheet and lines of a log are as long as each other, just like a paragraph cut by a page's width. A habit did it without showing you. Lines are now only joined when a sentence visibly goes on in small letters, and never when they look like entries of a list. When in doubt, leave them: a break too many is easy to see, and a lost one is not.
+Caught by: `CleanTests`, with a list of each kind.
+
+**A key in a risky command kept the warning away.**
+A copy is either a secret or an ordinary one, and only ordinary ones were checked for risk. So a password in the link, real or not, was enough. Whatever a copy is, ask `PasteGuard` too. The warning shows it through `SecretDetector.readable`, which leaves out the key.
+Caught by: `PastePlanTests`, and the Risky command with a password flow.
+
+**A list of keys was kept in two places.**
+For AI and the tray had a shorter one than `SecretDetector`, and that one gave up at 20,000 letters. So an agent could read a key in a long log. All of them now go through `SecretDetector.places`.
+Caught by: `SecretPromiseTests`.
+
+**A password stayed on the clipboard after "Forget all but pinned copies".**
+It was only wiped while another secret was still in the list. Whatever forgets a copy now goes through `wipeForgotten`, at the latest a second later.
+Caught by: the Pause and forget flow.
+
+**The reminder to tidy up could take the place of a warning.**
+It opened its screen whatever was there. Something that comes up by itself has to ask first whether Beaky's window is closed and the list is what it would show.
+Caught by: the Reminder to tidy up flow.
