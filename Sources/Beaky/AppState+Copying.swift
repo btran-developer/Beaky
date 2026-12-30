@@ -19,10 +19,11 @@ extension AppState {
             let c = history.add(Clip(kind: .secret, text: text, source: copy.source, secretLabel: label))
             if c.kind == .secret { arrived(c) } else if case .list = screen { greet() }
             changed() // an ordinary copy with the same words leaves the disk now
+            warnIfRisky(text, from: copy)
         case .ordinary(let kind):
             let clip = history.add(Clip(kind: kind, text: text, rtf: copy.rtf, source: copy.source))
             // You called it a secret a moment ago, and copied it again.
-            if clip.kind == .secret { arrived(clip); return changed() }
+            if clip.kind == .secret { arrived(clip); changed(); return warnIfRisky(text, from: copy) }
             if gathering?.add(clip) == true { say(.carry, "Got it. \(gathering!.items.count) so far.") }
             changed()
             offerTip()
