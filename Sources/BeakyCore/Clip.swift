@@ -84,9 +84,10 @@ public struct Clip: Identifiable, Codable, Equatable, Sendable {
 
 public enum Classifier {
     static let link = Pattern(#"^(https?://|www\.)\S+$"#, [.caseInsensitive])
+    // `^\s*` would also match line breaks, and start over at each of a thousand empty lines.
     static let codeHints = [
-        Pattern(#"^\s*(\$ |sudo |git |npm |npx |yarn |pnpm |brew |docker |kubectl |cd |ls |curl |wget |pip3? |python3? |swift |cargo |ssh |chmod |export )\S"#, [.anchorsMatchLines]),
-        Pattern(#"^\s*(func|def|class|struct|enum|import|from|const|let|var|public|private|return|if|for|while|#include|SELECT|INSERT|UPDATE)\b.*[(){};:=]"#, [.anchorsMatchLines]),
+        Pattern(#"^[^\S\r\n]*(\$ |sudo |git |npm |npx |yarn |pnpm |brew |docker |kubectl |cd |ls |curl |wget |pip3? |python3? |swift |cargo |ssh |chmod |export )\S"#, [.anchorsMatchLines]),
+        Pattern(#"^[^\S\r\n]*(func|def|class|struct|enum|import|from|const|let|var|public|private|return|if|for|while|#include|SELECT|INSERT|UPDATE)\b.*[(){};:=]"#, [.anchorsMatchLines]),
         Pattern(#"[;{}]\s*$"#, [.anchorsMatchLines]),
         Pattern(#"=>|->|===|!==|&&|\|\||</\w+>"#),
     ]
