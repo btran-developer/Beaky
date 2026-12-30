@@ -469,9 +469,9 @@ struct SettingsScreen: View {
     }
     private var agentNote: String {
         switch s.agents {
-        case .missing: "Tells Claude Code, Codex and others on this Mac how, with one small file in your home folder. They see only what you put on the tray."
+        case .missing: "Tells Claude Code, Codex and others on this Mac how, with one small file in your home folder. They see only what you put on the tray, and can look things up in Beaky’s manual."
         case .outdated: "They know an earlier Beaky. Connect them once more."
-        case .connected: "Connected. Start your agent anew, and ask it to look at your Beaky tray."
+        case .connected: "Connected. Start your agent anew, and ask it to look at your Beaky tray, or how to do something with Beaky."
         }
     }
     @ViewBuilder private var updates: some View {

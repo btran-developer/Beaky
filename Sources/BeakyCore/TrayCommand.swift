@@ -13,6 +13,7 @@ public struct TrayCommand {
              beaky-tray read <id>                 one of them
              beaky-tray picture <id> > <file>     the picture itself, as a PNG
              beaky-tray give <title> < <file>     leaves text in Beaky for the person
+             beaky-tray manual                    how to use Beaky, and what it can do
         """
     /// Until version 2.5 an agent's settings started this without any words, and spoke MCP with it.
     static let moved = "Beaky’s tray is a command now. In Beaky’s Settings, click Connect. Then take the old connection out of your agent’s settings, for Claude Code with: claude mcp remove --scope user beaky\n"
@@ -34,6 +35,8 @@ public struct TrayCommand {
         guard let command = words.first else { return no(Self.moved + Self.usage) }
         let rest = Array(words.dropFirst())
         switch (command, rest.count) {
+        // Nothing in it is the person's, so it needs no open tray and leaves no note.
+        case ("manual", 0): return Answer(out: Data(ManualText.all.utf8))
         case ("list", 0), ("read", 1), ("picture", 1), ("give", 1...): break
         default: return no(Self.usage)
         }

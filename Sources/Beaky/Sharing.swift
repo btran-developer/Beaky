@@ -75,11 +75,11 @@ extension AppState {
 
     // MARK: Connecting agents
 
-    /// One click, and a person's agents know the tray from their next session on.
+    /// One click, and a person's agents know the tray and the manual from their next session on.
     func connectAgents() {
         agentProblem = mac.skill(trayHelper).connect()
         lookForAgents()
-        if agentProblem == nil { reply(.carry, "Your agents know the tray from their next session on.") }
+        if agentProblem == nil { reply(.carry, "Your agents know the tray and my manual from their next session on.") }
     }
 
     func disconnectAgents() {

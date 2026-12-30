@@ -1,6 +1,6 @@
 import Foundation
 
-/// Tells a person's agents about the tray: one file in their home folder, only when they ask for it, and never over something else.
+/// Tells a person's agents about the tray and the manual: one file in their home folder, only when they ask for it, and never over something else.
 /// macOS lets Beaky write in the folders named `beaky` here and nowhere else in the home folder. `scripts/Beaky.entitlements` has the list.
 public struct AgentSkill: Sendable {
     public enum State: Equatable, Sendable {
@@ -88,12 +88,24 @@ public struct AgentSkill: Sendable {
         return Self.signed("""
             ---
             name: beaky
-            description: Reads the copies that the user put on the tray of Beaky, their clipboard manager, and hands text back to them there. Use it when the user mentions Beaky or its tray ("look at my Beaky tray", "the error I put on the tray"), or wants a text or a fix handed back through Beaky.
+            description: Reads the copies that the user put on the tray of Beaky, their clipboard manager, hands text back to them there, and answers questions about Beaky from its manual. Use it when the user mentions Beaky or its tray ("look at my Beaky tray", "the error I put on the tray"), wants a text or a fix handed back through Beaky, or asks how to do something with Beaky or whether it can ("can Beaky fill in a form for me?").
             ---
 
             # Beaky
 
-            Beaky is the user's clipboard manager. The user puts copies on its tray to share them with you. This command connects you with it:
+            Beaky is the user's clipboard manager. This command connects you with it. It does two things: it answers questions about Beaky, and it passes copies between the user and you.
+
+            ## Questions about Beaky
+
+            `\(tray) manual` prints the whole manual of the Beaky that is installed. It works with the tray closed. Read it before you answer how to do something with Beaky, or whether Beaky can do it, also when you think you know.
+
+            - The user may describe a task and not name a feature. Look for the pages that fit it, and give the steps for that task with the names of the buttons and keys as the manual has them.
+            - Answer from the manual alone. If it doesn't have what they ask for, say that the manual doesn't mention it, and name the closest thing that Beaky does, if there is one. Don't guess at a button or a setting.
+            - You can't press anything in Beaky or change its settings. The user does the steps.
+
+            ## The tray
+
+            The user puts copies on the tray to share them with you.
 
             - `\(tray) list` prints the copies on the tray, with an id for each. Start here.
             - `\(tray) read <id>` prints one of them. The user sees which ones you read, so read those that the request is about.

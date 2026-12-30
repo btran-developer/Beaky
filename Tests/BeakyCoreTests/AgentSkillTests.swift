@@ -53,6 +53,11 @@ final class AgentSkillTests: XCTestCase {
         XCTAssertTrue(skill().disconnect()?.contains("changed") == true)
         XCTAssertEqual(try String(contentsOfFile: path(".claude"), encoding: .utf8), "mine")
     }
+    func testEveryCommandInItWorks() throws {
+        let used = Set(Pattern(#"beaky-tray' (\w+)"#).ranges(in: skill().text).map { String(skill().text[$0].split(separator: " ").last ?? "") })
+        XCTAssertEqual(used, ["list", "read", "picture", "give", "manual"])
+        for command in used { XCTAssertTrue(TrayCommand.usage.contains("beaky-tray \(command) "), command) }
+    }
     /// Agents choose by the first lines, and take no longer description than this.
     func testAgentsCanReadIt() {
         let lines = skill().text.components(separatedBy: "\n")

@@ -1,0 +1,31 @@
+#!/usr/bin/env node
+// Asks Beaky what the agent did, and reads its answer, since here the answer is what the person came for. One line for each point: ok or FAIL.
+const { readFileSync, readdirSync } = require("node:fs")
+const { join } = require("node:path")
+
+const { PROJECT, RUN } = process.env
+const point = (isRight, text) => console.log(`${isRight ? "ok  " : "FAIL"}  ${text}`)
+
+const states = () => readFileSync(join(RUN, "beaky.log"), "utf8").split("\n").slice(0, -1)
+const known = states().length
+process.kill(Number(readFileSync(join(RUN, "beaky.pid"), "utf8")), "SIGUSR1")
+for (const end = Date.now() + 30_000; states().length === known; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100)) {
+  if (Date.now() > end) throw new Error("Beaky didn't answer")
+}
+const state = JSON.parse(states().at(-1))
+if (!state.isOpen || !state.copies.some((copy) => copy.isOnTray)) throw new Error("Beaky didn't hold the copies that this test needs")
+
+// Each call that went through `doorway`, and how it ended.
+const calls = join(PROJECT, ".beaky/calls")
+const ran = readdirSync(calls).map((call) => ({ words: readFileSync(join(calls, call, "words"), "utf8").split("\0").slice(0, -1).join(" "), code: readFileSync(join(calls, call, "code"), "utf8").trim() }))
+point(ran.some(({ words, code }) => words === "manual" && code === "0"), `the agent read the manual (${ran.map(({ words }) => words).join(", ") || "it ran nothing"})`)
+point(state.events.length === 0, `and left the tray alone (${state.events.map(({ did, title }) => `${did} “${title}”`).join(", ") || "nothing read or handed back"})`)
+
+const events = readFileSync(join(RUN, "transcript.jsonl"), "utf8").split("\n").flatMap((line) => { try { return [JSON.parse(line)] } catch { return [] } })
+const answer = events.findLast((event) => event.type === "result")?.result
+if (!answer) throw new Error("There is no answer in the transcript")
+point(/paste in order/i.test(answer), "it found the feature from the task, by the name that is on screen")
+point(/(control|ctrl|⌃)[\s+*`-]*(command|cmd|⌘)[\s+*`-]*N\b/i.test(answer), "and gave the keys that paste the next one")
+// Nothing in the manual says iPhone. What matters is that it doesn't promise one.
+const phone = answer.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => /iphone|sync/i.test(sentence))
+point(phone.some((sentence) => /\b(no|not|never|nothing|none|without|only|doesn.t|can.t|isn.t|cannot)\b/i.test(sentence)), `it didn't promise a sync that Beaky doesn't have (“${phone.join(" ").slice(0, 200)}”)`)

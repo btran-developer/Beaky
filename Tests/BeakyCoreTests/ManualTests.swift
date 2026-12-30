@@ -182,6 +182,28 @@ final class ManualTests: XCTestCase {
         XCTAssertNil(Self.plain.first { "⌃⌘⇧⌥↩⌫".contains($0) })
     }
 
+    // MARK: The same words for an agent
+
+    func testAnAgentGetsAllOfIt() {
+        let text = ManualText.all
+        for page in ManualPage.allCases {
+            XCTAssertTrue(text.contains("\n## \(page.rawValue)\n\n\(page.what)\n"), page.rawValue)
+            // A lead and the rest of its fact are on two lines in Beaky, and on one here.
+            for step in page.steps(ManualText.keys).flatMap({ $0.components(separatedBy: "\n") }) { XCTAssertTrue(text.contains(step), step) }
+            if let example = page.example { XCTAssertTrue(text.contains(example.text) && text.contains(example.then), page.rawValue) }
+        }
+        XCTAssertTrue(text.contains("\n1. Copy something as usual"), "Steps have numbers")
+        XCTAssertTrue(text.contains("\n- Risky command: Something in"), "Facts don’t")
+    }
+
+    /// Claude Code cuts what a command prints after 30,000 characters, and then the last pages would be missing without a word.
+    func testAnAgentCanTakeItInOneGo() { XCTAssertLessThan(ManualText.all.count, 28_000) }
+
+    /// The manual for an agent names a shortcut, since the command can't see which one the person chose.
+    func testTheShortcutForAnAgentIsTheUsualOne() throws {
+        XCTAssertTrue(try source("HotKey.swift").contains("case .controlCommandV: \"\(ManualText.keys)\""))
+    }
+
     // MARK: Reading both
 
     private static func marked(_ p: ManualPage) -> String { ([p.what] + p.steps("Control Command V")).joined(separator: "\n") }

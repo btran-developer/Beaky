@@ -459,7 +459,7 @@ enum Flows {
         check("Your agents don't know the tray before you say so", s.agents == .missing && w.homeFiles.isEmpty)
         s.connectAgents()
         let told = w.homeFiles.first.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
-        check("One click tells them, with the command of this Beaky", s.agents == .connected && w.homeFiles.count == 1 && told?.contains("'\(s.trayHelper)' list") == true)
+        check("One click tells them, with the command of this Beaky", s.agents == .connected && w.homeFiles.count == 1 && told?.contains("'\(s.trayHelper)' list") == true && told?.contains("'\(s.trayHelper)' manual") == true)
         check("They still know it after a restart", { let again = w.launch(); again.openSettings(); return again.agents == .connected }())
         s.disconnectAgents()
         check("Disconnecting takes the file away again", s.agents == .missing && w.homeFiles.isEmpty)
