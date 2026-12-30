@@ -126,6 +126,22 @@ struct ListScreen: View {
                 }
             }
 
+            if s.unsaved {
+                Notice {
+                    Text("\(Text("History is not being saved.").bold()) Your Mac may be out of room. New copies are lost when Beaky quits.").fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button("Try again") { s.trySaving() }.buttonStyle(WordButton())
+                }
+            }
+
+            if s.startedOver {
+                Notice {
+                    Text("\(Text("Your earlier copies could not be opened.").bold()) Beaky kept their file and started a new list.").fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button("OK") { s.startedOver = false }.buttonStyle(WordButton())
+                }
+            }
+
             if let h = s.habitOffer {
                 Notice {
                     // Both names in full, however long, since they are what you say yes to.

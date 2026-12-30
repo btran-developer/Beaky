@@ -8,13 +8,15 @@ public enum Need: Hashable, Sendable {
     case answerKeychain
     /// Without the key, copies are kept only until Beaky quits.
     case allowHistory
+    /// Beaky has its key, and still could not write the history, most likely for lack of space.
+    case saveAgain
 
     public enum Key: Sendable { case open, asking, missing }
 
-    public static func all(canPaste: Bool, wentToAllow: Bool, key: Key) -> [Need] {
+    public static func all(canPaste: Bool, wentToAllow: Bool, key: Key, unsaved: Bool = false) -> [Need] {
         var needs: [Need] = canPaste ? [] : [wentToAllow ? .reopen : .allowPasting]
         switch key {
-        case .open: break
+        case .open: if unsaved { needs.append(.saveAgain) }
         case .asking: needs.append(.answerKeychain)
         case .missing: needs.append(.allowHistory)
         }

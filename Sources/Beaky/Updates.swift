@@ -22,7 +22,7 @@ extension AppState {
         m.gathering = gathering != nil
         m.trayOpen = trayCloses != nil
         m.answerDue = intake.answers.due()
-        m.historyOpen = safe == .open
+        m.historyOpen = safe == .open && !unsaved
         m.idle = mac.idle()
         return m
     }

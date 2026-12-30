@@ -67,6 +67,10 @@ final class AppState: ObservableObject {
     /// The Keychain step is shown only when macOS may have a question about the key.
     @AppStorage("historyAsked", store: Preferences.store) var historyAsked = true
     @Published var safe: Safe = .locked
+    /// The last save failed, so what is new would be lost on quitting. Beaky tries again each minute.
+    @Published var unsaved = false
+    /// The history from before could not be read, and Beaky started a new one.
+    @Published var startedOver = false
     @Published var tryText = ""
     @Published var tip: Tip?
     @AppStorage("tipsShown", store: Preferences.store) var tipsShown = ""
@@ -150,7 +154,7 @@ final class AppState: ObservableObject {
     var intake = Intake()
     /// The secret that Beaky saw arrive, so it can be wiped from the clipboard when it is forgotten, or put back if it was none.
     var secretOnBoard: (id: UUID, was: Clipboard.Contents)?
-    /// Pictures copied before the Keychain answered.
+    /// Pictures copied before the Keychain answered, or that could not be written yet.
     var waitingPictures: [(png: Data, source: String?, at: Date)] = []
     var trusted: Set<String> = []
     private var saveTask: Task<Void, Never>?
@@ -231,6 +235,7 @@ final class AppState: ObservableObject {
             if history.clips.filter({ $0.kind == .secret }).count < secretsBefore, case .list = screen { greet() }
         }
         guard Int(time.timeIntervalSince1970) % 60 == 0 else { return }
+        if unsaved { saveNow() }
         let count = history.clips.count
         history.purge(now: time)
         if history.clips.count != count { changed() } // what is forgotten leaves the disk too
@@ -269,7 +274,17 @@ final class AppState: ObservableObject {
         }
     }
 
-    func saveNow() { vault.save(history) }
+    func saveNow() {
+        guard safe == .open else { return }
+        putAwayPictures()
+        let failed = !vault.save(history) || !waitingPictures.isEmpty
+        if failed != unsaved { unsaved = failed }
+    }
+
+    func trySaving() {
+        saveNow()
+        reply(unsaved ? .curious : .perched, unsaved ? "It still doesn’t work. Is there room on your Mac?" : "Saved. All cozy again.")
+    }
 
     var opensAtLogin: Bool {
         get { SMAppService.mainApp.status == .enabled }

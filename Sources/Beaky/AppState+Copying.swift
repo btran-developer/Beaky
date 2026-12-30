@@ -55,14 +55,26 @@ extension AppState {
     private func addPicture(_ png: Data, source: String?) {
         // Before the Keychain answers, hold a few in memory.
         if safe == .locked || safe == .opening {
-            waitingPictures = Array((waitingPictures + [(png, source, Date())]).suffix(10))
-            return
+            return hold(png, source, Date())
         }
         keepPicture(png, source: source, at: Date())
     }
 
+    private func hold(_ png: Data, _ source: String?, _ at: Date) { waitingPictures = Array((waitingPictures + [(png, source, at)]).suffix(10)) }
+
+    /// Tries the pictures that wait. One that can't be written goes on waiting.
+    func putAwayPictures() {
+        let waiting = waitingPictures
+        waitingPictures = []
+        for p in waiting { keepPicture(p.png, source: p.source, at: p.at) }
+    }
+
     func keepPicture(_ png: Data, source: String?, at: Date) {
-        guard let file = vault.savePicture(png) else { return }
+        guard let file = vault.savePicture(png) else {
+            hold(png, source, at)
+            if !unsaved { unsaved = true }
+            return
+        }
         let clip = history.add(Clip(kind: .image, text: "", imageFile: file, source: source, copiedAt: at))
         changed()
         Task {
