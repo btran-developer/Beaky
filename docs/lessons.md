@@ -266,3 +266,7 @@ Caught by: the Undoing with a key flow.
 **Comparing two shortcuts crashed.**
 Swift compares a `RawRepresentable` by its `rawValue`, even when it is a struct with fields of its own. The shortcut's `rawValue` compares shortcuts, so it never ended. Such a type needs its own `==` and `hash`.
 Caught by: `ShortcutTests`.
+
+**The reminder to tidy up blinked and was gone for the day.**
+For a minute after Beaky's window closes, a timer looks for a picture being dragged, and closes the window whenever it doesn't have the keyboard. A window that comes up by itself never has it. Such a screen has to be in `staysOpen`.
+Caught by: the Reminder to tidy up flow, for this screen. Nothing catches the next one that comes by itself.
