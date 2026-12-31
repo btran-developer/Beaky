@@ -138,6 +138,8 @@ final class AppState: ObservableObject {
     @AppStorage("eveningTidy", store: Preferences.store) var eveningTidy = false { willSet { objectWillChange.send() } }
     /// In minutes after midnight.
     @AppStorage("tidyFrom", store: Preferences.store) var tidyFrom = History.usualTidyTime { willSet { objectWillChange.send() } }
+    /// Tidy today is on screen because of the reminder. It then waits for an answer.
+    var tidyCameByItself = false
     @AppStorage("lastTidy", store: Preferences.store) var lastTidy = 0.0
     @AppStorage("keepDays", store: Preferences.store) var keepDays = 30 { didSet { objectWillChange.send(); history.keepFor = Double(keepDays) * 86_400; changed() } }
 
@@ -262,6 +264,7 @@ final class AppState: ObservableObject {
         if eveningTidy, !paused, setup == nil, window() == .closed, case .list = screen, history.tidyIsDue(last: Date(timeIntervalSince1970: lastTidy), from: tidyFrom, now: time) {
             lastTidy = time.timeIntervalSince1970
             openTidy()
+            tidyCameByItself = true
             showPanel?(true)
         }
     }

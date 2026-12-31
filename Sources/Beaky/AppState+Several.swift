@@ -98,6 +98,7 @@ extension AppState {
     func openTidy() {
         tidyRows = history.tidyRows(since: Calendar.current.startOfDay(for: Date()))
         screen = .tidy
+        tidyCameByItself = false
         say(.pebble, tidyRows.isEmpty ? "Nothing to tidy." : "Worth a pebble?")
     }
 

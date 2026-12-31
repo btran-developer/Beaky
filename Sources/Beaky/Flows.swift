@@ -572,6 +572,9 @@ enum Flows {
         w.window = .closed
         s.everySecond(at: evening)
         check("It comes in the evening, without taking the keyboard", offered() && w.shows == [true])
+        check("It stays until you answer, also when you go on typing", s.staysOpen)
+        s.openTidy()
+        check("Opened by you, it closes like the rest", !s.staysOpen)
         s.home(); w.window = .closed; s.everySecond(at: evening + 60)
         check("Only once a day", !offered())
 

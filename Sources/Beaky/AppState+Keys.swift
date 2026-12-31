@@ -133,6 +133,8 @@ extension AppState {
     var staysOpen: Bool {
         switch screen {
         case .setup, .swap, .careful, .settings: true
+        // Beaky's window may have closed just before, and what closes it then would close the reminder too.
+        case .tidy: tidyCameByItself
         default: false
         }
     }
