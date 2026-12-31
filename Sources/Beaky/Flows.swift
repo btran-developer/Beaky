@@ -33,6 +33,7 @@ enum Flows {
             ("Apps left alone", .privacy, "To leave an app alone", leftAlone),
             ("Swapped account", .guards, "changed right after you copied it", swapped),
             ("Risky command", .guards, "a command you copied could harm your Mac", risky),
+            ("A warning when you copy", .guards, "you choose whether to keep it", warningOnCopy),
             ("Risky command with a password", .guards, "the warning shows dots in its place", riskySecret),
             ("For AI and back", .forAI, "The real details go back in by themselves", forAI),
             ("Habits", .habits, "Beaky then asks whether to always do it", habits),
@@ -360,18 +361,6 @@ enum Flows {
         let next = w.launch()
         next.historyOpened(with: w.key)
         check("The habit is still there after reopening", next.habits.kept.count == 1)
-    }
-
-    private static func stack() {
-        let w = World(), s = w.launch()
-        for t in ["Maya", "maya@harbour.example", "Leeds"] { w.copy(t, from: "Notes") }
-        s.picks = s.history.clips.reversed().map(\.id)
-        s.pastePickedInOrder(); s.pasteNextGathered(); s.pasteNextGathered()
-        check("A stack pastes in the order picked", w.pasted == ["Maya", "maya@harbour.example", "Leeds"], "\(w.pasted)")
-        check("And ends by itself", s.gathering == nil && !s.stackLoaded)
-        s.startGathering()
-        w.copy("one", from: "Notes"); w.copy(key, from: "Terminal")
-        check("Gathering leaves secrets out", s.gathering?.items.map(\.text) == ["one"])
     }
 
     private static func setup() {

@@ -13,7 +13,7 @@ struct Label2: View {
 }
 
 /// Long copies scroll instead of pushing the buttons off the screen.
-private struct Preview: View {
+struct Preview: View {
     let text: Text
     var edge = Color.rule
     var tall: CGFloat = 130
@@ -137,6 +137,7 @@ struct CleanScreen: View {
             Label2("As it will paste")
             Preview(text: Text(result.text.prefix(3_000)).font(.main), edge: .teal)
             Bullets(items: result.changes)
+            GoesTo()
             HStack {
                 Button("\(s.pasteWord) it clean") { s.paste(plain: result.text, from: clip) }.big(.main).keyboardShortcut(.defaultAction)
                 Button(s.canPaste ? "Paste as copied" : "Copy the original") { s.paste(clip, asCopied: true) }.big()
@@ -177,8 +178,9 @@ struct GatherScreen: View {
             }
             .frame(height: min(CGFloat(g.items.count) * 45, 260))
             Padded {
+                GoesTo()
                 HStack {
-                    Button("\(s.pasteWord) next") { s.pasteNextGathered() }.big(.main).keyboardShortcut(.defaultAction).help("Control Command N").disabled(g.current == nil)
+                    Button("\(s.pasteWord) next") { s.pasteNextGathered() }.big(.main).keyboardShortcut(.defaultAction).help(s.canPaste ? "Command V" : "").disabled(g.current == nil)
                     Button("\(s.pasteWord) as a list") { s.pasteGathered(asRow: false) }.big()
                 }
                 HStack {
@@ -187,28 +189,8 @@ struct GatherScreen: View {
                 }
             }
         }
-        Foot("Copy everything in one trip, then press Ctrl Cmd N in each field. Secrets and pictures are left out.")
-    }
-}
-
-struct CarefulScreen: View {
-    @EnvironmentObject var s: AppState
-    let text: String, risk: Risk, source: String?
-    var body: some View {
-        Head(title: "Check this command", help: .guards)
-        Padded {
-            // On a line of its own, since where it came from matters most here.
-            if let source { Text("Copied from \(source)").font(.label).fixedSize(horizontal: false, vertical: true) }
-            Preview(text: Text(SecretDetector.readable(text)).font(.mono), edge: .warn)
-            Text("What it does").font(.system(size: 14, weight: .semibold))
-            Bullets(items: risk.reasons)
-            Button("Don’t paste, forget it") { s.clearRisky(text) }.big(.ink).keyboardShortcut(.defaultAction)
-            HStack {
-                Button("\(s.pasteWord), don’t run") { s.pasteWithoutRunning(text) }.big()
-                Button("Stop warning me") { s.stopWarning(about: text) }.big(.danger)
-            }
-        }
-        Foot("“Stop warning me” is only for this command, and pastes nothing.")
+        Foot(s.canPaste ? "Copy everything in one trip, then press Command V in each field. After Done, Command V pastes as usual. Secrets and pictures are left out."
+             : "Copy everything in one trip, then click Copy next for each field. Secrets and pictures are left out.")
     }
 }
 

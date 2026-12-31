@@ -76,6 +76,12 @@ extension AppState {
     /// The button's word. Without permission to press ⌘V, Beaky can only copy.
     var pasteWord: String { canPaste ? "Paste" : "Copy" }
 
+    /// Which app you were in, so the window can say where a paste goes.
+    func lookWhereItGoes() {
+        let app = mac.frontApp()?.name
+        if app != goesTo { goesTo = app }
+    }
+
     /// The answer to a warning: the command without the line break that would run it.
     func pasteWithoutRunning(_ command: String) {
         let text = PasteGuard.withoutRunning(command), known = history.clips.first { $0.kind != .image && $0.text == command }
@@ -83,6 +89,8 @@ extension AppState {
         if let secret = known ?? SecretDetector.label(for: command).map({ Clip(kind: .secret, text: command, secretLabel: $0) }), secret.kind == .secret {
             return pasteSecret(secret, as: text)
         }
+        // In a list this was the next one. Without moving on, Command V would ask about it again and again.
+        if gathering?.current?.text == command { return handOverNext(as: text) }
         paste(plain: text)
     }
 

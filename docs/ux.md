@@ -19,7 +19,7 @@ They come from the UX review of 30 December 2026, which compared Beaky 2.7.0 wit
 
 Known gaps. Don't add to them, and take a line out when it is fixed.
 
-- Return on a risky command forgets it (rule 5).
+- Return forgets a risky command that you are about to paste (rule 5).
 - VoiceOver is not told about warnings and messages, and the manual can't be used from the keyboard (rule 7).
 - "Paste in order" is called "Gathering" on the small note outside the window, and "As a row" is also "as a table row" (rule 8).
 

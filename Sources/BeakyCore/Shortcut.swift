@@ -63,7 +63,6 @@ public struct Shortcut: Hashable, Sendable, RawRepresentable {
         guard control || command, [control, option, shift, command].filter({ $0 }).count > 1 else {
             return "Hold two or more keys, such as Control and Command. One of them has to be Control or Command."
         }
-        if symbols == "⌃⌘N" { return "Beaky already uses that one to paste the next copy." }
         return nil
     }
 

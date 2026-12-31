@@ -12,7 +12,7 @@ final class ManualTests: XCTestCase {
         "Quit Beaky", "Open Applications", "Go on without saving", "Keep my history", "Reopen Beaky", "Open System Settings",
         "Allow pasting", "Start using Beaky", "Paste a test", "Finish anyway", "Skip, I will press Command V myself", "Try it",
         // Answers to a question or a warning that is on screen.
-        "Yes", "No", "Not now", "Cancel", "Don’t paste, forget it", "Keep the new one", "Yes, forget them", "Pick them",
+        "Yes", "No", "Not now", "Cancel", "Don’t paste, forget it", "Keep the new one", "Yes, forget them", "Keep it",
         // The one thing a screen is for, or a small choice on it.
         "Paste next", "Paste it clean", "Paste this", "Paste as a list", "Paste as a table row", "Paste the changes", "Paste and forget", "Copy for 10 s",
         "Copy the original", "Swap sides", "Leave it all as it is", "Forget", "Forget it", "Remove", "Open", "Open the tray for an hour", "One more hour", "Throw it away",
@@ -42,7 +42,7 @@ final class ManualTests: XCTestCase {
     /// The words in the manual for each key that Beaky listens to.
     private static let keys = [
         "kVK_Escape": "Escape", "kVK_UpArrow": "the arrow keys", "kVK_DownArrow": "the arrow keys", "kVK_Return": "Shift Return",
-        "kVK_ANSI_P": "Command P", "kVK_ANSI_R": "Command R", "kVK_ANSI_E": "Command E", "kVK_Delete": "Command Delete", "kVK_ANSI_N": "Control Command N",
+        "kVK_ANSI_P": "Command P", "kVK_ANSI_R": "Command R", "kVK_ANSI_E": "Command E", "kVK_Delete": "Command Delete",
     ]
 
     private let app = InterfaceRulesTests.folder

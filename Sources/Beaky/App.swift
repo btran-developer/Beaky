@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var onDropTested: (() -> Void)?
     private(set) var panel: FloatingPanel!
     private var status: NSStatusItem!
-    private var openKey: HotKey?, nextKey: HotKey?
+    private var openKey: HotKey?
     private var watching: Set<AnyCancellable> = []
     private var toast: NSPanel?
     private let bubble = BubblePanel()
@@ -71,16 +71,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         bubble.icon = { [weak self] in self?.iconFrame }
         bubble.display = { [state] in Placement.display(typingIn: state.mac.typingIn(), pointer: NSEvent.mouseLocation, of: Mac.displays()) }
         state.showUndo = { [weak self] in self?.show(Note($0, button: "Undo", act: $1)) }
-        state.stopListening = { [weak self] in self?.openKey?.remove(); self?.nextKey?.remove() }
+        state.stopListening = { [weak self] in self?.openKey?.remove() }
         state.onShortcut = { [weak self] in self?.listen() }
         state.showManual = { [weak self] in self?.openManual() }
         state.showNote = { [weak self] in self?.show($0) }
         if !testing { listen() }
-        state.$gathering.map { $0 != nil }.removeDuplicates().sink { [weak self] on in
-            self?.nextKey?.remove()
-            self?.nextKey = on ? HotKey(key: kVK_ANSI_N, modifiers: controlKey | cmdKey) { self?.state.pasteNextGathered() } : nil
-            // The new value lands after this runs.
-            DispatchQueue.main.async { self?.updatePill() }
+        // The new value lands after this runs.
+        state.$gathering.map { $0 != nil }.removeDuplicates().sink { [weak self] _ in DispatchQueue.main.async { self?.updatePill() } }.store(in: &watching)
+        state.$gathering.combineLatest(state.$canPaste).map { AppState.takesCommandV($0, canPaste: $1) }.removeDuplicates().sink { [weak self] on in
+            self?.state.mac.takeCommandV(on ? { self?.commandV() } : nil)
         }.store(in: &watching)
         NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] e in
             guard let self else { return e }
@@ -118,6 +117,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return true
     }
 
+    /// Command V while a list is being pasted. In a text box of Beaky's own it means what it always does.
+    private func commandV() {
+        if case .gather = state.screen, panel.isKeyWindow { return state.pasteNextGathered() }
+        if NSApp.keyWindow != nil { NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil) } else { state.pasteNextGathered() }
+    }
+
     /// Registers the chosen shortcut in place of the last one.
     private func listen() {
         openKey?.remove()
@@ -126,10 +131,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         openKey = HotKey(key: state.shortcut.key, modifiers: state.shortcut.modifiers) { [weak self] in
             guard let self else { return }
             state.shortcutHeard = true
-            // While a stack is being pasted, the same shortcut pastes the next item.
-            if state.stackLoaded, state.gathering?.current != nil, !(panel.isVisible && panel.isKeyWindow) {
-                return state.pasteNextGathered()
-            }
             // In Settings, pressing it is a test, so the window stays. From another app you want your copies.
             if case .settings = state.screen, panel.isVisible {
                 if panel.isKeyWindow { return }

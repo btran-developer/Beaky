@@ -20,6 +20,10 @@ Caught by: `--droptest`, started through `open -n` so that Beaky's own permissio
 The shortcut's keys are still down when Beaky presses paste, so it waits until they are up. Key 9 is V only on some keyboards, so the key is looked up.
 Caught by: nothing.
 
+**A shortcut hears the key that Beaky presses itself.**
+In "Paste in order", Beaky takes over Command V and then presses it for the app in front. Sent the usual way (`cghidEventTap`), that press comes back as the shortcut and nothing is pasted. Switching the shortcut off for a moment lets a key that is held down repeat into the app. Sent to `cgAnnotatedSessionEventTap`, it passes the shortcut by. Tried on macOS 26 with a small program and another app in front.
+Caught by: nothing.
+
 **Small icons turn to colored noise.**
 PNG data in the `icp4` and `icp5` slots of an `.icns` shows as noise at 16 and 32 pixels inside an app. ARGB data in `ic04` and `ic05` is right.
 Caught by: nothing. Look at the icon at 16 pixels.
@@ -266,3 +270,11 @@ Caught by: the Undoing with a key flow.
 **Comparing two shortcuts crashed.**
 Swift compares a `RawRepresentable` by its `rawValue`, even when it is a struct with fields of its own. The shortcut's `rawValue` compares shortcuts, so it never ended. Such a type needs its own `==` and `hash`.
 Caught by: `ShortcutTests`.
+
+**A warning offered to paste before there was a place to paste.**
+It comes up when you copy, and you are then still in the app you copied from. So "Paste" pasted there or nowhere, and a secret was wiped all the same. A warning about a copy now only asks whether to keep it. What a button does depends on how the person got to it.
+Caught by: the A warning when you copy flow. Nothing catches the next screen that comes by itself with a paste on it.
+
+**"Gone" was said about a command that was still there.**
+Copies pasted together are one text, and no copy in the list is equal to it. `asksFirst` now gets the parts.
+Caught by: the A warning when you copy flow.

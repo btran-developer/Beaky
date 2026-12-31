@@ -68,7 +68,7 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
     public func steps(_ keys: String) -> [String] {
         switch self {
         case .start: ["Copy something as usual, with Command C.", "Click where you want to paste, then press \(keys) or click Beaky in the menu bar.",
-                      "Pick a copy with the arrow keys or the mouse, then press Return. A double-click pastes too.",
+                      "Pick a copy with the arrow keys or the mouse, then press Return. A double-click pastes too. It goes where your cursor is, and a line above the buttons names the app.",
                       "To do more with a copy, right-click it, or pick it and click its three dots, **More for this copy**. The question mark on a screen opens its page in this manual.",
                       "Rather ask? A coding agent such as Claude Code can look things up in this manual for you. The page “\(ManualPage.tray.rawValue)” says how."]
         case .find: ["Press \(keys).", "Type a word from the copy, or describe it, such as “the address from Mail last week”.",
@@ -96,14 +96,14 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                      "You can also ask your agent about Beaky, such as “How do I fill in a form with Beaky?” or “Can Beaky clean up links?”. It looks that up in this manual. The tray can stay closed for that."]
         case .pictures: ["Copy a picture, or drag one onto Beaky’s window or its icon in the menu bar.", "To find it later, search for words that are in the picture.",
                          "To send screenshots here, press Shift Command 5, click **Options** and choose **Clipboard**."]
-        case .order: ["Open the menu with three dots and choose **Paste in order**.", "Copy each thing, in order. Secrets and pictures are left out.", "Click in each field and press Control Command N.",
-                      "Already copied them? In the list, hold Command and click each one, then press Return for the first and \(keys) for each of the others.",
+        case .order: ["Open the menu with three dots and choose **Paste in order**.", "Copy each thing, in order. Secrets and pictures are left out.", "Click in each field and press Command V. It pastes the next copy each time, until the last one or until you click **Done**. Without the paste permission, the button for the next one only copies it.",
+                      "Already copied them? In the list, hold Command and click each one, then press Return for the first and Command V for each of the others.",
                       "The Back arrow and Escape keep your list, so you can look something up and choose **Paste in order** again to go on. Only **Done** ends it.",
                       "To paste them all at once, click **As a list** or **As a row**. A row fills cells next to each other in a spreadsheet."]
         case .compare: ["Copy the first text, then the second.", "Open the menu with three dots and choose **Spot the difference**."]
         case .rework: ["Right-click a copy and choose **Shorten** or **List the dates**.", "Check the result before you use it. The AI can leave things out, and Beaky’s warning does not catch everything."]
         case .guards: ["Swapped account\nAn IBAN, a UK account number or a crypto wallet address changed right after you copied it. Other kinds of account number are not checked. **Put mine back** returns the one you copied.",
-                       "Risky command\nSomething in a command you copied could harm your Mac. **Paste, don’t run** pastes it so that you can read it before you press Return. If the command holds a password or key, the warning shows dots in its place. **Stop warning me** is for that one command, until Beaky quits.",
+                       "Risky command\nSomething in a command you copied could harm your Mac. When you copy one, you choose whether to keep it. Command V then still pastes it without asking, but Beaky asks again when you paste it from its window. There, **Paste, don’t run** pastes it so that you can read it before you press Return. If the command holds a password or key, the warning shows dots in its place. **Stop warning me** is for that one command, until Beaky quits.",
                        "Secret\nA password or key. Beaky keeps it for \(span(History().secretLife)), never saves it, and forgets it once pasted. If it is none, click **Not a secret**.",
                        "A secret that Beaky missed\nA short password can look like ordinary text. Right-click it and choose **This is a secret**. Beaky then takes it off the clipboard and hides it.",
                        "Secrets and other apps\nUntil a secret is pasted or its time is up, Command V still pastes it and other apps could read it. To take secrets off the clipboard right away, open **Settings** and switch on **Only Beaky can paste secrets**.",

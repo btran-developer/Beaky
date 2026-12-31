@@ -27,6 +27,10 @@ extension AppState {
         if gathering != nil { say(.carry, "I still have your list. Copy away.") }
     }
 
+    /// While a list has a copy left, Command V pastes that one. Without permission to press keys, Beaky leaves Command V to the app you are in.
+    static func takesCommandV(_ g: Gathering?, canPaste: Bool) -> Bool { canPaste && g?.current != nil }
+    var takesCommandV: Bool { Self.takesCommandV(gathering, canPaste: canPaste) }
+
     func endGathering() {
         gathering = nil
         stackLoaded = false
@@ -41,7 +45,7 @@ extension AppState {
         selected = clip.id
     }
 
-    /// The picked rows become a stack: the first pastes now, and the shortcut pastes each next one.
+    /// The picked rows become a stack: the first pastes now, and Command V pastes each next one.
     func pastePickedInOrder() {
         gathering = Gathering(items: pickedClips)
         picks = []
@@ -61,22 +65,30 @@ extension AppState {
     @discardableResult
     private func pasteTogether(_ g: Gathering, asRow: Bool) -> Bool {
         let text = asRow ? g.asRow : g.asList
-        guard !asksFirst(text, from: nil) else { return false }
+        guard !asksFirst(text, from: nil, parts: g.items) else { return false }
         paste(plain: text)
         return true
     }
 
     func pasteNextGathered() {
-        guard var g = gathering, let c = g.advance() else { return say(.carry, "That was the last one.") }
-        // The shortcut can get here with the window closed.
+        guard let c = gathering?.current else { return say(.carry, "That was the last one.") }
+        // Command V can get here with the window closed.
         if asksFirst(c.text, from: c.source) { showPanel?(true); return }
+        handOverNext(as: c.text)
+    }
+
+    /// Pastes the next one, maybe without the line break that would run it, and moves on.
+    func handOverNext(as text: String) {
+        guard var g = gathering, let c = g.advance() else { return }
         gathering = g
         stackLoaded = true
-        clipboard.write(text: c.text)
+        clipboard.write(text: text)
         history.pasted(c.id)
         let left = g.items.count - g.next
         deliver(left == 0 ? "That was the last one." : "\(left) to go.")
         screen = .gather
+        // Beside the pointer, since you look at what you are filling in and not at the corner.
+        if left > 0, canPaste { showToast?("\(g.next) of \(g.items.count) pasted. Command V pastes the next one.") }
         // The stack ends by itself once everything is pasted.
         if left == 0 {
             if canPaste { showToast?("That was the last one.") }

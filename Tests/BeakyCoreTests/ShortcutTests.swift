@@ -26,7 +26,7 @@ final class ShortcutTests: XCTestCase {
         XCTAssertNotNil(Shortcut(key: 8, cap: "c", option: true, shift: true).refusal, "macOS may ignore it")
         XCTAssertNotNil(Shortcut(key: 126, cap: "\u{F700}", control: true, command: true).refusal, "An arrow has no letter")
         XCTAssertNotNil(Shortcut(key: 36, cap: "\r", control: true, command: true).refusal)
-        XCTAssertNotNil(Shortcut(key: 45, cap: "n", control: true, command: true).refusal, "That one pastes the next copy")
+        XCTAssertNil(Shortcut(key: 45, cap: "n", control: true, command: true).refusal, "Beaky no longer needs that one itself")
         for s in Shortcut.earlier { XCTAssertNil(s.refusal, s.words) }
     }
 
