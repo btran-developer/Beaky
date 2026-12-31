@@ -1,0 +1,12 @@
+name: Try a shortcut
+on:
+  push:
+    branches: [claude/project-thread-tz3ak7]
+    paths: [.github/workflows/keytest.yml, keytest.swift]
+jobs:
+  try:
+    runs-on: macos-26
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -swift-version 5 keytest.swift -o keytest && (./keytest & p=$!; (sleep 90; kill $p) & wait $p)
