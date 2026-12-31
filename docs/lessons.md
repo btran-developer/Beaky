@@ -255,6 +255,10 @@ Caught by: the Pause and forget flow.
 It opened its screen whatever was there. Something that comes up by itself has to ask first whether Beaky's window is closed and the list is what it would show.
 Caught by: the Reminder to tidy up flow.
 
+**The reminder to tidy up blinked and was gone for the day.**
+For a minute after Beaky's window closes, a timer looks for a picture being dragged, and closes the window whenever it doesn't have the keyboard. A window that comes up by itself never has it. Such a screen has to be in `staysOpen`.
+Caught by: the Reminder to tidy up flow, for this screen. Nothing catches the next one that comes by itself.
+
 **A key did something to a copy while you were typing.**
 Beaky sees every key before the search box does, and the search box always has the keyboard. So Command Delete forgot a copy when you wanted to clear the words. A key that also means something in a text box asks `KeyRules` first, and one that removes something ignores being held down.
 Caught by: `UndoTests`, and the Keys while you search flow. A new key that forgets to ask is caught by nothing.
@@ -266,7 +270,3 @@ Caught by: the Undoing with a key flow.
 **Comparing two shortcuts crashed.**
 Swift compares a `RawRepresentable` by its `rawValue`, even when it is a struct with fields of its own. The shortcut's `rawValue` compares shortcuts, so it never ended. Such a type needs its own `==` and `hash`.
 Caught by: `ShortcutTests`.
-
-**The reminder to tidy up blinked and was gone for the day.**
-For a minute after Beaky's window closes, a timer looks for a picture being dragged, and closes the window whenever it doesn't have the keyboard. A window that comes up by itself never has it. Such a screen has to be in `staysOpen`.
-Caught by: the Reminder to tidy up flow, for this screen. Nothing catches the next one that comes by itself.
