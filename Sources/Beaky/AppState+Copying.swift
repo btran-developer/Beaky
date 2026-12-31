@@ -39,13 +39,16 @@ extension AppState {
     }
 
     func warnIfRisky(_ text: String, from copy: Copy) {
-        guard !PasteGuard.writesCommands.contains(copy.sourceID ?? ""), asksFirst(text, from: copy.source) else { return }
+        guard !PasteGuard.writesCommands.contains(copy.sourceID ?? ""), asksFirst(text, from: copy.source, onCopy: true) else { return }
         showPanel?(true)
     }
 
     /// True when the text is risky and you have not said that you trust it. The warning is then on screen.
-    func asksFirst(_ text: String, from source: String?) -> Bool {
+    /// `onCopy` is for a warning that comes when you copy. You are not in the place to paste it yet, so it offers no paste.
+    /// `parts` are the copies that the text was put together from.
+    func asksFirst(_ text: String, from source: String?, onCopy: Bool = false, parts: [Clip] = []) -> Bool {
         guard !trusted.contains(text), let risk = PasteGuard.check(text) else { return false }
+        (askedOnCopy, askedParts) = (onCopy, parts)
         screen = .careful(text, risk, source: source)
         say(.alarm, "Wait. Read it again.")
         return true
@@ -95,18 +98,38 @@ extension AppState {
     // MARK: Warnings
 
     func clearRisky(_ text: String) {
-        if clipboard.board.string(forType: .string) == text { clipboard.clear(ifStill: clipboard.changeCount) }
-        history.forget(Set(history.clips.filter { $0.text == text }.map(\.id)))
-        for c in gathering?.items ?? [] where c.text == text { gathering?.remove(c.id) }
+        let onBoard = clipboard.board.string(forType: .string) == text
+        if onBoard { clipboard.clear(ifStill: clipboard.changeCount) }
+        // Of several copies that were pasted together, only the risky ones go.
+        let risky = Set([text] + askedParts.map(\.text).filter { PasteGuard.check($0) != nil })
+        let goes = history.clips.filter { risky.contains($0.text) }
+        history.forget(Set(goes.map(\.id)))
+        for c in gathering?.items ?? [] where risky.contains(c.text) { gathering?.remove(c.id) }
+        picks = []
         changed()
+        leaveWarning()
+        let words = goes.isEmpty && !onBoard ? "Not pasted." : "Gone. Good call."
+        reply(.perched, words, outside: words)
+    }
+
+    /// It stays in the list and on the clipboard. Pasting it from Beaky asks again.
+    func keepRisky() {
+        leaveWarning()
+        reply(.perched, "Kept. I will ask again when you paste it.", outside: "Kept. Beaky asks again when you paste it from its window.")
+    }
+
+    /// A warning that came by itself goes away again. One that you got to by pasting leaves you in Beaky.
+    private func leaveWarning() {
+        let cameByItself = askedOnCopy
+        (askedOnCopy, askedParts) = (false, [])
         home()
-        reply(.perched, "Gone. Good call.")
+        if cameByItself { hidePanel?() }
     }
 
     /// Only the warning stops. Nothing is pasted.
     func stopWarning(about text: String) {
         trusted.insert(text)
-        home()
+        leaveWarning()
         reply(.perched, "Fine. Pasting it is up to you.")
     }
 
@@ -134,10 +157,7 @@ extension AppState {
     func useTip() {
         guard let t = tip else { return }
         dismissTip()
-        switch t {
-        case .compare: compareLastTwo()
-        case .gather: picks = history.clips.prefix(3).reversed().map(\.id)
-        }
+        switch t { case .compare: compareLastTwo() }
     }
 
     func dismissTip() {

@@ -6,7 +6,7 @@ public enum Suggested: Equatable, Sendable {
 }
 
 /// A one-time pointer to a feature, shown when it would help with what you just copied.
-public enum Tip: String, Sendable { case compare, gather }
+public enum Tip: String, Sendable { case compare }
 
 /// Picks what to offer, so people find the right feature without hunting for it.
 public enum Suggest {
@@ -26,11 +26,6 @@ public enum Suggest {
         guard let clip = clips.first else { return nil }
         if !shown.contains(.compare), let before = clips.dropFirst().first(where: { $0.kind != .secret && $0.kind != .image }),
            alike(before.text, clip.text) { return .compare }
-        // Three short copies in a minute, none pasted yet, look like a form being filled in.
-        let quick = Array(clips.prefix(3))
-        if !shown.contains(.gather), quick.count == 3,
-           quick.allSatisfy({ ($0.kind == .text || $0.kind == .link) && $0.pasteCount == 0 && $0.text.count < 200 }),
-           clip.copiedAt.timeIntervalSince(quick[2].copiedAt) < 60 { return .gather }
         return nil
     }
 

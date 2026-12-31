@@ -266,3 +266,11 @@ Caught by: the Undoing with a key flow.
 **Comparing two shortcuts crashed.**
 Swift compares a `RawRepresentable` by its `rawValue`, even when it is a struct with fields of its own. The shortcut's `rawValue` compares shortcuts, so it never ended. Such a type needs its own `==` and `hash`.
 Caught by: `ShortcutTests`.
+
+**A warning offered to paste before there was a place to paste.**
+It comes up when you copy, and you are then still in the app you copied from. So "Paste" pasted there or nowhere, and a secret was wiped all the same. A warning about a copy now only asks whether to keep it. What a button does depends on how the person got to it.
+Caught by: the A warning when you copy flow. Nothing catches the next screen that comes by itself with a paste on it.
+
+**"Gone" was said about a command that was still there.**
+Copies pasted together are one text, and no copy in the list is equal to it. `asksFirst` now gets the parts.
+Caught by: the A warning when you copy flow.
