@@ -56,6 +56,7 @@ extension AppState {
     func windowReopened() {
         now = Date()
         canReshape = mac.canReshape()
+        lookWhereItGoes()
         let before = replies.up?.words
         replies.reopened()
         if let now = replies.up, now.words != before { giveTime(to: now) }

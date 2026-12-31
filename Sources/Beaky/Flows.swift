@@ -33,6 +33,7 @@ enum Flows {
             ("Apps left alone", .privacy, "To leave an app alone", leftAlone),
             ("Swapped account", .guards, "changed right after you copied it", swapped),
             ("Risky command", .guards, "a command you copied could harm your Mac", risky),
+            ("A warning when you copy", .guards, "you choose whether to keep it", warningOnCopy),
             ("Risky command with a password", .guards, "the warning shows dots in its place", riskySecret),
             ("For AI and back", .forAI, "The real details go back in by themselves", forAI),
             ("Habits", .habits, "Beaky then asks whether to always do it", habits),

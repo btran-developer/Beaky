@@ -54,6 +54,6 @@ final class SavedDataTests: XCTestCase {
     func testNamesThatAreSaved() {
         XCTAssertEqual([ClipKind.text, .link, .image, .code, .secret].map(\.rawValue), ["text", "link", "image", "code", "secret"])
         XCTAssertEqual([SetupStep.history, .paste, .tryIt].map(\.rawValue) + [SetupStep.done], [1, 2, 3, 4])
-        XCTAssertEqual([Tip.compare, .gather].map(\.rawValue), ["compare", "gather"])
+        XCTAssertEqual([Tip.compare].map(\.rawValue), ["compare"])
     }
 }

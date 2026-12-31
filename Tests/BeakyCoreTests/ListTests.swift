@@ -45,11 +45,7 @@ final class TipTests: XCTestCase {
         let versions = clips(["Payment is due within 30 days of the invoice date.", "Payment is due within 45 days of the invoice date."])
         XCTAssertEqual(Suggest.tip(for: versions), .compare)
         XCTAssertNil(Suggest.tip(for: versions, shown: [.compare]))
-        let form = clips(["Maya", "maya@a.example", "Leeds"])
-        XCTAssertEqual(Suggest.tip(for: form), .gather)
-        XCTAssertNil(Suggest.tip(for: form, shown: [.gather]))
-        XCTAssertNil(Suggest.tip(for: clips(["Maya", "maya@a.example", "Leeds"], apart: 30)), "too slow for a form")
-        XCTAssertNil(Suggest.tip(for: clips(["a", "b", "c"], kind: .secret)))
+        XCTAssertNil(Suggest.tip(for: clips(["Maya", "maya@a.example", "Leeds"])), "copying a few things is no reason to interrupt")
         XCTAssertNil(Suggest.tip(for: []))
     }
 }

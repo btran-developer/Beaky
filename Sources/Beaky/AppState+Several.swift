@@ -61,7 +61,7 @@ extension AppState {
     @discardableResult
     private func pasteTogether(_ g: Gathering, asRow: Bool) -> Bool {
         let text = asRow ? g.asRow : g.asList
-        guard !asksFirst(text, from: nil) else { return false }
+        guard !asksFirst(text, from: nil, parts: g.items) else { return false }
         paste(plain: text)
         return true
     }
@@ -77,6 +77,8 @@ extension AppState {
         let left = g.items.count - g.next
         deliver(left == 0 ? "That was the last one." : "\(left) to go.")
         screen = .gather
+        // Beside the pointer, since you look at what you are filling in and not at the corner.
+        if left > 0, canPaste { showToast?("\(g.next) of \(g.items.count) pasted. \(left) to go.") }
         // The stack ends by itself once everything is pasted.
         if left == 0 {
             if canPaste { showToast?("That was the last one.") }

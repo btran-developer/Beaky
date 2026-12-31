@@ -12,7 +12,7 @@ final class ManualTests: XCTestCase {
         "Quit Beaky", "Open Applications", "Go on without saving", "Keep my history", "Reopen Beaky", "Open System Settings",
         "Allow pasting", "Start using Beaky", "Paste a test", "Finish anyway", "Skip, I will press Command V myself", "Try it",
         // Answers to a question or a warning that is on screen.
-        "Yes", "No", "Not now", "Cancel", "Don’t paste, forget it", "Keep the new one", "Yes, forget them", "Pick them",
+        "Yes", "No", "Not now", "Cancel", "Don’t paste, forget it", "Keep the new one", "Yes, forget them", "Keep it",
         // The one thing a screen is for, or a small choice on it.
         "Paste next", "Paste it clean", "Paste this", "Paste as a list", "Paste as a table row", "Paste the changes", "Paste and forget", "Copy for 10 s",
         "Copy the original", "Swap sides", "Leave it all as it is", "Forget", "Forget it", "Remove", "Open", "Open the tray for an hour", "One more hour", "Throw it away",

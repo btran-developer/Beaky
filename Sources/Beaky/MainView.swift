@@ -161,9 +161,9 @@ struct ListScreen: View {
 
             if let tip = s.tip {
                 Notice {
-                    Text(tip == .compare ? "Your last two copies look alike." : "Filling something in? Paste these 3 in order.")
+                    switch tip { case .compare: Text("Your last two copies look alike.") }
                     Spacer(minLength: 0)
-                    Button(tip == .compare ? "Spot the difference" : "Pick them") { s.useTip() }
+                    Button("Spot the difference") { s.useTip() }
                         .buttonStyle(WordButton())
                     Button { s.dismissTip() } label: { Image(systemName: "xmark").font(.system(size: 10)).frame(width: 24, height: 24) }
                         .buttonStyle(BareButton()).help("Not now").accessibilityLabel("Not now")
@@ -198,6 +198,7 @@ struct ListScreen: View {
             }
 
             VStack(spacing: 8) {
+                if current != nil { GoesTo() }
                 if s.picks.count > 1 {
                     Text("\(s.picks.count) picked. \(s.shortcut.short) pastes the next one.")
                         .font(.small).foregroundStyle(Color.soft)

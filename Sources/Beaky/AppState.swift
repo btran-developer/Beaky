@@ -75,6 +75,12 @@ final class AppState: ObservableObject {
     @Published var startedOver = false
     @Published var tryText = ""
     @Published var tip: Tip?
+    /// The app that a paste would go to now.
+    @Published var goesTo: String?
+    /// The warning on screen came because you copied something, and not because you wanted to paste it.
+    @Published var askedOnCopy = false
+    /// The copies that the text in the warning was put together from.
+    var askedParts: [Clip] = []
     @AppStorage("tipsShown", store: Preferences.store) var tipsShown = ""
     /// Screens whose first-time line was shown.
     @AppStorage("seen", store: Preferences.store) var seen = ""
@@ -245,7 +251,7 @@ final class AppState: ObservableObject {
     // MARK: Housekeeping
 
     func everySecond(at time: Date = Date()) {
-        if window() != .closed { now = time }
+        if window() != .closed { now = time; lookWhereItGoes() }
         checkPaste()
         watchTray(at: time)
         waysBack.drop(time)
