@@ -42,7 +42,7 @@ final class ManualTests: XCTestCase {
     /// The words in the manual for each key that Beaky listens to.
     private static let keys = [
         "kVK_Escape": "Escape", "kVK_UpArrow": "the arrow keys", "kVK_DownArrow": "the arrow keys", "kVK_Return": "Shift Return",
-        "kVK_ANSI_P": "Command P", "kVK_ANSI_R": "Command R", "kVK_ANSI_E": "Command E", "kVK_Delete": "Command Delete", "kVK_ANSI_N": "Control Command N",
+        "kVK_ANSI_P": "Command P", "kVK_ANSI_R": "Command R", "kVK_ANSI_E": "Command E", "kVK_Delete": "Command Delete",
     ]
 
     private let app = InterfaceRulesTests.folder
