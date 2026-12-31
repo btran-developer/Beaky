@@ -96,8 +96,8 @@ public enum ManualPage: String, CaseIterable, Identifiable, Sendable {
                      "You can also ask your agent about Beaky, such as “How do I fill in a form with Beaky?” or “Can Beaky clean up links?”. It looks that up in this manual. The tray can stay closed for that."]
         case .pictures: ["Copy a picture, or drag one onto Beaky’s window or its icon in the menu bar.", "To find it later, search for words that are in the picture.",
                          "To send screenshots here, press Shift Command 5, click **Options** and choose **Clipboard**."]
-        case .order: ["Open the menu with three dots and choose **Paste in order**.", "Copy each thing, in order. Secrets and pictures are left out.", "Click in each field and press Control Command N.",
-                      "Already copied them? In the list, hold Command and click each one, then press Return for the first and \(keys) for each of the others.",
+        case .order: ["Open the menu with three dots and choose **Paste in order**.", "Copy each thing, in order. Secrets and pictures are left out.", "Click in each field and press Command V. It pastes the next copy each time, until the last one or until you click **Done**. Without the paste permission, the button for the next one only copies it.",
+                      "Already copied them? In the list, hold Command and click each one, then press Return for the first and Command V for each of the others.",
                       "The Back arrow and Escape keep your list, so you can look something up and choose **Paste in order** again to go on. Only **Done** ends it.",
                       "To paste them all at once, click **As a list** or **As a row**. A row fills cells next to each other in a spreadsheet."]
         case .compare: ["Copy the first text, then the second.", "Open the menu with three dots and choose **Spot the difference**."]

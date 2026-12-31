@@ -46,7 +46,7 @@ final class AppState: ObservableObject {
     @Published var gathering: Gathering?
     /// The copy you are fixing. See `AppState+Editing`.
     @Published var draft: Draft?
-    /// Pasting from the stack has begun, so the open shortcut pastes the next item.
+    /// Pasting from the stack has begun, so the pill counts what was pasted.
     @Published var stackLoaded = false
     /// Rows picked with ⌘-click or ⇧-click, in the order picked.
     @Published var picks: [UUID] = []

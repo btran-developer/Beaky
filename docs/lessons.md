@@ -20,6 +20,10 @@ Caught by: `--droptest`, started through `open -n` so that Beaky's own permissio
 The shortcut's keys are still down when Beaky presses paste, so it waits until they are up. Key 9 is V only on some keyboards, so the key is looked up.
 Caught by: nothing.
 
+**A shortcut hears the key that Beaky presses itself.**
+In "Paste in order", Beaky takes over Command V and then presses it for the app in front. Sent the usual way (`cghidEventTap`), that press comes back as the shortcut and nothing is pasted. Switching the shortcut off for a moment lets a key that is held down repeat into the app. Sent to `cgAnnotatedSessionEventTap`, it passes the shortcut by. Tried on macOS 26 with a small program and another app in front.
+Caught by: nothing.
+
 **Small icons turn to colored noise.**
 PNG data in the `icp4` and `icp5` slots of an `.icns` shows as noise at 16 and 32 pixels inside an app. ARGB data in `ic04` and `ic05` is right.
 Caught by: nothing. Look at the icon at 16 pixels.

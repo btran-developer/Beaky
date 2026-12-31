@@ -200,7 +200,7 @@ struct ListScreen: View {
             VStack(spacing: 8) {
                 if current != nil { GoesTo() }
                 if s.picks.count > 1 {
-                    Text("\(s.picks.count) picked. \(s.shortcut.short) pastes the next one.")
+                    Text("\(s.picks.count) picked.\(s.canPaste ? " In order, Command V pastes each of the others." : "")")
                         .font(.small).foregroundStyle(Color.soft)
                     HStack(spacing: 8) {
                         Button("\(s.pasteWord) \(s.picks.count) in order") { s.pastePickedInOrder() }.big(.main)
@@ -401,8 +401,8 @@ struct GatherPill: View {
 
     private func words(_ g: Gathering) -> String {
         if g.items.isEmpty { return "Gathering. Copy away." }
-        if !s.stackLoaded { return "\(g.items.count) gathered" }
-        return "\(g.next) of \(g.items.count) pasted · \(s.shortcut.short) for next"
+        let count = s.stackLoaded ? "\(g.next) of \(g.items.count) pasted" : "\(g.items.count) gathered"
+        return s.takesCommandV ? "\(count) · Cmd V for next" : count
     }
 }
 

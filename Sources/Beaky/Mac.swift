@@ -63,6 +63,8 @@ struct Mac {
     var needsReopen: () -> Bool = { Paster.needsReopen }
     var askToPaste: () -> Void = { Paster.ask() }
     var openPasteSettings: () -> Void = { Paster.openSettings() }
+    /// Hears ⌘V in place of the app in front, until it is given nil.
+    var takeCommandV: @MainActor ((() -> Void)?) -> Void = { Paster.takeCommandV($0) }
     /// Presses ⌘V, then runs what it is given once the app has had time to take the paste.
     var pressPaste: ((() -> Void)?) -> Void = { Paster.pressPasteWhenKeysUp(then: $0) }
 

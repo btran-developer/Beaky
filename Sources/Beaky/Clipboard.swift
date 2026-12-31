@@ -174,10 +174,19 @@ enum Paster {
         }
     }
 
-    private static let held: CGEventFlags = [.maskCommand, .maskControl, .maskAlternate, .maskShift]
+    /// While this is there, Beaky hears Command V and not the app in front.
+    @MainActor private static var commandV: HotKey?
+    private static var hearsCommandV = false
+    @MainActor static func takeCommandV(_ action: (() -> Void)?) {
+        hearsCommandV = action != nil
+        commandV?.remove()
+        commandV = action.map { HotKey(key: Int(vKey()), modifiers: cmdKey, action: $0) }
+    }
 
-    /// Waits until your fingers are off Control, Option, Shift and Command, so the app gets a clean ⌘V
-    /// and not ⌃⌘V. Gives up waiting after about a second and pastes anyway.
+    private static let held: CGEventFlags = [.maskControl, .maskAlternate, .maskShift]
+
+    /// Waits until your fingers are off Control, Option and Shift, so the app gets a clean ⌘V and not ⌃⌘V. Command may stay down.
+    /// Gives up waiting after about a second and pastes anyway.
     /// `then` runs once the app has had time to take the paste.
     static func pressPasteWhenKeysUp(waited: Double = 0, then done: (() -> Void)? = nil) {
         let down = !CGEventSource.flagsState(.combinedSessionState).intersection(held).isEmpty
@@ -198,7 +207,8 @@ enum Paster {
         for down in [true, false] {
             let e = CGEvent(keyboardEventSource: source, virtualKey: v, keyDown: down)
             e?.flags = .maskCommand
-            e?.post(tap: .cghidEventTap)
+            // One step further on, where Beaky's own shortcut no longer hears it and starts over.
+            e?.post(tap: hearsCommandV ? .cgAnnotatedSessionEventTap : .cghidEventTap)
         }
     }
 

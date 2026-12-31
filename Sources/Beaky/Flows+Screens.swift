@@ -216,6 +216,6 @@ extension Flows {
         check("The window names the app that a paste goes to", s.goesTo == "TextEdit")
         for t in ["one", "two"] { w.copy(t, from: "Notes") }
         s.picks = Array(s.history.clips.prefix(2).reversed().map(\.id)); s.pastePickedInOrder()
-        check("What is left to paste shows beside the pointer", w.toasts.last == "1 of 2 pasted. 1 to go.", "\(w.toasts)")
+        check("What is left to paste shows beside the pointer", w.toasts.last == "1 of 2 pasted. Command V pastes the next one.", "\(w.toasts)")
     }
 }

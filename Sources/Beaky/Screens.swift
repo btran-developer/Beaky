@@ -180,7 +180,7 @@ struct GatherScreen: View {
             Padded {
                 GoesTo()
                 HStack {
-                    Button("\(s.pasteWord) next") { s.pasteNextGathered() }.big(.main).keyboardShortcut(.defaultAction).help("Control Command N").disabled(g.current == nil)
+                    Button("\(s.pasteWord) next") { s.pasteNextGathered() }.big(.main).keyboardShortcut(.defaultAction).help(s.canPaste ? "Command V" : "").disabled(g.current == nil)
                     Button("\(s.pasteWord) as a list") { s.pasteGathered(asRow: false) }.big()
                 }
                 HStack {
@@ -189,7 +189,8 @@ struct GatherScreen: View {
                 }
             }
         }
-        Foot("Copy everything in one trip, then press Ctrl Cmd N in each field. Secrets and pictures are left out.")
+        Foot(s.canPaste ? "Copy everything in one trip, then press Command V in each field. After Done, Command V pastes as usual. Secrets and pictures are left out."
+             : "Copy everything in one trip, then click Copy next for each field. Secrets and pictures are left out.")
     }
 }
 

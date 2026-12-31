@@ -89,6 +89,8 @@ extension AppState {
         if let secret = known ?? SecretDetector.label(for: command).map({ Clip(kind: .secret, text: command, secretLabel: $0) }), secret.kind == .secret {
             return pasteSecret(secret, as: text)
         }
+        // In a list this was the next one. Without moving on, Command V would ask about it again and again.
+        if gathering?.current?.text == command { return handOverNext(as: text) }
         paste(plain: text)
     }
 
