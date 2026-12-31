@@ -28,7 +28,7 @@ struct CarefulScreen: View {
                 }
             }
         }
-        Foot(s.askedOnCopy ? "Nothing is pasted yet. Beaky asks again when you paste it from here, but Command V alone pastes it without asking."
+        Foot(s.askedOnCopy ? "Nothing is pasted yet. Beaky asks again when you paste it from this window, but Command V alone pastes it without asking."
              : "“Stop warning me” is only for this command, and pastes nothing.")
     }
 }

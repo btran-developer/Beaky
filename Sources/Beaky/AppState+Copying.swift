@@ -115,7 +115,7 @@ extension AppState {
     /// It stays in the list and on the clipboard. Pasting it from Beaky asks again.
     func keepRisky() {
         leaveWarning()
-        reply(.perched, "Kept. I will ask again when you paste it.", outside: "Kept. Beaky asks again when you paste it from there.")
+        reply(.perched, "Kept. I will ask again when you paste it.", outside: "Kept. Beaky asks again when you paste it from its window.")
     }
 
     /// A warning that came by itself goes away again. One that you got to by pasting leaves you in Beaky.
