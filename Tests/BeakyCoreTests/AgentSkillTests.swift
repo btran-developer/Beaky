@@ -46,6 +46,23 @@ final class AgentSkillTests: XCTestCase {
         XCTAssertNil(skill().connect())
         XCTAssertEqual(skill().state, .connected)
     }
+    func testAnUpdateRenewsIt() throws {
+        try make(".claude")
+        XCTAssertFalse(skill().renew(), "Nobody connected it")
+        XCTAssertEqual(skill().state, .missing)
+        let file = URL(fileURLWithPath: path(".claude"))
+        XCTAssertNil(skill().connect())
+        XCTAssertFalse(skill().renew(), "It is new already")
+        let earlier = AgentSkill.signed(#"`'/Apps/It'\''s Beaky.app/beaky-tray' list` is all it could do."# + "\n")
+        try Data(earlier.utf8).write(to: file)
+        XCTAssertTrue(skill().renew())
+        XCTAssertEqual(skill().state, .connected)
+        for other in [skill("/old/beaky-tray").text, earlier + "mine"] {
+            try Data(other.utf8).write(to: file)
+            XCTAssertFalse(skill().renew(), "Another Beaky's, or changed by somebody")
+            XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), other)
+        }
+    }
     func testNothingElseIsTouched() throws {
         try make(".claude/skills/beaky")
         try Data("mine".utf8).write(to: URL(fileURLWithPath: path(".claude")))

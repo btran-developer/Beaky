@@ -468,8 +468,11 @@ struct SettingsScreen: View {
             cell(note: s.agentProblem ?? agentNote, color: s.agentProblem == nil ? .soft : .warn) {
                 HStack {
                     Text("Let them use the tray"); Spacer()
-                    if s.agents != .missing { Button("Disconnect") { s.disconnectAgents() }.little() }
-                    if s.agents != .connected { Button("Connect") { s.connectAgents() }.little() }
+                    if s.agents == .connected {
+                        Button("Disconnect") { s.disconnectAgents() }.little()
+                    } else {
+                        Button("Connect") { s.connectAgents() }.little()
+                    }
                 }
             }
 
@@ -491,7 +494,7 @@ struct SettingsScreen: View {
     private var agentNote: String {
         switch s.agents {
         case .missing: "Tells Claude Code, Codex and others on this Mac how, with one small file in your home folder. They see only what you put on the tray, and can look things up in Beaky’s manual."
-        case .outdated: "They know an earlier Beaky. Connect them once more."
+        case .outdated: "They know another Beaky, or an earlier one. Connect them to this one."
         case .connected: "Connected. Start your agent anew, and ask it to look at your Beaky tray, or how to do something with Beaky."
         }
     }

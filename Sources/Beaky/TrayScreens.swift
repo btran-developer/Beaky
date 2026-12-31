@@ -48,7 +48,7 @@ struct TrayScreen: View {
             }
             // You need it once. After that, it is in Settings.
             if s.agents != .connected {
-                Text(s.agents == .outdated ? "Your agents know an earlier Beaky. Connect them once more." : "Connect your agents, once. It puts one small file in your home folder.")
+                Text(s.agents == .outdated ? "Your agents know another Beaky, or an earlier one. Connect them to this one." : "Connect your agents, once. It puts one small file in your home folder.")
                     .font(.label).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
                 Button("Connect") { s.connectAgents() }.big()
                 if let problem = s.agentProblem { Text(problem).font(.small).foregroundStyle(Color.warn).fixedSize(horizontal: false, vertical: true) }

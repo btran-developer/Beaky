@@ -92,6 +92,9 @@ extension AppState {
         if agentProblem == nil { reply(.carry, "Your agents know the tray and my manual from their next session on.") }
     }
 
+    /// Someone who connected their agents once doesn't have to do it again after each update.
+    func renewAgents() { if mac.skill(trayHelper).renew() { lookForAgents() } }
+
     func disconnectAgents() {
         agentProblem = mac.skill(trayHelper).disconnect()
         lookForAgents()

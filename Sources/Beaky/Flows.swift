@@ -492,6 +492,13 @@ enum Flows {
         let told = w.homeFiles.first.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         check("One click tells them, with the command of this Beaky", s.agents == .connected && w.homeFiles.count == 1 && told?.contains("'\(s.trayHelper)' list") == true && told?.contains("'\(s.trayHelper)' manual") == true)
         check("They still know it after a restart", { let again = w.launch(); again.openSettings(); return again.agents == .connected }())
+        if let home = w.homeFiles.first?.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent() {
+            try? FileManager.default.createDirectory(at: home.appendingPathComponent(".claude"), withIntermediateDirectories: true)
+            s.lookForAgents()
+            let before = s.agents
+            s.renewAgents()
+            check("Later it renews what they know without a click", before == .outdated && s.agents == .connected && w.homeFiles.count == 2)
+        }
         s.disconnectAgents()
         check("Disconnecting takes the file away again", s.agents == .missing && w.homeFiles.isEmpty)
         s.pasteBack(bad)
