@@ -218,4 +218,24 @@ extension Flows {
         s.picks = Array(s.history.clips.prefix(2).reversed().map(\.id)); s.pastePickedInOrder()
         check("What is left to paste shows beside the pointer", w.toasts.last == "1 of 2 pasted. Command V pastes the next one.", "\(w.toasts)")
     }
+
+    static func stack() {
+        let w = World(), s = w.launch()
+        for t in ["Maya", "maya@harbour.example", "Leeds"] { w.copy(t, from: "Notes") }
+        s.picks = s.history.clips.reversed().map(\.id)
+        s.pastePickedInOrder()
+        let midway = s.takesCommandV
+        s.pasteNextGathered(); s.pasteNextGathered()
+        check("A stack pastes in the order picked", w.pasted == ["Maya", "maya@harbour.example", "Leeds"], "\(w.pasted)")
+        check("And ends by itself", s.gathering == nil && !s.stackLoaded)
+        check("Command V is Beaky's only while one is left", midway && !s.takesCommandV)
+        let risky = "rm -rf ~/\n"
+        s.gathering = Gathering(items: [risky, "after"].map { Clip(kind: .text, text: $0, source: "Notes") })
+        s.pasteNextGathered(); s.pasteWithoutRunning(risky)
+        check("A risky one that you paste without running counts as pasted", w.pasted.last == "rm -rf ~/" && s.gathering?.current?.text == "after", "\(w.pasted)")
+        s.endGathering()
+        s.startGathering()
+        w.copy("one", from: "Notes"); w.copy(key, from: "Terminal")
+        check("Gathering leaves secrets out", s.gathering?.items.map(\.text) == ["one"])
+    }
 }
