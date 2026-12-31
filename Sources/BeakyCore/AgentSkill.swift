@@ -31,6 +31,19 @@ public struct AgentSkill: Sendable {
         return files.contains(where: isOurs) ? .outdated : .missing
     }
 
+    /// After an update: writes the file anew when a person connected this same Beaky before. One that names another Beaky, or that
+    /// somebody changed, is left alone. True when it wrote something.
+    public func renew() -> Bool {
+        guard state == .outdated else { return false }
+        let there = files.filter { FileManager.default.fileExists(atPath: $0) }
+        guard there.allSatisfy({ isOurs($0) && names($0) }) else { return false }
+        return connect() == nil
+    }
+
+    private func names(_ file: String) -> Bool {
+        FileManager.default.contents(atPath: file).map { String(decoding: $0, as: UTF8.self).contains("`\(quoted) ") } == true
+    }
+
     /// Returns what went wrong.
     public func connect() -> String? {
         var problems: [String] = []
@@ -77,14 +90,16 @@ public struct AgentSkill: Sendable {
 
     private static let mark = "<!-- Written by Beaky, "
 
-    private static func signed(_ text: String) -> String {
+    static func signed(_ text: String) -> String {
         let sum = text.utf8.reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
         return text + mark + String(sum, radix: 16) + " -->\n"
     }
 
+    /// In single quotes a shell takes everything as it is, except a single quote.
+    private var quoted: String { "'" + command.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+
     public var text: String {
-        // In single quotes a shell takes everything as it is, except a single quote.
-        let tray = "'" + command.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        let tray = quoted
         return Self.signed("""
             ---
             name: beaky
